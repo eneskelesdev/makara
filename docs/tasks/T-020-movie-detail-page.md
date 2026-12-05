@@ -1,0 +1,40 @@
+# T-020: Film detay sayfası
+
+- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Batch:** 4
+- **Story:** US-007, US-016 (buton), US-017 (işaret), US-021 (rozet yeri)
+- **Bağımlılık:** T-017, T-018, T-005
+
+## Hedef
+Bir filme tıklayınca arka plan görseli, poster, bilgiler ve oynatma seçenekleriyle detay sayfası açılsın.
+
+## Kabul kriterleri
+- [ ] Sayfa arka plan görseli (pencere yüksekliğinin %68'i, scrim'lerle), poster, başlık, yıl, süre (`Fmt.durationMinutes`), türler, puan, özet ve dosya bilgisi (dosya adı mono, çözünürlük varsa, disk adı + durum) gösterir (S-04).
+- [ ] Başlanmamış veya izlenmiş filmde birincil buton "Oynat"; kayıtlı konumu olan filmde birincil "Devam et (ss:dd:ss)" (`resume_at`, `Fmt.clock`), ikincil "Baştan başla" (DB fixture ile QML testi her üç durum).
+- [ ] "Oynat"/"Baştan başla" oynatıcıyı 0'dan, "Devam et" kayıtlı konumdan açar (`Router.play(PlayRequest)`; konum geri yükleme T-026'da tamamlanır, bu görevde istek doğru `mode` ile gönderilir — FakePlayerEngine `load(path, start)` çağrısıyla doğrulanır).
+- [ ] "…" menüsü: "İzlendi olarak işaretle" / "İzlenmedi olarak işaretle" (işlev T-027'de bağlanır; menü öğeleri ve sinyal burada) ve "Eşleşmeyi düzelt" (diyalog T-030'da; burada sinyal).
+- [ ] Esc veya geri butonu önceki sayfaya kaydırma konumu korunarak döner.
+- [ ] Arka plan görseli yoksa `surface-2 → bg-base` dikey gradient; poster yoksa yer tutucu.
+- [ ] 1024×640'ta iki dilde başlık/butonlar taşmaz (uzun başlık elide + tooltip).
+
+## Teknik notlar
+- Tasarım: `s04-movie.html` (devam edilebilir, başlanmamış, izlendi, menü). Çevrimdışı rozet ve "Diski takın" davranışı T-032/T-033'te.
+- `MovieDetailModel` T-017'den.
+
+## Muhtemel dosyalar
+- `qml/pages/MovieDetailPage.qml`
+- `qml/components/DetailHeader.qml`
+- `qml/components/MetaRow.qml`
+- `src/ui/MovieDetailViewModel.{h,cpp}`
+- `src/ui/PlayRequest.h`
+- `tests/qml/tst_MovieDetailPage.qml`
+
+---
+## Developer notları
+<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+
+## QA sonucu
+<!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->
+
+## Review sonucu
+<!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->

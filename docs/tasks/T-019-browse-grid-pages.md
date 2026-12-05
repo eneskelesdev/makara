@@ -1,0 +1,40 @@
+# T-019: Filmler ve Diziler ızgara sayfaları
+
+- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Batch:** 4
+- **Story:** US-006, US-017 (rozet), US-021 (örtü)
+- **Bağımlılık:** T-017, T-018
+
+## Hedef
+Üst gezinmedeki Filmler ve Diziler sekmeleri tüm kütüphaneyi poster ızgarası olarak, sıralama seçenekleriyle göstersin.
+
+## Kabul kriterleri
+- [ ] "Filmler" tüm filmleri, "Diziler" her diziyi tek poster olarak ızgarada listeler; başlıkta sayı ("N film" / "N dizi", çoğul ID'leri).
+- [ ] Sıralama menüsü: "Başlık (A–Z)" (varsayılan), "Son eklenen", "Yıl"; seçim anında uygulanır ve sayfa oturum boyunca hatırlanır.
+- [ ] Izgara sütun sayısı pencere genişliğine göre uyarlanır (`GridView` hücre genişliği poster boyutu + 16 aralık); poster oranı 2:3 bozulmaz (QML testi 1024 ve 1920 genişlikte sütun sayısı ve oran).
+- [ ] İzlenmiş filmde onay rozeti, kısmen izlenmişte ilerleme çizgisi görünür; çevrimdışı klasördeki öğeler örtü + rozetle görünür.
+- [ ] Film/dizi yoksa "Henüz film yok" / "Henüz dizi yok" boş durumu + "Klasörleri yönet" (Ayarlar > Kütüphane).
+- [ ] Yükleme sırasında skeleton ızgara.
+- [ ] 2.000 öğede sayfa açılışı ≤1 sn (QML perf testi: `Router.openBrowse` → `GridView.count` doluyken geçen süre).
+- [ ] Klavye: ok tuşlarıyla ızgarada gezinme, Enter detay, Esc geri; posterden detaya gidip geri dönünce kaydırma konumu korunur.
+
+## Teknik notlar
+- Tasarım: `s03-browse.html` (filmler, diziler, sıralama menüsü, çevrimdışı, yükleniyor, boş).
+- `BrowsePage.qml` tek sayfa, `mode` özelliğiyle; T-040 (tür) ve T-041 (arama) aynı sayfayı kullanacak.
+
+## Muhtemel dosyalar
+- `qml/pages/BrowsePage.qml`
+- `qml/components/SortMenu.qml`
+- `qml/components/EmptyState.qml`
+- `src/ui/BrowseViewModel.{h,cpp}`
+- `tests/qml/tst_BrowsePage.qml`
+
+---
+## Developer notları
+<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+
+## QA sonucu
+<!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->
+
+## Review sonucu
+<!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->

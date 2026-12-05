@@ -2,7 +2,7 @@
 
 ```yaml
 phase: architecture      # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
@@ -23,6 +23,11 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
+- Varsayılan GPU yolu: spike ölçümü Intel çizim + vaapi yolunu daha iyi gösterirse varsayılan o olsun mu? (makine PRIME on-demand modunda)
+- `intel-media-va-driver` kurulsun mu (Intel vaapi yolunu ölçmek için)?
+- Batch 11 (Could story'ler + yerel kurulum) MVP'ye dahil mi, "Sonra"ya mı?
+- Lisans GPL-3.0-or-later uygun mu?
+- Build öncesi: geliştirme paketlerinin kullanıcı tarafından `sudo apt install` ile kurulması gerekiyor (komut CLAUDE.md'de).
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -53,3 +58,4 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Oynatıcıda Esc önce açık menü/paneli kapatır.
   - Dizi devam metni "Devam et · S2 B5" biçiminde.
   - Kısayol yardım katmanı eklenmedi (kapsam dışı).
+- 2026-12-05: Mimari tamamlandı: Qt 6.10 QML + C++23, libmpv + MpvQt, SQLite, QtKeychain, CMake; 10 ADR, 11 batch, 45 görev. G4 onayı bekleniyor.

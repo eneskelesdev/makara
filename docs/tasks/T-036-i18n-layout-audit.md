@@ -1,0 +1,42 @@
+# T-036: i18n ve yerleşim denetimi: tamlık, çoğul/biçim, 1024×640 taşma testleri
+
+- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Batch:** 8
+- **Story:** US-034, NFR-13, NFR-11 (kontrast regresyonu)
+- **Bağımlılık:** T-032, T-035
+
+## Hedef
+Must'ların sonunda iki dilin eksiksiz olduğunu, sayı/süre/çoğul biçimlerinin doğru olduğunu ve tüm ana ekranların
+1024×640'ta taşmadığını otomatik testlerle güvenceye al.
+
+## Kabul kriterleri
+- [ ] `i18n_check` tüm kaynakta yeşil: kullanılan her kimlik iki `.ts`'de bitmiş; QML'de çevrilmemiş düz metin yok; kullanılmayan (obsolete) kimlikler raporlanır (hata değil, uyarı).
+- [ ] QML denetim testi `tst_LayoutAudit.qml`: sahte servislerle her ana ekran ve durum (ana sayfa normal/boş/çevrimdışı/anahtar yok, ızgara, film/dizi detayı, oynatıcı overlay+paneller, eşleşmeyenler+düzeltme diyaloğu, ayarlar tüm bölümler, diskle ilgili tüm diyaloglar) TR ve EN'de 1024×640 pencerede yüklenir; `elide` tanımlı olmayan her görünür `Text`'te `truncated == false` ve `implicitWidth <= width`; elide edilenlerin tooltip'i tam metni içerir.
+- [ ] Dil değişiminde (TR→EN→TR) açık sayfada TR arayüzde İngilizce, EN arayüzde Türkçe metin kalmadığı her ana ekran için doğrulanır (istisnalar: TMDB cümlesi, dosya adları/yolları, metadata, iz başlıkları).
+- [ ] Çoğul biçim testleri: "1 bölüm"/"1 episode", "3 bölüm"/"3 episodes", "1 film"/"1 movie" vb. tüm numerus kimlikleri için.
+- [ ] Biçim testleri (regresyon): OSD hız/gecikme, süreler, tarama sayaçları, tarihler (son tarama) iki dilde `Fmt` ile.
+- [ ] Rozetlerde büyük harf dönüşümü kullanılmadığı (`font.capitalization` yok) statik kontrolle doğrulanır.
+
+### Elle doğrulama (kullanıcı/QA, otomatik test edilemez)
+- [ ] İki dilde tüm ekranları 1024×640 ve 1920×1080'de gözle gez; kesilen metin yok.
+
+## Teknik notlar
+- Tasarım: `docs/03-design.md` "Yapılan doğrulamalar" (prototipte aynı denetim yapıldı). Taşma bulunan yerlerde tasarım kuralı: tek satır elide + tooltip.
+- Bu görev bulunan taşmaları da düzeltir (dokunulan dosyalar değişebilir).
+
+## Muhtemel dosyalar
+- `tests/qml/tst_LayoutAudit.qml`
+- `tests/qml/tst_LanguageSwitchAllPages.qml`
+- `tests/unit/tst_plurals.cpp`
+- `tools/i18n_check.py`
+- `i18n/*.ts`
+
+---
+## Developer notları
+<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+
+## QA sonucu
+<!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->
+
+## Review sonucu
+<!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->

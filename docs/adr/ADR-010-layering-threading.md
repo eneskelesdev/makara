@@ -1,0 +1,47 @@
+# ADR-010: Katmanlar, QML'e açma biçimi ve thread modeli
+
+- **Durum:** Önerildi
+- **Tarih:** 2026-12-05
+
+## Bağlam
+İş mantığının UI'dan ayrı ve test edilebilir olması gerekiyor (araştırma riski: C++/QML'de ajan verimliliği). Tarama
+ve ağ arayüzü dondurmamalı (NFR-03: hiçbir etkileşim 100 ms'den uzun yanıtsız kalmaz).
+
+## Karar
+- **Katmanlar (bağımlılık yönü yukarıdan aşağı):**
+  1. `qml/` – yalnızca sunum. İş kuralı yok; C++ view-model/servis çağırır.
+  2. `src/ui/` – QML'e açılan view-model'ler ve `QAbstractListModel`'ler (ShelfModel, GridModel, EpisodeListModel,
+     FolderListModel, UnmatchedModel, TrackListModel, SubtitleSearchModel).
+  3. `src/app/` – `AppContext` (composition root: tüm servisleri oluşturur ve bağlar), başlangıç sırası, komut satırı.
+  4. Servisler: `src/library/` (Scanner, MatchService, ContinueWatching, FolderService),
+     `src/player/` (PlayerController, PlaybackSession, MpvEngine), `src/net/` (HttpClient, TmdbClient, OpenSubtitlesClient, ImageCache),
+     `src/platform/` (VolumeSource, FolderLocator, SecretStore, SleepInhibitor, LanguageManager).
+  5. `src/core/` – saf mantık (yalnızca Qt Core): MediaNameParser, TmdbMatcher, ProgressPolicy, AbLoopState, Fmt, OsHash, MountInfoParser.
+  6. `src/data/` – Database, migrations, repository'ler.
+- **Statik kütüphane hedefleri:** `makara_core`, `makara_data`, `makara_services` (library/player/net/platform/ui),
+  `makara` (yürütülebilir: main + QML modülü). Testler bu kütüphanelere bağlanır.
+- **QML'e açma:** Servis/view-model sınıfları `QML_NAMED_ELEMENT(X)` + `QML_SINGLETON` + statik
+  `create(QQmlEngine*, QJSEngine*)` ile açılır; `create()` nesneyi `AppContext::current()`'ten döndürür ve
+  `QJSEngine::setObjectOwnership(obj, CppOwnership)` uygular. Testler QML yüklemeden önce sahte servislerle
+  kurulmuş bir `AppContext` atar (Qt Quick Test `qmlEngineAvailable`). Context property kullanılmaz.
+- **Thread modeli:**
+  - Ana thread: UI, DB (tek bağlantı), QNAM (async), servisler.
+  - Worker (QtConcurrent/QThreadPool): dosya sistemi gezintisi + ayrıştırma (Scanner), görsel dosyası yazma, OsHash hesaplama.
+    Worker'lar DB'ye ve QObject'lere dokunmaz; sonuç değer tipleri (struct) ile sinyal/`QFuture` üzerinden döner.
+  - libmpv olayları: MpvQt'nin kendi thread'i; `MpvEngine` sinyalleri ana thread'e `Qt::QueuedConnection` ile taşır.
+- **Saat ve zamanlayıcılar enjekte edilir:** 10 sn ilerleme kaydı, 3 sn overlay gizleme, 5 sn disk algılama gibi
+  süre kuralları test edilebilsin diye `Clock` arayüzü / süre parametreleri (`PlaybackSession(…, saveIntervalMs=10000)`) kullanılır.
+- **Hata yönetimi:** İş akışında istisna (exception) fırlatılmaz; başarısız olabilen işlemler `std::expected<T, Error>`
+  döner (C++23, GCC 15 destekler). `Error { ErrorCode code; QString detail; }` `src/core/Error.h`'ta. Kullanıcıya görünen
+  hatalar çeviri ID'sine eşlenir (`errorMessageId(ErrorCode)`).
+- **Loglama:** `Q_LOGGING_CATEGORY` (`makara.player`, `makara.scan`, `makara.net`, `makara.volume`, `makara.db`, `makara.i18n`);
+  varsayılan seviye info; `QT_LOGGING_RULES` ile açılır. Gizli bilgiler maskelenir (ADR-007).
+
+## Değerlendirilen alternatifler
+- **İş mantığını QML/JS'te yazmak:** Hızlı ama test edilmesi zor, performans riskli.
+- **Context property'ler:** Qt 6'da tip bilgisi yok, qmllint uyarı verir; singleton + `create()` daha temiz.
+- **Her servis için ayrı thread:** Ölçekte gereksiz karmaşıklık.
+
+## Sonuçlar (artı/eksi)
+- Artı: Saf mantık %100 birim test edilebilir; QML testleri sahte servislerle deterministik.
+- Eksi: `AppContext` büyüyebilir; servis sayısı artınca alt bileşenlere bölünür.

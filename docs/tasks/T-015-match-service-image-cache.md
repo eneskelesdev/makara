@@ -1,0 +1,46 @@
+# T-015: MatchService: TmdbMatcher, metadata kaydı, ImageCache, bekleyenleri yeniden deneme
+
+- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Batch:** 3
+- **Story:** US-004
+- **Bağımlılık:** T-012, T-013, T-014
+
+## Hedef
+Ayrıştırılmış öğeleri TMDB'de eşleştirip metadata ve görselleri yerel önbelleğe yazan servisi yaz. Belirsizlikte
+yanlış eşleştirmek yerine Eşleşmeyenler'e düşür; ağ/anahtar yokken öğeyi "eşleşmeyi bekliyor" bırak ve sonra yeniden dene.
+
+## Kabul kriterleri
+- [ ] `TmdbMatcher` (saf, `src/core/`) aday seçimi birim testlidir: yıl verilmiş ve aynı adlı birden fazla sonuçta yılı eşleşen seçilir (±0); yıl yok ve birden fazla güçlü aday (normalize ad tam eşit) varsa `Ambiguous`; sonuç yoksa `NoResult`; tek güçlü aday → `Match`. Fixture: `search_movie_*.json`.
+- [ ] Film eşleşince başlık, orijinal başlık, yıl, özet, türler, süre, puan, poster, arka plan kaydedilir; dizi bölümünde dizi düzeyi (başlık, özet, poster, arka plan, türler, yıl aralığı) ve bölüm düzeyi (ad, özet, süre, küçük resim) kaydedilir; aynı dizinin bölümleri tek `series` satırı altında toplanır (sahte sunucu ile entegrasyon testi).
+- [ ] US-003 tablosundaki film/dizi örnekleri (belirsiz hariç) sahte sunucu fixture'larında doğru TMDB kimliğine bağlanır (test: beklenen `tmdb_id` listesi).
+- [ ] Dil kuralları: arayüz dili TR iken metin alanları `tr-TR` istenir; TR'de boş olan her alan için `en-US` değeri, o da yoksa orijinal başlık kullanılır; EN iken `en-US`, boşsa orijinal (fixture'da boş TR özetli film testi).
+- [ ] Poster tercih sırası: arayüz dilindeki poster → dilsiz (`iso_639_1=null`) → İngilizce → TMDB varsayılanı (fixture testi). Görseller `ImageCache` ile `images/posters|backdrops|stills/` altına indirilir (poster `w342`, arka plan `w1280`, küçük resim `w300`), dosya adı TMDB yolundan türetilir; aynı görsel tekrar indirilmez.
+- [ ] Ağ hatası veya anahtar yokken öğe `pending` kalır, dosya adından türetilmiş başlık ve yer tutucuyla görünür; `keyBecameValid`, uygulama açılışı ve `scanFinished` sonrasında bekleyenler otomatik yeniden denenir (test).
+- [ ] 429 yanıtları yüzünden hiçbir öğe `unmatched` olmaz (sahte sunucu `RateLimitTwice` modu testi).
+- [ ] Eşleşme tamamlandıktan sonra ağ kesilip uygulama (servis katmanı) yeniden kurulunca tüm metinler ve görsel dosyaları yerelden okunur; hiçbir HTTP isteği yapılmaz (sahte sunucu istek sayacı 0).
+- [ ] İkinci taramada mevcut eşleşmiş öğeler için TMDB'ye istek atılmaz; elle eşleşmiş (`manual_match=1`) öğelere dokunulmaz (test).
+- [ ] Eşleştirme ilerlemesi `matchState { running, done, total }` olarak yayınlanır; UI arka planda donmaz.
+
+## Teknik notlar
+- ADR-004. Eşleştirme kuyruğu sıralı, `HttpClient` hız sınırına tabi. Dizi: önce `searchTv` (dizi adı + yıl varsa `first_air_date_year`), sonra `tvDetails` + gerekli `seasonDetails` (sezon başına bir istek, aynı dizinin bölümleri için tekrar etmez).
+- `genres` tablosu arayüz dilinde `genreList` ile doldurulur.
+- `series_group_key` aynı olan bölümler tek dizi aramasıyla eşleştirilir.
+- Görsel yazma worker'da (`QtConcurrent`), DB yazma ana thread'de.
+
+## Muhtemel dosyalar
+- `src/core/TmdbMatcher.{h,cpp}`
+- `src/library/MatchService.{h,cpp}`
+- `src/net/ImageCache.{h,cpp}`
+- `tests/unit/tst_tmdb_matcher.cpp`
+- `tests/integration/tst_match_service.cpp`
+- `tests/fixtures/tmdb/*.json`
+
+---
+## Developer notları
+<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+
+## QA sonucu
+<!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->
+
+## Review sonucu
+<!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->

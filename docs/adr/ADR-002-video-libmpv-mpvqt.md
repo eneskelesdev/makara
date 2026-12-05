@@ -1,0 +1,63 @@
+# ADR-002: Video oynatma: libmpv + MpvQt (OpenGL), PlayerEngine soyutlaması, hwdec politikası
+
+- **Durum:** Önerildi (Batch 1 spike'ı ile doğrulanacak)
+- **Tarih:** 2026-12-05
+
+## Bağlam
+libmpv'yi QML içine gömmenin iki yolu var:
+1. **MpvQt** (KDE, `libmpvqt-dev 1.1.1` Ubuntu'da paketli; lisans LGPL-2.1-only / LGPL-3.0-only): `MpvAbstractItem`
+   (`QQuickFramebufferObject` tabanlı) + `MpvController` (mpv olaylarını ayrı thread'de işleyen QObject). Haruna,
+   PlasmaTube ve Jellyfin Desktop 2.0 kullanıyor. API: `setPropertyAsync/getProperty/commandAsync/observeProperty`,
+   sinyaller `propertyChanged, fileLoaded, endFile, videoReconfig`.
+2. **Doğrudan libmpv render API** (`mpv_render_context` + kendi `QQuickFramebufferObject` alt sınıfımız, ~300 satır).
+
+Ayrıca hedef makine hibrit GPU: varsayılan olarak uygulamalar Intel iGPU'da render ediliyor (`prime-select on-demand`).
+NVIDIA'da render için PRIME offload ortam değişkenleri gerekir. hwdec yolları:
+- Intel render + `vaapi` (iHD sürücüsü `intel-media-va-driver` gerekir; Comet Lake HEVC 10-bit çözebilir) → sıfır kopya.
+- Intel render + NVIDIA `nvdec-copy` → kopyalı, PCIe trafiği var.
+- NVIDIA render (PRIME offload) + `nvdec` → sıfır kopya (CUDA-GL interop), ekrana kompozitör kopyalar.
+
+## Karar
+- **MpvQt kullanılır.** `MpvVideoItem : MpvAbstractItem` sınıfı QML'e `VideoSurface` olarak açılır.
+- Uygulama kodu mpv'ye **doğrudan değil**, `PlayerEngine` soyut arayüzü üzerinden konuşur:
+  ```
+  class PlayerEngine : public QObject  // src/player/PlayerEngine.h
+    virtual void load(const QString &path, double startSeconds) = 0;
+    virtual void setPaused(bool) = 0; virtual void seek(double seconds, SeekMode) = 0;
+    virtual void setSpeed(double) = 0; virtual void setVolume(int) = 0; virtual void setMuted(bool) = 0;
+    virtual void setAbLoop(std::optional<double> a, std::optional<double> b) = 0;
+    virtual void setSubDelay(double seconds) = 0;
+    virtual void selectAudioTrack(int id) = 0; virtual void selectSubtitleTrack(int id /*0 = off*/) = 0;
+    virtual void addExternalSubtitle(const QString &path, bool select) = 0;
+    virtual void stop() = 0;
+    // signals: positionChanged(double), durationChanged(double), pausedChanged(bool),
+    //          tracksChanged(QList<TrackInfo>), fileLoaded(), endOfFile(EndReason, QString error),
+    //          diagnosticsChanged(PlaybackDiagnostics)  // hwdec-current, codec, size, fps, drops
+  ```
+  Gerçek uygulama `MpvEngine` (MpvVideoItem'ı sarar). Testlerde `FakePlayerEngine` (tests/support) kullanılır.
+  Tüm oynatıcı iş mantığı (A-B durum makinesi, hız sınırları, gecikme sınırları, iz döngüsü, OSD metni,
+  ilerleme kaydetme politikası) `PlayerController`'dadır ve sahte motorla birim test edilir.
+- **hwdec politikası:** varsayılan `hwdec=auto-safe`; donanım çözme olmazsa mpv yazılıma düşer (NFR-02, kullanıcıya hata yok).
+  `MAKARA_HWDEC` ortam değişkeni ve `--hwdec=<değer>` komut satırı seçeneği spike/teşhis için değeri geçersiz kılar.
+  Etkin değer `hwdec-current` özelliğinden okunur ve teşhis katmanında gösterilir.
+- **mpv seçenekleri (başlangıç):** `vo=libmpv` (MpvQt), `hwdec=auto-safe`, `keep-open=no`, `audio-pitch-correction=yes`,
+  `sub-auto=exact`, `sub-codepage=cp1254` (UTF-8 değilse Windows-1254 varsay, Türkçe arşiv için; T-024'te doğrulanır),
+  `slang=<ayar sırası>`, `subs-fallback=no`, `input-default-bindings=no`, `osc=no`, `ytdl=no`, `load-scripts=no`.
+- **GPU seçimi:** Uygulama kod içinde GPU seçmez. `tools/run-nvidia.sh` PRIME offload değişkenleriyle
+  (`__NV_PRIME_RENDER_OFFLOAD=1 __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json __GLX_VENDOR_LIBRARY_NAME=nvidia`)
+  başlatır. Hangi modun varsayılan olacağı Batch 1 spike ölçümüyle (T-005) belirlenir ve bu ADR güncellenir.
+- **Geri dönüş planı:** Spike'ta MpvQt'den kaynaklı engelleyici bir sorun çıkarsa (ör. OpenGL FBO yolunda Wayland/NVIDIA
+  hatası), `MpvVideoItem` doğrudan render API ile yeniden yazılır. `PlayerEngine` arayüzü değişmediği için başka kod etkilenmez.
+
+## Değerlendirilen alternatifler
+- **Doğrudan render API:** Tam kontrol, bir bağımlılık az. Ama thread/olay döngüsü, `mpv_render_context_update` ve
+  FBO senkronizasyonu kodunu kendimiz yazıp hata ayıklamamız gerekir. MpvQt bu kodun üretimde sınanmış hali.
+- **QtMultimedia (FFmpeg backend):** A-B döngü, altyazı gecikmesi, libass, iz seçimi zayıf.
+- **mpv'yi ayrı süreç + `--wid`:** Wayland'da çalışmaz; overlay QML üstüne konamaz.
+
+## Sonuçlar (artı/eksi)
+- Artı: En az kodla kanıtlanmış yol; distro paketi var.
+- Artı: `PlayerEngine` sayesinde oynatıcı mantığı GPU/ekran olmadan test edilir.
+- Eksi: OpenGL RHI zorunlu (Vulkan RHI kullanılamaz); QML efektleri OpenGL'de sorunsuz.
+- Eksi: MpvQt global `~/.config/mpvqt/mpvqt.conf` dosyasını okur; kullanıcı bu dosyayı oluşturursa davranış değişebilir (CLAUDE.md'de not).
+- Eksi: MpvQt lisansı LGPL; GPL-3 uygulamayla uyumlu (ADR-009).
