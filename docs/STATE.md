@@ -1,10 +1,10 @@
 # Proje Durumu: Masaüstü Video Player
 
 ```yaml
-phase: architecture      # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+phase: build             # idea | research | product | design | architecture | build | done
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: null      # build aşamasında: 1, 2, ...
+current_batch: 1         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -14,20 +14,16 @@ current_batch: null      # build aşamasında: 1, 2, ...
 | G1 Research | docs/01-research.md | onaylandı | 2026-12-05 | Qt6/QML + C++; poster ağırlıklı görünüm; altyazı indirme dahil; arşiv harici disk |
 | G2 Product | docs/02-product.md | onaylandı | 2026-12-05 | UUID disk tanıma, TR+EN arayüz eklendi; 34 story (27/5/2) |
 | G3 Design | docs/03-design.md | onaylandı | 2026-12-05 | Açık sorularda designer önerileri varsayılan kabul edildi |
-| G4 Architecture | docs/04-architecture.md | bekliyor | | |
+| G4 Architecture | docs/04-architecture.md | onaylandı | 2026-12-05 | Açık sorularda architect önerileri varsayılan kabul edildi |
 
 ## Batch'ler
 
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
+| 1 | T-001–T-005 | in_progress | batch-01 | |
 
 ## Açık sorular (kullanıcı için)
 
-- Varsayılan GPU yolu: spike ölçümü Intel çizim + vaapi yolunu daha iyi gösterirse varsayılan o olsun mu? (makine PRIME on-demand modunda)
-- `intel-media-va-driver` kurulsun mu (Intel vaapi yolunu ölçmek için)?
-- Batch 11 (Could story'ler + yerel kurulum) MVP'ye dahil mi, "Sonra"ya mı?
-- Lisans GPL-3.0-or-later uygun mu?
-- Build öncesi: geliştirme paketlerinin kullanıcı tarafından `sudo apt install` ile kurulması gerekiyor (komut CLAUDE.md'de).
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -59,3 +55,9 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Dizi devam metni "Devam et · S2 B5" biçiminde.
   - Kısayol yardım katmanı eklenmedi (kapsam dışı).
 - 2026-12-05: Mimari tamamlandı: Qt 6.10 QML + C++23, libmpv + MpvQt, SQLite, QtKeychain, CMake; 10 ADR, 11 batch, 45 görev. G4 onayı bekleniyor.
+- 2026-12-05: G4 Architecture onaylandı. Kullanıcı geliştirme paketlerini kurdu (doğrulandı: CMake 4.2.3, Qt 6.10.2, mpv 2.5.0, MpvQt 1.1.1). Açık sorulara tek tek cevap verilmedi; architect önerileri varsayılan kabul edildi:
+  - Varsayılan GPU yolu spike ölçümüne göre seçilecek (iki yol da desteklenir).
+  - intel-media-va-driver kuruldu.
+  - Batch 11 opsiyonel kalır; Batch 10 sonrasında ayrıca karar verilecek.
+  - Lisans GPL-3.0-or-later.
+- 2026-12-05: Build başladı, Batch 1 (batch-01 dalı).
