@@ -1,0 +1,17 @@
+# Build output
+build/
+compile_commands.json
+.cache/
+
+# IDE / local
+*.user
+*.user.*
+CMakeUserPresets.json
+
+# Secrets (never commit)
+secrets.ini
+.env*
+!.env.example
+
+# Generated test media (tools/make_fixtures.sh)
+tests/fixtures/generated/

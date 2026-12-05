@@ -22,6 +22,9 @@ yakalayan kontrol aracını ekle. Sonraki tüm UI görevleri bu altyapıyı kull
 - [ ] `tools/i18n_check.py` CTest testi olarak (`unit` etiketi) çalışır ve şu durumlarda başarısız olur: kaynakta (`src/`, `qml/`) kullanılan bir `qsTrId/qtTrId` kimliği iki `.ts`'den birinde yok ya da bitmemiş; QML'de `text:`, `title:`, `placeholderText:`, `ToolTip.text:` özelliklerine düz string literal atanmış (izin listesi: `""`, `"…"`, `"·"`, ve `i18n-allow` yorumlu satırlar). QA bu iki durumu kasıtlı bir dosyayla tetikleyip testin kırmızıya döndüğünü doğrular.
 
 ## Teknik notlar
+
+> **T-001 review notu (orkestratör):** `organizationName` bilinçli olarak boş. QSettings varsayılan kurucusu `~/.config/makara.local/` altına yazar; QSettings her yerde AppPaths'ten gelen açık yol + `QSettings::IniFormat` ile kurulmalı (ADR-003: `~/.config/makara/makara.conf`). QML'e açılan C++ sınıfları (QML_ELEMENT/QML_SINGLETON) `makara_qml` hedefine eklenmeli; `makara_services`'e konursa tip kaydı oluşmaz.
+
 - ADR-008. lupdate/lrelease seçenekleri: `LUPDATE_OPTIONS -locations none`, `LRELEASE_OPTIONS -idbased`. `.qm` dosyaları `:/i18n/makara_<lang>.qm`.
 - QML'de biçimlendirme bağlaması dil değişince yeniden değerlenmeli: `text: (LanguageManager.revision, Fmt.speed(Player.speed))` kalıbı ya da Fmt'nin `revision`'a bağlı NOTIFY'lı özellikleri. Hangisi seçilirse QML testiyle kanıtlanmalı.
 - `i18n.js` JS sözdizimi basit: `a('key', 'tr', 'en')` çağrıları; tek tırnak içi kaçışlar (`\'`, tipografik `’`) dikkate alınmalı. Python 3 stdlib yeterli (regex), harici paket yok.

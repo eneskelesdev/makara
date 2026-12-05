@@ -20,6 +20,9 @@ Tüm kalıcı verinin tutulacağı SQLite veritabanını, göç altyapısını v
 - [ ] Çökme dayanıklılığı: playback_state'e yazılan değer, bağlantı `close()` edilmeden süreç sonlandırılsa bile (test: alt süreçte yaz + `std::_Exit`) yeniden açılışta okunur (NFR-09).
 
 ## Teknik notlar
+
+> **T-001 review notu (orkestratör):** `organizationName` bilinçli olarak boş. QSettings varsayılan kurucusu `~/.config/makara.local/` altına yazar; QSettings her yerde AppPaths'ten gelen açık yol + `QSettings::IniFormat` ile kurulmalı (ADR-003: `~/.config/makara/makara.conf`). QML'e açılan C++ sınıfları (QML_ELEMENT/QML_SINGLETON) `makara_qml` hedefine eklenmeli; `makara_services`'e konursa tip kaydı oluşmaz.
+
 - ADR-003. Qt SQL: `QSqlDatabase::addDatabase("QSQLITE", connectionName)`; tek bağlantı ana thread'de. Göç dosyaları Qt resource (`:/migrations/`).
 - `QSqlQuery` hazırlıklı ifadeler; string birleştirme ile SQL yok.
 - Zaman damgaları `QDateTime::currentSecsSinceEpoch()` — testte enjekte edilebilir `Clock` kullan (`src/core/Clock.h`).
