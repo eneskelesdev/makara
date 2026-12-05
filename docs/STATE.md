@@ -1,9 +1,9 @@
 # Proje Durumu: Masaüstü Video Player
 
 ```yaml
-phase: research          # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
-has_ui: unknown          # yes | no | unknown (G2'de netleşir)
+phase: product           # idea | research | product | design | architecture | build | done
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
 
@@ -11,7 +11,7 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 | Kapı | Doküman | Durum | Tarih | Not |
 |---|---|---|---|---|
-| G1 Research | docs/01-research.md | bekliyor | | |
+| G1 Research | docs/01-research.md | onaylandı | 2026-12-05 | Qt6/QML + C++; poster ağırlıklı görünüm; altyazı indirme dahil; arşiv harici disk |
 | G2 Product | docs/02-product.md | bekliyor | | |
 | G3 Design | docs/03-design.md | bekliyor | | |
 | G4 Architecture | docs/04-architecture.md | bekliyor | | |
@@ -23,15 +23,18 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
-- Stack: Önerilen Qt6/QML + libmpv (C++) kabul mü, yoksa Rust/GTK4 veya Flutter tercihi var mı?
-- Görsel yön: masaüstü ortamının yerel görünümü mü (libadwaita/Breeze), Infuse benzeri özel/sinematik görünüm mü?
-- Altyazı indirme (OpenSubtitles) MVP'ye girsin mi? (öneri: v0.2)
-- TMDB API anahtarı: uygulamaya gömülü mü, kullanıcı kendi anahtarını mı girsin?
-- Arşiv nerede: yerel disk mi, NAS/ağ paylaşımı mı?
-- Dağıtım hedefi: sadece kendi makinen mi, ileride Flathub mı?
+- Dağıtım hedefi (sadece kendi makinen mi, ileride Flathub mı?) cevaplanmadı; şimdilik sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
 
 - 2026-12-05: Proje başlatıldı. Motivasyon: modern arayüz + kütüphane yönetimi + altyazı/izleme araçları. Platform: Linux öncelikli.
 - 2026-12-05: Geliştirme ortamı tespit edildi: Ubuntu GNOME, Wayland; hibrit GPU (Intel UHD + NVIDIA RTX 2070 Super Mobile). Donanım hızlandırma testi bu kombinasyonda yapılmalı.
 - 2026-12-05: Araştırma tamamlandı, öneri DEVAM (Qt6/QML + libmpv). G1 onayı bekleniyor.
+- 2026-12-05: G1 Research onaylandı. Kullanıcı kararları:
+  - Stack: Qt6/QML + C++ (libmpv).
+  - Görsel yön: poster ağırlıklı, Netflix benzeri yayın platformu hissi (marka/logo/renk kopyalanmadan).
+  - Altyazı: kullanıcının OpenSubtitles hesabı var → altyazı indirme kapsama alınabilir. Kimlik bilgileri uygulama ayarlarından girilir, repoya yazılmaz.
+  - TMDB: kişisel kullanım, tek API anahtarı (kullanıcının kendi anahtarı; repoya yazılmaz, ayar/ortam değişkeniyle verilir).
+  - Arşiv: harici hard disk (bağlı olmadığı zamanlar olacak).
+  - Ortam: GNOME (Wayland), NVIDIA GPU.
+  - Dağıtım: cevaplanmadı, sadece kendi makinesi varsayıldı.
