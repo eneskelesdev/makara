@@ -1,8 +1,8 @@
 # Proje Durumu: Masaüstü Video Player
 
 ```yaml
-phase: product           # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+phase: design            # idea | research | product | design | architecture | build | done
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
@@ -12,7 +12,7 @@ current_batch: null      # build aşamasında: 1, 2, ...
 | Kapı | Doküman | Durum | Tarih | Not |
 |---|---|---|---|---|
 | G1 Research | docs/01-research.md | onaylandı | 2026-12-05 | Qt6/QML + C++; poster ağırlıklı görünüm; altyazı indirme dahil; arşiv harici disk |
-| G2 Product | docs/02-product.md | bekliyor | | |
+| G2 Product | docs/02-product.md | onaylandı | 2026-12-05 | UUID disk tanıma, TR+EN arayüz eklendi; 34 story (27/5/2) |
 | G3 Design | docs/03-design.md | bekliyor | | |
 | G4 Architecture | docs/04-architecture.md | bekliyor | | |
 
@@ -23,12 +23,6 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
-- Harici disk farklı bir yola bağlanırsa klasör çevrimdışı görünür. Disk UUID ile tanınması MVP'ye girsin mi?
-- İndirilen altyazılar uygulama veri dizininde mi kalsın (öneri), video yanına `Film.tr.srt` olarak mı yazılsın?
-- OpenSubtitles Should mı kalsın, Must mı olsun?
-- %90 izlendi eşiği ayarlanabilir olsun mu?
-- Sonraki bölümü otomatik oynatma (US-031) Could'dan Should'a çıksın mı?
-- Arayüz dili: sadece Türkçe mi, İngilizce de mi?
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -45,3 +39,10 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Ortam: GNOME (Wayland), NVIDIA GPU.
   - Dağıtım: cevaplanmadı, sadece kendi makinesi varsayıldı.
 - 2026-12-05: PRD tamamlandı: 32 story (25 Must, 5 Should, 2 Could), 8 flow. G2 onayı bekleniyor.
+- 2026-12-05: G2 kararları (kullanıcı):
+  - Harici disk UUID ile tanınsın → MVP'ye girer.
+  - İndirilen altyazılar uygulama veri dizininde.
+  - OpenSubtitles Should kalır. İzlendi eşiği %90 sabit. Otomatik sonraki bölüm (US-031) Could kalır.
+  - Arayüz Türkçe + İngilizce; kullanıcı ayarlardan dil değiştirebilir.
+  - Kapsam daraltma önerisi (US-013, US-030 erteleme; US-019/020 birleştirme) kabul edilmedi; kapsam olduğu gibi kalıyor.
+- 2026-12-05: PRD v2 (kararlar işlendi: US-033 disk UUID, US-034 arayüz dili). G2 onaylandı (kullanıcı kararları onay kabul edildi). Design aşamasına geçildi.

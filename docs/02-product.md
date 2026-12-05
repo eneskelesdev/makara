@@ -1,7 +1,13 @@
 # Ürün Tanımı (PRD): Masaüstü Video Player (çalışma adı)
 
-> Sürüm: v1 (2026-12-05). Girdi: `docs/00-idea.md`, `docs/01-research.md`, G1 kararları (`docs/STATE.md`).
-> G1'de kullanıcının söyledikleri araştırma önerisinden önce gelir. Bu doküman teknik çözüm içermez.
+> Sürüm: v2 (2026-12-05, G2 revizyonu). Girdi: `docs/00-idea.md`, `docs/01-research.md`, G1 ve G2 kararları (`docs/STATE.md`).
+> Kullanıcının kapılarda söyledikleri araştırma önerisinden önce gelir. Bu doküman teknik çözüm içermez.
+>
+> **v2 değişiklikleri (G2 kararları):** Harici disk dosya sistemi kimliğiyle (UUID) tanınır, yeni story US-033 (Must).
+> Arayüz Türkçe ve İngilizce olur, yeni story US-034 (Must) ve NFR-13 eklendi. Altyazıların saklandığı yer ve %90 izlendi eşiği
+> varsayım olmaktan çıkıp karar oldu. OpenSubtitles Should, US-031 Could olarak kaldı. Değişen story'ler: US-002, US-004,
+> US-015, US-016, US-017, US-021, US-022, US-023, US-024, US-027, US-030. Değişen akışlar: F-01, F-02, F-07, F-08. NFR-06, NFR-08, NFR-09 ve NFR-13 güncellendi.
+> Toplam 34 story: 27 Must, 5 Should, 2 Could.
 
 ## Ürün özeti ve başarı ölçütleri
 
@@ -43,12 +49,13 @@ koyu zemin, poster ağırlıklı, yatay raflar. Herhangi bir markanın logosu, a
 5. **İzleme araçları:** Hız kontrolü, A-B tekrar, ses ve altyazı izi seçimi, altyazı gecikme ayarı, harici altyazı dosyası yükleme.
 6. **İlerleme:** Kalınan yeri hatırlama, izlendi işareti, "İzlemeye devam et" mantığı (dizilerde sıradaki bölüm).
 7. **Eşleşme düzeltme:** Eşleşmeyen dosyaların listesi ve hatalı eşleşmenin elle düzeltilmesi.
-8. **Harici disk davranışı:** Disk bağlı değilken kütüphanenin görünmesi, oynatma denemesine verilen yanıt, diskin yeniden takıldığının algılanması, oynatma sırasında diskin çıkarılması.
+8. **Harici disk davranışı:** Disk bağlı değilken kütüphanenin görünmesi, oynatma denemesine verilen yanıt, diskin yeniden takıldığının algılanması, oynatma sırasında diskin çıkarılması. Disk, dosya sistemi kimliğiyle (UUID) tanınır; farklı bir yola bağlansa da klasör çevrimiçi sayılır ve kayıtlar korunur (US-033).
 9. **TMDB atfı:** Hakkında ekranında TMDB'nin istediği atıf.
-10. **(Should) OpenSubtitles:** Hesap ayarı, altyazı arama ve indirme. Gerekçe aşağıda.
-11. **(Should)** Tür rafları, kütüphanede arama, disk bağlıyken kaybolan dosyaların işaretlenmesi.
+10. **Arayüz dili:** Türkçe ve İngilizce. Varsayılan dil sistem diline göre seçilir, kullanıcı ayarlardan değiştirebilir. TMDB metadata dili arayüz dilini izler (US-034, NFR-13).
+11. **(Should) OpenSubtitles:** Hesap ayarı, altyazı arama ve indirme. Gerekçe aşağıda.
+12. **(Should)** Tür rafları, kütüphanede arama, disk bağlıyken kaybolan dosyaların işaretlenmesi.
 
-**OpenSubtitles neden Should (Must değil):**
+**OpenSubtitles neden Should (Must değil):** (G2'de kullanıcı tarafından onaylandı)
 - G1'de kullanıcı bu özelliği MVP'de istedi ve hesabı var. Bu yüzden MVP kapsamında kalıyor, "Sonra"ya atılmıyor.
 - Must olmamasının nedeni şu: ürünün çekirdeği (oynatma, kütüphane, kalınan yer, disk davranışı) bu özellik olmadan da kullanılabiliyor. Altyazının elle yüklenmesi (US-015) ve gecikme ayarı (US-014) asgari altyazı ihtiyacını karşılıyor.
 - Özellik dış bir servise (kota, API anahtarı, hesap) bağlı. Bir aksilik olursa çekirdek sürümü bekletmemesi gerekiyor.
@@ -56,7 +63,9 @@ koyu zemin, poster ağırlıklı, yatay raflar. Herhangi bir markanın logosu, a
 
 ### Sonra (MVP dışı)
 - Sesle otomatik altyazı senkronu (ffsubsync vb.).
-- Sonraki bölümün otomatik oynatılması ve "jenerik atla" (US-031 Could olarak duruyor; MVP'ye yetişmezse buraya kayar).
+- Sonraki bölümün otomatik oynatılması ve "jenerik atla" (US-031 G2'de Could olarak onaylandı; MVP'ye yetişmezse buraya kayar).
+- Kimliği değişmiş bir diskteki (ör. yeniden biçimlendirilmiş ya da başka diske kopyalanmış arşiv) klasörü, kayıtları koruyarak yeni konuma elle bağlama ("Klasörü yeniden bağla").
+- Türkçe ve İngilizce dışındaki arayüz dilleri.
 - İlerleme çubuğu üzerinde küçük resim önizleme.
 - Aynı anda iki altyazı.
 - MPRIS / GNOME medya tuşları ve bildirim alanı kontrolleri.
@@ -83,7 +92,8 @@ Designer aşaması çalışmalı ve en az şu ekranları/durumları tasarlamalı
 - Filmler ızgarası, Diziler ızgarası
 - Film detay sayfası, dizi detay sayfası (sezon seçici + bölüm listesi)
 - Oynatıcı: overlay kontroller, hız/A-B/iz/altyazı gecikme panelleri, OSD bildirimleri, altyazı arama paneli
-- Ayarlar (TMDB, kütüphane klasörleri, OpenSubtitles, altyazı dili tercihleri), Hakkında
+- Ayarlar (Genel > arayüz dili, TMDB, kütüphane klasörleri ve disk durumları, OpenSubtitles, altyazı dili tercihleri), Hakkında
+- Tüm ekranlar iki dilde (Türkçe ve İngilizce) tasarlanmalı: İngilizce ve Türkçe metin uzunluk farkları (buton, rozet, raf başlığı) taşma yapmamalı
 - Eşleşmeyenler listesi ve eşleşme düzeltme diyaloğu
 - Hata ve uyarı diyalogları (disk bağlı değil, dosya oynatılamıyor, API anahtarı eksik/geçersiz)
 
@@ -92,7 +102,14 @@ Designer aşaması çalışmalı ve en az şu ekranları/durumları tasarlamalı
 ### F-01: İlk açılış ve kurulum
 ```mermaid
 flowchart TD
-  A[Uygulama açılır] --> B{TMDB anahtarı var mı? ayar veya ortam değişkeni}
+  A[Uygulama açılır] --> A1{Kayıtlı dil tercihi var mı?}
+  A1 -- Evet --> A4[Kayıtlı dil kullanılır]
+  A1 -- "Hayır / Sistem dili" --> A2{Sistem dili Türkçe veya İngilizce mi?}
+  A2 -- Evet --> A3[Sistem dili kullanılır]
+  A2 -- "Hayır / okunamadı" --> A5[İngilizce kullanılır]
+  A3 --> B{TMDB anahtarı var mı? ayar veya ortam değişkeni}
+  A4 --> B
+  A5 --> B
   B -- Hayır --> C["Ana sayfada uyarı şeridi: 'TMDB anahtarı yok, posterler gelmeyecek' + Ayarlara git"]
   B -- Evet --> D{Kütüphane klasörü var mı?}
   C --> D
@@ -102,29 +119,33 @@ flowchart TD
   F -- Klasör seçildi --> G{Klasör okunabilir mi?}
   G -- Hayır --> H[Hata: klasör okunamıyor] --> E
   G -- Zaten ekli / üst-alt klasör çakışması --> H2[Hata: klasör zaten kütüphanede] --> E
-  G -- Evet --> I[Klasör listeye eklenir, tarama başlar → F-02]
+  G -- Evet --> I["Klasör disk kimliği (UUID) + disk içindeki göreli yolla kaydedilir, tarama başlar → F-02"]
   D -- Evet --> J[Ana sayfa önbellekten yüklenir → F-03]
   J --> K[Arka planda bağlı klasörler için artımlı tarama → F-02]
   S[Ayarlar > TMDB anahtarı gir] --> T{Anahtarı test et}
   T -- Geçersiz --> U[Hata: anahtar geçersiz, kaydedilmedi]
   T -- Ağ yok --> V[Uyarı: doğrulanamadı, yine de kaydedildi]
   T -- Geçerli --> W[Kaydedildi, eşleşmeyi bekleyen öğeler için eşleştirme başlar]
+  L1[Ayarlar > Genel > Dil seçilir] --> L2[Arayüz metinleri yeniden başlatmadan yeni dile geçer]
+  L2 --> L3{TMDB anahtarı ve ağ var mı?}
+  L3 -- Evet --> L4[Eşleşmiş öğelerin metadata'sı arka planda yeni dilde yenilenir]
+  L3 -- Hayır --> L5[Mevcut metadata gösterilmeye devam eder, yenileme sonraki açılışta denenir]
 ```
 
 ### F-02: Kütüphane tarama ve eşleştirme
 ```mermaid
 flowchart TD
-  A[Tarama tetiklenir: klasör eklendi / açılış / disk takıldı / elle Yeniden tara] --> B{Klasör kökü erişilebilir mi?}
+  A[Tarama tetiklenir: klasör eklendi / açılış / disk takıldı / elle Yeniden tara] --> B{"Klasörün diski (UUID) bağlı ve klasör o diskte mevcut mu? (bkz. F-07)"}
   B -- Hayır --> C[Klasör çevrimdışı işaretlenir, HİÇBİR kayıt silinmez → F-07]
   B -- Evet --> D[Video dosyaları listelenir]
   D --> E{Yeni dosya var mı?}
   E -- Hayır --> Z[Tarama biter, durum çubuğu güncellenir]
-  E -- Evet --> F[Dosya adı / klasör yapısından tür, ad, yıl, sezon, bölüm ayrıştırılır]
+  E -- "Evet (yeni = disk içindeki göreli yolu kayıtlı olmayan)" --> F[Dosya adı / klasör yapısından tür, ad, yıl, sezon, bölüm ayrıştırılır]
   F --> G{Ayrıştırma başarılı mı?}
   G -- Hayır --> H[Öğe 'Eşleşmeyenler' listesine düşer → F-06]
   G -- Evet --> I{TMDB anahtarı var ve ağ var mı?}
   I -- Hayır --> J["Öğe dosya adıyla ve yer tutucu posterle eklenir; durum: eşleşmeyi bekliyor"]
-  I -- Evet --> K[TMDB'de aranır]
+  I -- Evet --> K["TMDB'de aranır; metadata arayüz dilinde istenir (US-034)"]
   K --> L{Sonuç?}
   L -- Tek güvenilir sonuç --> M[Metadata + poster + arka plan indirilip önbelleğe alınır] --> N[Öğe Son eklenenler rafında görünür]
   L -- Sonuç yok / belirsiz --> H
@@ -223,17 +244,25 @@ flowchart TD
 ### F-07: Harici disk bağlı değil / yeniden takılma
 ```mermaid
 flowchart TD
-  A[Uygulama açılır veya disk çıkarılır] --> B{Kütüphane klasör kökü erişilebilir mi?}
-  B -- Evet --> C[Normal mod]
-  B -- Hayır --> D[Klasör çevrimdışı, kayıtlar ve önbellekli posterler korunur]
+  A[Uygulama açılır, disk takılır veya çıkarılır] --> B{"Klasörün kayıtlı disk kimliği (UUID) bağlı dosya sistemleri arasında var mı?"}
+  B -- "Kimlik yok (ör. ağ paylaşımı) → yolla tanınır" --> B2{Kayıtlı yol erişilebilir mi?}
+  B2 -- Evet --> C
+  B2 -- Hayır --> D
+  B -- "Hayır (başka bir disk eski yola bağlı olsa bile)" --> D[Klasör çevrimdışı, kayıtlar ve önbellekli posterler korunur]
+  B -- "Aynı kimlikli birden fazla dosya sistemi" --> B3["Klasör çevrimdışı + uyarı: 'Disk kimliği birden fazla diskte bulundu'"] --> D
+  B -- Evet --> B4{Disk bağlama yolu kayıtlı yoldan farklı mı?}
+  B4 -- Evet --> B5[Klasörün güncel yolu yeni bağlama noktasına göre güncellenir, kayıtlar korunur] --> B6
+  B4 -- Hayır --> B6{Klasör disk içindeki göreli yolda mevcut mu?}
+  B6 -- Hayır --> B7["Klasör durumu: 'Klasör diskte bulunamadı'; çevrimdışı gibi davranır, hiçbir kayıt silinmez"] --> E
+  B6 -- Evet --> C[Normal mod]
   D --> E["Ana sayfada bilgi şeridi: 'DİSK ADI bağlı değil'. O klasörün öğeleri soluk + çevrimdışı rozeti"]
   E --> F{Kullanıcı çevrimdışı öğeyi oynatmak ister}
   F --> G["Diyalog: 'Bu içerik DİSK ADI üzerinde. Diski takın.' + Tekrar dene + İptal"]
   G -- İptal --> E
   G -- Tekrar dene, hâlâ yok --> G
-  G -- Diyalog açıkken disk takılır --> H[Diyalog kapanır, oynatma otomatik başlar]
-  E --> I{Disk takılır}
-  I --> J["En geç 5 sn içinde algılanır, şerit kalkar, öğeler normal görünür"]
+  G -- "Diyalog açıkken disk takılır (aynı veya farklı yola)" --> H[Diyalog kapanır, oynatma otomatik başlar]
+  E --> I{"Disk takılır (aynı veya farklı yola)"}
+  I --> J["En geç 5 sn içinde kimliğiyle algılanır, şerit kalkar, öğeler normal görünür"]
   J --> K[Artımlı tarama otomatik başlar → F-02]
   P[Oynatma sırasında disk çıkarılır] --> Q[Son bilinen konum kaydedilir] --> R[Mesaj: Disk bağlantısı kesildi] --> S[Detay sayfasına dönüş, öğe çevrimdışı]
 ```
@@ -253,7 +282,7 @@ flowchart TD
   J --> K{İndirme}
   K -- Günlük kota doldu --> L[Hata: kota doldu, sıfırlanma zamanı gösterilir]
   K -- Başarılı --> M[Altyazı yüklenir ve etkinleşir, kalan kota gösterilir]
-  M --> N[Altyazı bu dosyayla ilişkilendirilip saklanır, sonraki oynatmada hazır]
+  M --> N["Altyazı uygulama veri dizininde saklanır, dosyayla (disk kimliği + göreli yol) ilişkilendirilir, sonraki oynatmada hazır"]
 ```
 
 ## User story'ler
@@ -261,6 +290,13 @@ flowchart TD
 > Kabul kriterlerindeki süre ölçümleri, aksi belirtilmedikçe geliştirici makinesinde (P1'in dizüstü bilgisayarı)
 > ve sıcak önbellekle yapılır. "Test kütüphanesi" ifadesi, QA'nın hazırlayacağı ve aşağıdaki ayrıştırma örneklerini
 > içeren klasördür (gerçek video yerine kısa örnek videolar kullanılabilir).
+>
+> Kabul kriterlerinde tırnak içindeki arayüz metinleri ("Devam et", "Hız: 1,3x" vb.) **Türkçe arayüz** için geçerlidir.
+> İngilizce arayüzde aynı kriter, çeviri dosyasındaki İngilizce karşılıkla ve İngilizce sayı biçimiyle ("Speed: 1.3x") sağlanır (US-034).
+>
+> **Disk kimliği terimleri:** "Disk kimliği", dosya sisteminin benzersiz kimliğidir (UUID). "Göreli yol", bir klasörün veya
+> dosyanın, bağlı olduğu dosya sisteminin kökünden itibaren yoludur. Kütüphane klasörleri ve tüm dosya kayıtları
+> (ilerleme, izlendi, iz tercihleri, elle eşleşme, altyazılar) bu ikiliyle tanınır; diskin bağlandığı yol değişse de kayıtlar geçerli kalır (US-033).
 
 ---
 
@@ -286,7 +322,8 @@ flowchart TD
   - [ ] Given kütüphanede klasör yok, when ana sayfa açılır, then boş durum ekranı ve "Kütüphane klasörü ekle" butonu görünür.
   - [ ] Given klasör seçme diyaloğu, when kullanıcı okunabilir bir klasör seçer, then klasör Ayarlar > Kütüphane listesine eklenir ve ≤1 sn içinde tarama başlar (durum göstergesi görünür).
   - [ ] Given birden fazla klasör, when eklenir, then hepsi listede görünür ve hepsi taranır (en az 5 klasör desteklenir).
-  - [ ] Given zaten ekli bir klasör ya da ekli bir klasörün alt/üst klasörü, when tekrar eklenmek istenir, then "Bu klasör zaten kütüphanede" hatası gösterilir ve liste değişmez.
+  - [ ] Given seçilen klasör, when eklenir, then klasör disk kimliği ve göreli yolla kaydedilir; Ayarlar > Kütüphane listesinde her klasör için disk adı (disk etiketi; etiket yoksa bağlama noktası adı), güncel tam yol ve durum ("Bağlı" / "Bağlı değil" / "Klasör diskte bulunamadı") görünür.
+  - [ ] Given zaten ekli bir klasör ya da ekli bir klasörün alt/üst klasörü, when tekrar eklenmek istenir, then "Bu klasör zaten kütüphanede" hatası gösterilir ve liste değişmez. Bu kontrol disk kimliği + göreli yola göre yapılır: aynı disk farklı bir yola bağlıyken aynı klasör seçilse de hata verilir.
   - [ ] Given okunamayan (izinsiz) klasör, when seçilir, then "Klasör okunamıyor" hatası gösterilir ve eklenmez.
   - [ ] Given ekli klasör, when kullanıcı "Kaldır"ı seçip onaylar, then o klasöre ait tüm öğeler ve ilerleme kayıtları kütüphaneden kaldırılır; diskteki dosyalara dokunulmaz.
   - [ ] Given kaldırma onay diyaloğu, when "İptal" seçilir, then hiçbir şey değişmez.
@@ -329,7 +366,8 @@ flowchart TD
   - [ ] Given ayrıştırma tablosundaki film/dizi örnekleri (US-003, belirsiz olan hariç), when eşleştirilir, then her biri doğru TMDB kaydına bağlanır.
   - [ ] Given yıl bilgisi olan film, when TMDB'de birden fazla aynı adlı sonuç varsa, then yılı eşleşen sonuç seçilir; yıl yoksa ve birden fazla güçlü aday varsa öğe "Eşleşmeyenler"e düşer (yanlış eşleştirmek yerine sormak tercih edilir).
   - [ ] Given eşleştirme tamamlandı, when ağ bağlantısı kesilip uygulama yeniden açılır, then tüm posterler, arka planlar ve metinler önbellekten gösterilir (ağ isteği yapılmaz).
-  - [ ] Given metin dili ayarı (varsayılan: Türkçe, yoksa İngilizce), when metadata çekilir, then özet ve başlık Türkçe varsa Türkçe, yoksa İngilizce gösterilir.
+  - [ ] Given arayüz dili Türkçe, when metadata çekilir, then başlık, özet, tür adları ve bölüm adları Türkçe istenir; Türkçe karşılığı boş olan her alan için İngilizce değer, o da yoksa orijinal başlık gösterilir. Given arayüz dili İngilizce, then aynı alanlar İngilizce istenir; İngilizce yoksa orijinal başlık gösterilir. (Metadata dilinin arayüz dilini izlemesi ve dil değişince yenilenmesi: US-034.)
+  - [ ] Given poster seçimi, when görsel indirilir, then önce arayüz dilindeki poster, yoksa dilsiz (metinsiz) poster, o da yoksa İngilizce poster, o da yoksa TMDB'nin varsayılan posteri kullanılır.
   - [ ] Given ağ hatası veya anahtar yok, when eşleştirme denenir, then öğe dosya adından türetilen başlık ve yer tutucu posterle kütüphanede görünür, durumu "eşleşmeyi bekliyor" olur ve bir sonraki açılışta tekrar denenir.
   - [ ] Given TMDB'nin istek sınırı aşıldı yanıtı, when alınır, then istekler beklenip yeniden denenir; hiçbir öğe bu yüzden "Eşleşmeyenler"e düşmez.
 
@@ -492,7 +530,9 @@ flowchart TD
   - [ ] Given UTF-8 dışı (ör. Windows-1254) kodlanmış Türkçe `.srt`, when yüklenir, then Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) doğru görüntülenir.
   - [ ] Given sürükle-bırak, when altyazı dosyası oynatıcı penceresine bırakılır, then aynı yükleme davranışı gerçekleşir.
   - [ ] Given okunamayan/geçersiz dosya, when seçilir, then "Altyazı yüklenemedi" hatası gösterilir ve oynatma kesilmez.
-  - [ ] Given harici altyazı yüklendi, when aynı video dosyası tekrar açılır, then bu altyazı yine listede ve (seçili idiyse) seçili gelir. Uygulama arşiv klasörüne dosya yazmaz.
+  - [ ] Given harici altyazı yüklendi, when aynı video dosyası tekrar açılır, then bu altyazı yine listede ve (seçili idiyse) seçili gelir.
+  - [ ] Given harici altyazı yüklendi, when yükleme tamamlanır, then altyazının bir kopyası uygulama veri dizininde saklanır ve video dosyasıyla (disk kimliği + göreli yol) ilişkilendirilir; kaynak altyazı dosyası sonradan silinse veya taşınsa da sonraki açılışta altyazı listede bulunur. Arşiv klasörüne hiçbir dosya yazılmaz (yükleme öncesi ve sonrası arşiv klasörünün dosya listesi aynıdır).
+  - [ ] Given disk farklı bir yola bağlandı (US-033), when video dosyası açılır, then yüklenmiş altyazı yine listededir.
 
 ### US-016: Kalınan yeri hatırlama
 - **Öncelik:** Must
@@ -505,14 +545,14 @@ flowchart TD
   - [ ] Given kayıtlı konum var, when öğe detayda "Devam et" ile açılır, then oynatma kayıtlı konumdan başlar; kayıtlı ses izi, altyazı izi ve altyazı gecikmesi uygulanır.
   - [ ] Given kayıtlı konum var, when "Baştan başla" seçilir, then oynatma 0'dan başlar; kayıtlı iz tercihleri yine uygulanır.
   - [ ] Given kayıtlı konum var, when öğe ana sayfadaki "İzlemeye devam et" rafından veya öne çıkan alandan açılır, then sormadan kayıtlı konumdan devam eder.
-  - [ ] Given ilerleme kaydı, when dosya diskte aynı yolda kalır, then kayıt uygulama yeniden başlatılsa ve disk çıkarılıp takılsa da korunur.
+  - [ ] Given ilerleme kaydı, when dosya disk içinde aynı göreli yolda kalır, then kayıt uygulama yeniden başlatılsa, disk çıkarılıp takılsa ve disk farklı bir bağlama noktasına bağlansa da (US-033) korunur.
 
 ### US-017: İzlendi işareti
 - **Öncelik:** Must
 - **Flow:** F-05
 - **Story:** Arşivci izleyici olarak neyi izlediğimi otomatik ve gerektiğinde elle işaretlemek istiyorum, böylece arşivde neyi izlediğimi bileyim.
 - **Kabul kriterleri:**
-  - [ ] Given oynatma, when konum toplam sürenin %90'ına ulaşır ya da geçer, then öğe "izlendi" olarak işaretlenir ve kayıtlı konum sıfırlanır.
+  - [ ] Given oynatma, when konum toplam sürenin %90'ına ulaşır ya da geçer, then öğe "izlendi" olarak işaretlenir ve kayıtlı konum sıfırlanır. Eşik %90'da sabittir; ayarlarda bu eşiği değiştiren bir seçenek yoktur (G2 kararı).
   - [ ] Given izlendi işareti, when posterde/bölüm satırında gösterilir, then görünür bir işaret (ör. onay simgesi) bulunur.
   - [ ] Given detay sayfası veya bağlam menüsü, when "İzlendi olarak işaretle" seçilir, then öğe izlendi olur ve varsa kayıtlı konum silinir; "İzlenmedi olarak işaretle" seçilirse işaret kalkar.
   - [ ] Given dizi, when tüm diskteki bölümleri izlendi ise, then dizi posterinde izlendi işareti görünür; değilse "N/M bölüm izlendi" bilgisi detay sayfasında görünür.
@@ -563,12 +603,13 @@ flowchart TD
 - **Flow:** F-07
 - **Story:** Arşivci izleyici olarak harici diskim takılı değilken de kütüphanemde gezinmek istiyorum, böylece ne izleyeceğime karar verip diski sonra takabileyim.
 - **Kabul kriterleri:**
-  - [ ] Given bir kütüphane klasörünün kökü erişilemez (disk takılı değil), when uygulama açılır, then uygulama çökmeden ≤2 sn içinde ana sayfayı açar ve o klasörün tüm öğeleri önbellekteki poster ve bilgileriyle görünür.
+  - [ ] Given bir kütüphane klasörünün diski bağlı değil (kayıtlı disk kimliği bağlı dosya sistemleri arasında yok), when uygulama açılır, then uygulama çökmeden ≤2 sn içinde ana sayfayı açar ve o klasörün tüm öğeleri önbellekteki poster ve bilgileriyle görünür.
   - [ ] Given çevrimdışı klasör, when ana sayfa gösterilir, then üstte "'<disk/klasör adı>' bağlı değil" bilgi şeridi görünür; şerit kapatılabilir ama durum değişmedikçe yeni açılışta tekrar görünür.
   - [ ] Given çevrimdışı klasördeki öğeler, when raflarda, ızgaralarda ve detay sayfalarında gösterilir, then soluk görünürler ve "Bağlı değil" rozeti taşırlar; detay ve gezinme normal çalışır.
   - [ ] Given klasör çevrimdışı, when tarama (açılışta veya elle) tetiklenir, then o klasörün hiçbir öğesi, ilerleme kaydı veya eşleşmesi silinmez ya da "bulunamadı" olarak işaretlenmez.
   - [ ] Given iki klasörden biri çevrimiçi biri çevrimdışı, when kütüphane gösterilir, then yalnızca çevrimdışı klasörün öğeleri soluk görünür.
-  - [ ] Given disk/klasör adı, when gösterilir, then kullanıcıya disk etiketi (bağlama noktası adı) ya da klasör yolu gösterilir.
+  - [ ] Given disk/klasör adı, when gösterilir, then kullanıcıya diskin son bilinen etiketi gösterilir; etiket yoksa son bilinen bağlama noktası adı, kimliksiz (yolla tanınan) klasörlerde klasör yolu gösterilir. Disk kimliği (UUID) yalnızca Ayarlar > Kütüphane'deki klasör ayrıntısında görünür.
+  - [ ] Given klasörün eski bağlama yoluna kimliği farklı başka bir disk bağlı, when kütüphane gösterilir, then klasör çevrimdışı görünür (US-033).
 
 ### US-022: Disk bağlı değilken oynatma denemesi
 - **Öncelik:** Must
@@ -576,20 +617,21 @@ flowchart TD
 - **Story:** Arşivci izleyici olarak diski takılı olmayan bir içeriği oynatmaya çalıştığımda ne yapmam gerektiğini söyleyen bir mesaj görmek, diski takınca da oynatmanın kendiliğinden başlamasını istiyorum.
 - **Kabul kriterleri:**
   - [ ] Given çevrimdışı öğe, when "Oynat"/"Devam et"e basılır, then oynatıcı açılmaz; "Bu içerik '<disk/klasör adı>' üzerinde. Oynatmak için diski takın." diyaloğu "Tekrar dene" ve "İptal" butonlarıyla gösterilir.
-  - [ ] Given diyalog açık, when disk takılır ve bağlanır, then en geç 5 sn içinde diyalog kapanır ve oynatma istenen konumdan (devam ise kayıtlı konumdan) başlar.
+  - [ ] Given diyalog açık, when disk takılır ve bağlanır (önceki yola ya da farklı bir yola), then en geç 5 sn içinde diyalog kapanır ve oynatma istenen konumdan (devam ise kayıtlı konumdan) başlar.
+  - [ ] Given diyalog açık, when kimliği farklı başka bir disk takılır, then diyalog açık kalır ve oynatma başlamaz.
   - [ ] Given diyalog açık ve disk hâlâ takılı değil, when "Tekrar dene"ye basılır, then diyalog açık kalır ve kısa bir "Disk hâlâ bulunamadı" bilgisi gösterilir.
   - [ ] Given diyalog, when "İptal"e basılır, then diyalog kapanır ve kullanıcı bulunduğu sayfada kalır.
-  - [ ] Given disk takılı ama ilgili dosya yolu yok, when oynatılmak istenir, then "Dosya bulunamadı" mesajı ve "Yeniden tara" önerisi gösterilir (disk diyaloğu gösterilmez).
+  - [ ] Given disk takılı ama ilgili dosya disk içindeki göreli yolda yok, when oynatılmak istenir, then "Dosya bulunamadı" mesajı ve "Yeniden tara" önerisi gösterilir (disk diyaloğu gösterilmez).
 
 ### US-023: Disk yeniden takıldığında algılama
 - **Öncelik:** Must
 - **Flow:** F-07, F-02
 - **Story:** Arşivci izleyici olarak diski taktığımda uygulamanın bunu kendiliğinden fark etmesini ve diske yeni eklediğim dosyaları kütüphaneye almasını istiyorum, böylece uygulamayı yeniden başlatmak zorunda kalmayayım.
 - **Kabul kriterleri:**
-  - [ ] Given uygulama açık ve klasör çevrimdışı, when disk takılıp sistem tarafından bağlanır, then ≤5 sn içinde klasör çevrimiçi olur: bilgi şeridi kalkar, öğelerin soluk görünümü ve rozetleri kaybolur.
+  - [ ] Given uygulama açık ve klasör çevrimdışı, when disk takılıp sistem tarafından bağlanır (önceki yola ya da farklı bir yola), then ≤5 sn içinde klasör çevrimiçi olur: bilgi şeridi kalkar, öğelerin soluk görünümü ve rozetleri kaybolur.
   - [ ] Given klasör çevrimiçi oldu, when algılanır, then o klasör için artımlı tarama otomatik başlar; yeni dosyalar eklenir, mevcut kayıtlar korunur.
   - [ ] Given uygulama açık ve klasör çevrimiçi, when disk çıkarılır, then ≤5 sn içinde klasör çevrimdışı olarak gösterilir (US-021 görünümü).
-  - [ ] Given disk farklı bir bağlama noktasına bağlandı (yol değişti), when uygulama algılar, then klasör çevrimdışı kalır ve Ayarlar > Kütüphane'de klasör "Bağlı değil" görünür (otomatik yol eşleştirme MVP'de yok; bkz. Açık sorular).
+  - [ ] Given disk farklı bir bağlama noktasına bağlandı (yol değişti), when uygulama algılar, then klasör çevrimiçi sayılır ve tüm kayıtlar korunur; ayrıntılı davranış US-033'tedir.
 
 ### US-024: Oynatma sırasında diskin çıkarılması
 - **Öncelik:** Must
@@ -598,7 +640,7 @@ flowchart TD
 - **Kabul kriterleri:**
   - [ ] Given oynatma sürüyor, when disk çıkarılır veya bağlantı kopar, then ≤5 sn içinde oynatma durur ve "Disk bağlantısı kesildi" mesajı gösterilir; uygulama çökmez veya donmaz.
   - [ ] Given bağlantı koptu, when mesaj gösterilir, then son oynatılan konum (±10 sn) ve iz tercihleri kaydedilmiştir.
-  - [ ] Given mesaj, when "Tamam"a basılır, then detay sayfasına dönülür ve öğe çevrimdışı görünür; disk yeniden takılıp "Devam et" seçilince kaydedilen konumdan devam edilir.
+  - [ ] Given mesaj, when "Tamam"a basılır, then detay sayfasına dönülür ve öğe çevrimdışı görünür; disk yeniden takılıp (önceki yola ya da farklı bir yola) "Devam et" seçilince kaydedilen konumdan devam edilir.
 
 ### US-025: TMDB atfı ve Hakkında ekranı
 - **Öncelik:** Must
@@ -631,7 +673,8 @@ flowchart TD
   - [ ] Given sonuçlar, when listelenir, then her satırda dil, sürüm/dosya adı, indirme sayısı gösterilir; dosya özetiyle birebir eşleşenler "Bu dosyayla uyumlu" rozetiyle en üstte, ardından dil tercih sırasına ve indirme sayısına göre sıralanır.
   - [ ] Given dil filtresi, when değiştirilir, then liste ≤10 sn içinde yeni dille yenilenir.
   - [ ] Given sonuç seçilir, when "İndir"e basılır, then altyazı ≤10 sn içinde indirilir, listeye eklenir, etkinleşir ve OSD'de "Altyazı yüklendi – bugün kalan: N" gösterilir.
-  - [ ] Given indirilen altyazı, when aynı video dosyası tekrar açılır, then altyazı tekrar indirilmeden listede bulunur (kota harcanmaz). Uygulama arşiv klasörüne dosya yazmaz.
+  - [ ] Given indirilen altyazı, when aynı video dosyası tekrar açılır (disk farklı bir yola bağlı olsa bile), then altyazı tekrar indirilmeden listede bulunur (kota harcanmaz).
+  - [ ] Given altyazı indirildi, when kaydedilir, then uygulama veri dizininde saklanır ve video dosyasıyla (disk kimliği + göreli yol) ilişkilendirilir; arşiv klasörüne hiçbir dosya yazılmaz (indirme öncesi ve sonrası arşiv klasörünün dosya listesi aynıdır).
   - [ ] Given hesap bilgisi yok, when "İnternette ara" seçilir, then "OpenSubtitles hesabı tanımlı değil" mesajı ve "Ayarlara git" butonu gösterilir.
   - [ ] Given günlük indirme kotası doldu, when "İndir"e basılır, then "Günlük indirme hakkı doldu" mesajı ve servis bildiriyorsa sıfırlanma zamanı gösterilir; oynatma etkilenmez.
   - [ ] Given ağ hatası veya zaman aşımı, when arama/indirme başarısız olur, then hata mesajı ve "Tekrar dene" butonu gösterilir; oynatma etkilenmez.
@@ -663,10 +706,10 @@ flowchart TD
 - **Flow:** F-02
 - **Story:** Arşivci izleyici olarak diskten sildiğim ya da taşıdığım dosyaların kütüphanede işaretlenmesini istiyorum, böylece kütüphanem diskteki durumu yansıtsın.
 - **Kabul kriterleri:**
-  - [ ] Given klasör kökü erişilebilir ama kayıtlı bir dosya yolda yok, when tarama çalışır, then öğe "Bulunamadı" olarak işaretlenir ve raflarda/ızgaralarda gösterilmez; ilerleme kaydı silinmez.
+  - [ ] Given klasörün diski (kimliğiyle) bağlı ve klasör diskte mevcut, ama kayıtlı bir dosya göreli yolunda yok, when tarama çalışır, then öğe "Bulunamadı" olarak işaretlenir ve raflarda/ızgaralarda gösterilmez; ilerleme kaydı silinmez.
   - [ ] Given "Bulunamadı" öğeler, when Ayarlar > Kütüphane açılır, then sayıları ve "Bulunamayanları temizle" butonu görünür; onaylanınca bu kayıtlar silinir.
   - [ ] Given "Bulunamadı" öğenin dosyası aynı yola geri gelir, when tarama çalışır, then öğe eski ilerleme ve eşleşmesiyle geri gelir.
-  - [ ] Given klasör kökü erişilemez, when tarama çalışır, then hiçbir öğe "Bulunamadı" işaretlenmez (US-021 ile tutarlı).
+  - [ ] Given klasörün diski bağlı değil, klasör diskte bulunamadı ya da eski yola kimliği farklı bir disk bağlı, when tarama çalışır, then hiçbir öğe "Bulunamadı" işaretlenmez (US-021, US-033 ile tutarlı).
 
 ### US-031: Sonraki bölümü otomatik oynatma
 - **Öncelik:** Could
@@ -688,6 +731,40 @@ flowchart TD
   - [ ] Given kütüphane dışı dosya, when oynatılır, then tüm izleme araçları (US-011–US-015) çalışır; kalınan yer dosya yoluna göre hatırlanır ama dosya kütüphaneye eklenmez.
   - [ ] Given uygulama komut satırından dosya yoluyla başlatılır, when açılır, then dosya doğrudan oynatılır.
 
+### US-033: Harici diski kimliğiyle (UUID) tanıma
+- **Öncelik:** Must
+- **Flow:** F-07, F-02, F-01
+- **Story:** Arşivci izleyici olarak harici diskimi sistem farklı bir klasöre bağlasa bile uygulamanın onu tanımasını istiyorum, böylece kütüphanem çevrimiçi görünsün ve izleme kayıtlarım kaybolmasın.
+- **Kabul kriterleri:**
+  - [ ] Given kütüphanede `/media/<kullanıcı>/Arsiv/Filmler` klasörü ekli ve öğelerin ilerleme, izlendi, iz tercihi, altyazı gecikmesi, elle eşleşme ve yüklenmiş altyazı kayıtları var, when aynı disk çıkarılıp `/media/<kullanıcı>/Arsiv1` yoluna bağlanır (uygulama açıkken), then ≤5 sn içinde klasör çevrimiçi olur, Ayarlar > Kütüphane'de güncel yol `/media/<kullanıcı>/Arsiv1/Filmler` olarak görünür ve tüm bu kayıtlar değişmeden durur.
+  - [ ] Given aynı senaryo, when disk uygulama kapalıyken farklı yola bağlanır ve uygulama açılır, then ana sayfa açıldığında klasör çevrimiçidir ve kayıtlar değişmemiştir.
+  - [ ] Given disk farklı yola bağlandı, when artımlı tarama çalışır, then kütüphanedeki öğe sayısı aynı kalır (yinelenen öğe oluşmaz), hiçbir öğe "Bulunamadı" işaretlenmez, mevcut öğeler için TMDB'ye tekrar istek atılmaz; yalnızca gerçekten yeni dosyalar eklenir.
+  - [ ] Given disk farklı yola bağlı, when kayıtlı konumu olan bir öğe "Devam et" ile açılır, then oynatma kayıtlı konumdan (±1 sn) ve kayıtlı iz tercihleriyle başlar.
+  - [ ] Given klasörün eski yoluna kimliği farklı başka bir disk bağlı, when uygulama algılar, then klasör çevrimdışı kalır; o diskteki dosyalar bu klasöre eklenmez ve bu klasörün hiçbir öğesi "Bulunamadı" işaretlenmez ya da silinmez.
+  - [ ] Given klasörün diski bağlı ama göreli klasör diskte yok (silinmiş ya da yeniden adlandırılmış), when uygulama algılar, then klasör Ayarlar > Kütüphane'de "Klasör diskte bulunamadı" durumuyla gösterilir, öğeleri çevrimdışı gibi (soluk, oynatılamaz) davranır ve hiçbir kayıt silinmez.
+  - [ ] Given aynı disk kimliğine sahip iki dosya sistemi aynı anda bağlı (ör. klonlanmış disk), when uygulama algılar, then ilgili klasörler çevrimdışı kalır, "Disk kimliği birden fazla diskte bulundu" uyarısı gösterilir ve hiçbir kayıt silinmez ya da "Bulunamadı" işaretlenmez.
+  - [ ] Given dosya sistemi kimliği okunamayan bir konumdaki klasör (ör. sistemin bağladığı ağ paylaşımı), when eklenir, then klasör yine eklenir ve tam yoluyla tanınır; yol erişilemezse çevrimdışı görünür (US-021). Ayarlar > Kütüphane'de bu klasör için "Yolla tanınıyor" bilgisi görünür.
+  - [ ] Given iç diskteki (çıkarılamayan) bir klasör, when eklenir, then aynı kimlik + göreli yol kuralıyla kaydedilir; kullanıcı açısından davranış değişmez.
+  - [ ] Given disk yeniden biçimlendirildi veya arşiv başka bir diske kopyalandı (disk kimliği değişti), when yeni disk takılır, then eski klasör çevrimdışı kalır; kullanıcı klasörü kaldırıp yeniden ekleyebilir (bu durumda kayıtların taşınması MVP dışıdır, bkz. "Sonra").
+
+### US-034: Arayüz dilini seçme (Türkçe / İngilizce)
+- **Öncelik:** Must
+- **Flow:** F-01
+- **Story:** Arşivci izleyici olarak uygulamanın arayüzünü Türkçe ya da İngilizce kullanmak ve dili ayarlardan değiştirmek istiyorum, böylece uygulamayı tercih ettiğim dilde kullanabileyim.
+- **Kabul kriterleri:**
+  - [ ] Given kayıtlı dil tercihi yok ve sistem dili Türkçe (ör. `tr_TR.UTF-8`), when uygulama ilk kez açılır, then arayüz Türkçe açılır.
+  - [ ] Given kayıtlı dil tercihi yok ve sistem dili İngilizcenin herhangi bir varyantı (ör. `en_US`, `en_GB`), when uygulama açılır, then arayüz İngilizce açılır.
+  - [ ] Given kayıtlı dil tercihi yok ve sistem dili desteklenmiyor (ör. `de_DE`) ya da okunamıyor, when uygulama açılır, then arayüz İngilizce açılır.
+  - [ ] Given Ayarlar > Genel > Dil, when açılır, then "Sistem dili", "Türkçe" ve "English" seçenekleri bulunur; dil adları her zaman kendi dillerinde yazılır. Varsayılan seçim "Sistem dili"dir.
+  - [ ] Given kullanıcı dili değiştirir, when seçim yapılır, then yeniden başlatma gerekmeden ≤1 sn içinde tüm görünür arayüz metinleri (menüler, butonlar, raf başlıkları, boş durumlar, diyaloglar, OSD bildirimleri, hata mesajları) yeni dile geçer; açık sayfa ve oynatma (varsa) kesilmez.
+  - [ ] Given dil seçildi, when uygulama yeniden başlatılır, then seçilen dil korunur (sistem dili farklı olsa bile).
+  - [ ] Given arayüz İngilizce, when tüm ekranlarda ve diyaloglarda gezinilir, then Türkçe arayüz metni görünmez; Türkçe arayüzde de İngilizce arayüz metni görünmez. (İstisnalar: TMDB atıf cümlesi her iki dilde İngilizce kalır; dosya adları, dosya yolları, metadata içeriği ve ses/altyazı izi adları çevrilmez.)
+  - [ ] Given arayüz dili, when sayı, süre ve tarih gösterilir, then o dilin biçimi kullanılır: Türkçede ondalık ayırıcı virgül ("Hız: 1,3x", "+0,3 sn"), İngilizcede nokta ("Speed: 1.3x", "+0.3 s").
+  - [ ] Given arayüz dili değiştirildi ve TMDB anahtarı ile ağ var, when değişiklik kaydedilir, then eşleşmiş tüm öğelerin metin metadata'sı (başlık, özet, tür ve bölüm adları) ve posterleri arka planda yeni dilde yenilenir (US-004 dil ve yedek kuralları); yenileme bitene kadar eski metadata gösterilir, arayüz donmaz, ilerleme göstergesi görünür ve elle eşleşmeler, ilerleme kayıtları değişmez.
+  - [ ] Given arayüz dili değiştirildi ama ağ veya TMDB anahtarı yok, when değişiklik kaydedilir, then arayüz metinleri yeni dile geçer, metadata eski dilde gösterilmeye devam eder ve yenileme bir sonraki açılışta ya da anahtar girildiğinde otomatik denenir.
+  - [ ] Given altyazı dil tercih sırası (US-013, US-026), when arayüz dili değişir, then bu sıra değişmez (arayüz dilinden bağımsızdır).
+  - [ ] Given 1024×640 pencere ve her iki dil, when tüm ana ekranlar açılır, then hiçbir buton, rozet veya başlık metni kesilmez ya da taşmaz (uzun metinler kısaltma işaretiyle (…) gösterilebilir ve fareyle üzerine gelince tam metin görünür).
+
 ## Fonksiyonel olmayan gereksinimler
 
 | ID | Konu | Gereksinim |
@@ -697,33 +774,36 @@ flowchart TD
 | NFR-03 | Arayüz performansı | Ana sayfa ≤2 sn'de hazır (2.000 öğe, sıcak önbellek). Kaydırma ≥50 FPS. Tarama ve ağ işlemleri arayüzü dondurmaz: hiçbir kullanıcı etkileşimi 100 ms'den uzun yanıtsız kalmaz. |
 | NFR-04 | Ölçek | En az 5 kütüphane klasörü, 5.000 video dosyası ve 300 dizi desteklenir. |
 | NFR-05 | Çevrimdışı çalışma | İnternet olmadan kütüphane, görseller, oynatma ve ilerleme tam çalışır. Yalnızca eşleştirme, eşleşme düzeltme ve altyazı arama ağ ister ve ağ yoksa açık bir mesaj verir. |
-| NFR-06 | Harici disk dayanıklılığı | Disk takılı olmasa da, oynatma sırasında çıkarılsa da uygulama çökmez veya donmaz. Erişilemeyen bir klasör hiçbir koşulda veri silinmesine yol açmaz (US-021–US-024). |
+| NFR-06 | Harici disk dayanıklılığı | Disk takılı olmasa da, oynatma sırasında çıkarılsa da uygulama çökmez veya donmaz. Erişilemeyen bir klasör hiçbir koşulda veri silinmesine yol açmaz (US-021–US-024). Klasörler disk kimliği (UUID) + göreli yolla tanınır; diskin bağlama yolunun değişmesi klasörü çevrimdışı yapmaz ve hiçbir kaydı geçersiz kılmaz. Eski yola kimliği farklı bir disk bağlanması kayıt kaybına veya yanlış "Bulunamadı" işaretine yol açmaz (US-033). |
 | NFR-07 | Gizlilik ve kimlik bilgileri | TMDB anahtarı ve OpenSubtitles bilgileri yalnızca kullanıcının yerel yapılandırmasında (veya ortam değişkeninde) bulunur. Repoya, loglara, hata mesajlarına ve çökme raporlarına yazılmaz. Yalnızca dosya sahibinin okuyabileceği şekilde saklanır. Saklama yöntemi architect'e bırakılmıştır. Uygulama TMDB ve OpenSubtitles dışında hiçbir sunucuya veri göndermez; telemetri yoktur. |
-| NFR-08 | Arşive dokunmama | Uygulama kütüphane klasörlerine hiçbir dosya yazmaz, oradaki dosyaları değiştirmez, taşımaz ve silmez. Önbellek, veritabanı ve indirilen altyazılar kullanıcı veri dizininde tutulur. |
-| NFR-09 | Veri kalıcılığı | İlerleme, izlendi, iz tercihleri ve elle eşleşmeler uygulama güncellemelerinden ve çökmelerden sonra korunur. Bir çökmede en fazla son 10 sn'lik ilerleme kaybolur. |
+| NFR-08 | Arşive dokunmama | Uygulama kütüphane klasörlerine hiçbir dosya yazmaz, oradaki dosyaları değiştirmez, taşımaz ve silmez. Önbellek, veritabanı, indirilen altyazılar ve elle yüklenen altyazıların kopyaları uygulamanın kullanıcı veri dizininde tutulur (G2 kararı). |
+| NFR-09 | Veri kalıcılığı | İlerleme, izlendi, iz tercihleri, elle eşleşmeler ve altyazı ilişkileri uygulama güncellemelerinden, çökmelerden ve diskin farklı bir yola bağlanmasından sonra korunur. Bir çökmede en fazla son 10 sn'lik ilerleme kaybolur. |
 | NFR-10 | Dış servis kurallarına uyum | TMDB ve OpenSubtitles istek sınırlarına uyulur; sınır aşımı yanıtında geri çekilip yeniden denenir. TMDB atfı Hakkında ekranında gösterilir. Uygulama kendini tanıtan bir User-Agent ile istek atar; bu User-Agent kişisel bilgi içermez. |
 | NFR-11 | Erişilebilirlik ve klavye | Tüm göz atma ekranları yalnızca klavyeyle kullanılabilir ve odak göstergesi görünürdür. Metin/arka plan kontrastı en az WCAG AA (4,5:1; büyük metinde 3:1) düzeyindedir. Arka plan görselleri üzerindeki metinlerde okunabilirliği sağlayan bir karartma kullanılır. |
 | NFR-12 | Görsel kimlik | Koyu temalı, poster ağırlıklı ve sinematik bir görünüm hedeflenir. Herhangi bir yayın platformunun logosu, adı, kırmızı-siyah marka imzası veya açılış animasyonu/sesi taklit edilmez. Ayrıntılar designer aşamasında belirlenir. |
-| NFR-13 | Dil | Arayüz dili Türkçedir. Metinler ileride çeviriye uygun biçimde (kodda gömülü değil) tutulur. Metadata dili varsayılan olarak Türkçedir, yoksa İngilizce kullanılır. |
+| NFR-13 | Yerelleştirme | (a) Desteklenen arayüz dilleri: Türkçe ve İngilizce. (b) Kullanıcıya görünen tüm arayüz metinleri (menü, buton, etiket, raf başlığı, boş durum, diyalog, hata mesajı, OSD bildirimi, ipucu) çevrilebilir kaynaklardan gelir; kodda gömülü kullanıcı metni yoktur. Her iki dilin çevirisi %100 tamdır; eksik bir çeviri anahtarı olursa İngilizce metin gösterilir, anahtar adı ya da boş metin asla görünmez. (c) Varsayılan dil sistem diline göre belirlenir: Türkçe → Türkçe, İngilizce varyantları → İngilizce, diğer tüm diller veya okunamayan sistem dili → İngilizce. Kullanıcı seçimi sistem dilinden önce gelir ve kalıcıdır. (d) Dil değişikliği yeniden başlatma gerektirmez. (e) Sayı, ondalık, süre ve tarih biçimleri arayüz dilini izler. (f) Çoğul biçimler dilin kurallarına uygundur ("1 bölüm" / "1 episode", "3 bölüm" / "3 episodes"). (g) Arayüz düzeni iki dildeki metin uzunluklarına uyum sağlar; 1024×640 pencerede metin taşması olmaz. (h) TMDB metadata'sı arayüz dilinde istenir (tr-TR / en-US); eksik alanlarda İngilizceye, o da yoksa orijinal başlığa düşülür; dil değişince eşleşmiş öğelerin metadata'sı arka planda yenilenir (US-004, US-034). (i) Kütüphane araması arayüz dilinden bağımsız olarak Türkçe karakter duyarsızdır (US-029). (j) Altyazı dil tercih sırası arayüz dilinden bağımsızdır. (k) Yeni bir dil eklemek yalnızca bir çeviri kaynağı eklemeyi gerektirir. |
 | NFR-14 | Pencere | Pencere boyutu değiştirilebilir. Asgari pencere boyutu 1024×640'tır. Boyut ve konum yeniden açılışta korunur. HiDPI (%125/%150/%200 ölçek) ekranda görseller ve metinler net görünür. |
 | NFR-15 | Lisans | Uygulama açık kaynak ve GPL uyumlu bir lisansla geliştirilir (G1 varsayımı; kesin lisans architect/ADR kararıdır). |
 
+## Kararlar (G2, kullanıcı)
+1. **Harici disk kimliğiyle (UUID) tanınır (Must).** Kütüphane klasörleri ve dosya kayıtları disk kimliği + göreli yolla tutulur. Disk farklı bir yola bağlansa da klasör çevrimiçi sayılır ve ilerleme kayıtları korunur (US-033; US-002, US-016, US-021–US-024, US-030 ve F-07 buna göre güncellendi).
+2. **İndirilen ve elle yüklenen altyazılar uygulama veri dizininde saklanır.** Arşiv klasörüne yazılmaz; altyazılar video dosyasıyla (disk kimliği + göreli yol) ilişkilendirilir (NFR-08; US-015, US-027). Sonuç: bu altyazılar başka oynatıcılarda görünmez. Bu bilinçli olarak kabul edildi.
+3. **OpenSubtitles Should olarak kalır** (US-026, US-027). Must'lar bittikten sonraki ilk iş.
+4. **İzlendi eşiği %90'da sabittir.** Kullanıcı tarafından ayarlanamaz (US-017).
+5. **Otomatik sonraki bölüm (US-031) Could olarak kalır.**
+6. **Arayüz Türkçe ve İngilizce olur.** Varsayılan dil sistem diline göre seçilir; desteklenmeyen sistem dilinde İngilizce kullanılır. Kullanıcı ayarlardan dili değiştirebilir (US-034, NFR-13). TMDB metadata'sı arayüz dilinde istenir; eksik alanlarda İngilizceye düşülür (US-004).
+7. **Kapsam daraltma önerisi kabul edilmedi.** US-013, US-019, US-020 ve US-030 oldukları gibi kalır.
+
 ## Varsayımlar
 1. **Tek kullanıcı, tek makine.** Dağıtım yalnızca kullanıcının kendi makinesine yerel derleme ile yapılır (G1'de cevaplanmadı; STATE.md varsayımı). Paketleme MVP'de yoktur.
-2. **Harici diskin bağlama noktası sabittir.** GNOME, diski her takılışta aynı yola bağlar (ör. `/media/<kullanıcı>/<disk etiketi>`). Uygulama klasörleri yola göre tanır. Yol değişirse klasör çevrimdışı görünür (US-023). Diski kimliğine göre (UUID) tanıyıp yolu güncellemek MVP dışındadır.
-3. **Diski bağlama işini sistem yapar.** Uygulama diski kendisi bağlamaz veya çıkarmaz; yalnızca yolun erişilebilir olup olmadığını izler.
+2. **Diskin kimliği sabittir.** Dosya sisteminin kimliği (UUID) disk yeniden biçimlendirilmedikçe değişmez. Uygulama diski bu kimlikle tanır, bağlama yolunu (ör. `/media/<kullanıcı>/<disk etiketi>` ya da `<etiket>1`) her bağlanışta yeniden bulur (US-033). Kimliği okunamayan konumlar (ör. ağ paylaşımları) yolla tanınır. Kimlik değişirse (yeniden biçimlendirme, başka diske kopyalama) klasör çevrimdışı kalır; kayıtları yeni diske taşımak "Sonra"dadır.
+3. **Diski bağlama işini sistem yapar.** Uygulama diski kendisi bağlamaz veya çıkarmaz; yalnızca bağlı dosya sistemlerini ve kimliklerini izler.
 4. **Dosya adları çoğunlukla standarda yakındır.** Film için "Ad (Yıl)" veya "Ad.Yıl.etiketler", dizi için "SxxEyy" veya "NxNN" ya da "Dizi/Sezon N/" yapısı kullanılır. Çok bölümlü dosyalar (`S01E01E02`) ilk bölüm olarak kabul edilir; MVP'de iki bölüm olarak işlenmez.
-5. **İndirilen ve elle yüklenen altyazılar arşiv klasörüne yazılmaz.** Kullanıcı veri dizininde saklanır ve video dosyasıyla ilişkilendirilir (NFR-08). Bu tercih arşivi temiz tutar ama altyazılar başka oynatıcılarda görünmez (bkz. Açık soru 2).
-6. **OpenSubtitles API anahtarı ("consumer key") kullanıcıya aittir.** Uygulamaya gömülü bir anahtar yoktur; kullanıcı kendi anahtarını, kullanıcı adını ve şifresini girer.
-7. **Kalınan yer dosyaya bağlıdır.** Dosya yeniden adlandırılır veya taşınırsa ilerleme kaydı kaybolur. Dosyanın içeriğinden kimlik çıkarıp kaydı korumak MVP dışındadır.
-8. **İzlendi eşiği %90'dır** ve kullanıcı bunu değiştiremez (jenerikleri izlemeyen kullanıcı için makul bir varsayılan).
-9. **Hız, A-B işaretleri ve ses düzeyi dosyaya kaydedilmez.** Ses düzeyi uygulama genelinde saklanır. Ses ve altyazı izi ile altyazı gecikmesi dosya başına saklanır.
-10. **Uygulama arayüzü Türkçedir.** Metadata dili de Türkçedir, Türkçe yoksa İngilizce kullanılır.
+5. **OpenSubtitles API anahtarı ("consumer key") kullanıcıya aittir.** Uygulamaya gömülü bir anahtar yoktur; kullanıcı kendi anahtarını, kullanıcı adını ve şifresini girer.
+6. **Kalınan yer dosyaya bağlıdır.** Dosya diskte disk kimliği + göreli yolla tanınır. Bu yüzden diskin bağlama yolunun değişmesi kayıtları etkilemez. Dosya disk içinde yeniden adlandırılır veya taşınırsa ilerleme kaydı kaybolur. Dosyanın içeriğinden kimlik çıkarıp kaydı korumak MVP dışındadır.
+7. **Hız, A-B işaretleri ve ses düzeyi dosyaya kaydedilmez.** Ses düzeyi uygulama genelinde saklanır. Ses ve altyazı izi ile altyazı gecikmesi dosya başına saklanır.
+8. **Altyazı dil tercih sırası arayüz dilinden bağımsızdır.** Varsayılan sıra Türkçe, İngilizcedir ve arayüz İngilizceye alınsa da bu sıra değişmez (P1 Türkçe altyazıyla izliyor).
+9. **Dil değişince metadata yenilenir.** Önbellekteki metadata tek dilde tutulur ve dil değişince arka planda yeni dilde yeniden çekilir. Bu, bir defalık TMDB istek yükü demektir: 2.000 öğede birkaç dakika sürebilir ve istek sınırlarına uyulur (NFR-10). İki dilin metadata'sını aynı anda saklamak gerekli görülmedi.
 
 ## Açık sorular
-1. **Disk yolu değişirse ne olsun?** MVP'de klasör çevrimdışı görünür ve kullanıcı klasörü kaldırıp yeniden eklemelidir. Bu durumda ilerleme kayıtları da kaybolur. GNOME diski sık sık farklı bir yola (ör. `<etiket>1`) bağlıyorsa, diskin kimliğine göre tanınması (UUID) MVP'ye alınmalı mı?
-2. **İndirilen altyazılar nerede saklansın?** Öneri: arşive dokunmamak için uygulama veri dizininde. Alternatif: video dosyasının yanına `Film.tr.srt` olarak yazmak (diğer oynatıcılar da görür ama arşiv değişir). Tercihin hangisi?
-3. **OpenSubtitles önceliği Should olarak uygun mu?** Must'lar bittikten sonraki ilk iş olarak planlandı. Bunun kesin sürüm şartı olmasını (Must) istiyor musun?
-4. **İzlendi eşiği** %90 olarak sabit. Uzun jeneriği olan filmlerde bu eşik geç kalabilir; ayarlanabilir olsun mu (Sonra listesine eklenebilir)?
-5. **"Sonraki bölümü otomatik oynat" (US-031)** Could olarak duruyor. Dizi izleme alışkanlığın için bunun Should'a çıkması gerekiyor mu?
-6. **Arayüz dili** yalnızca Türkçe mi olsun, yoksa İngilizce de mi?
+G2'de tüm açık sorular cevaplandı (bkz. "Kararlar (G2)"). Yeni açık soru yok. Dağıtım hedefi hâlâ cevaplanmadı ve Varsayım 1 olarak duruyor.
