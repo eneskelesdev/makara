@@ -21,7 +21,7 @@ ve kaydırma konumu koruma), tasarım sistemindeki temel bileşenler ve pencere 
 
 ## Teknik notlar
 
-> **T-001 review notu (orkestratör):** `organizationName` bilinçli olarak boş. QSettings varsayılan kurucusu `~/.config/makara.local/` altına yazar; QSettings her yerde AppPaths'ten gelen açık yol + `QSettings::IniFormat` ile kurulmalı (ADR-003: `~/.config/makara/makara.conf`). QML'e açılan C++ sınıfları (QML_ELEMENT/QML_SINGLETON) `makara_qml` hedefine eklenmeli; `makara_services`'e konursa tip kaydı oluşmaz.
+> **T-001 review notu (orkestratör):** `organizationName` bilinçli olarak boş. QSettings varsayılan kurucusu `~/.config/makara.local/` altına yazar; QSettings her yerde AppPaths'ten gelen açık yol + `QSettings::IniFormat` ile kurulmalı (ADR-003: `~/.config/makara/makara.conf`). ~~QML'e açılan C++ sınıfları `makara_qml` hedefine eklenmeli~~ **(T-003 review ile değişti)**: sınıflar `makara_services`'te kalır; `makara_qml`'de yalnızca ince `QML_FOREIGN` + `QML_SINGLETON` + `create()` kayıt struct'ları olur. Bkz. T-046.
 
 - Tasarım: `docs/03-design.md` (Bileşen listesi, Erişilebilirlik), `docs/design/prototype/s10-components.html`, `s02-home.html` (üst çubuk). Değerler yalnızca `Theme`.
 - Üst çubuk saydam/opak geçişi (`--color-topbar-solid`) sayfa kaydırmasına bağlı: `Router` geçerli sayfanın `scrolled` özelliğini okur.

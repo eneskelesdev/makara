@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "LanguageManager.h"
+#include "TempDataDir.h"
+
 #include <QColor>
 #include <QGuiApplication>
 #include <QImage>
@@ -15,9 +18,24 @@ class TestMainWindow : public QObject
     Q_OBJECT
 
 private slots:
+    // As in main.cpp: translators are installed before QML loads (the window title is qsTrId("app_name")).
+    void initTestCase()
+    {
+        m_languages = std::make_unique<LanguageManager>(
+            LanguageManager::Options{.settingsFile = m_dir.configFilePath(QStringLiteral("makara.conf"))});
+        LanguageManager::setCurrent(m_languages.get());
+    }
+
+    void cleanupTestCase()
+    {
+        LanguageManager::setCurrent(nullptr);
+        m_languages.reset();
+    }
+
     void init()
     {
         m_engine = std::make_unique<QQmlApplicationEngine>();
+        m_languages->attachEngine(m_engine.get());
         m_engine->loadFromModule("Makara", "Main");
         QCOMPARE(m_engine->rootObjects().size(), 1);
         m_window = qobject_cast<QQuickWindow *>(m_engine->rootObjects().constFirst());
@@ -31,6 +49,15 @@ private slots:
     }
 
     void hasTitleMakara() { QCOMPARE(m_window->title(), QStringLiteral("Makara")); }
+
+    // T-003: the title comes from the translation catalogs in both languages (never the ID "app_name").
+    void titleIsTranslated()
+    {
+        m_languages->setSessionOverride(QStringLiteral("tr"));
+        QCOMPARE(m_window->title(), QStringLiteral("Makara"));
+        m_languages->setSessionOverride(QStringLiteral("en"));
+        QCOMPARE(m_window->title(), QStringLiteral("Makara"));
+    }
 
     void backgroundIsThemeBgBase()
     {
@@ -69,6 +96,8 @@ private slots:
     }
 
 private:
+    TempDataDir m_dir;
+    std::unique_ptr<LanguageManager> m_languages;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QQuickWindow *m_window = nullptr;
 };

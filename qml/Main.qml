@@ -4,8 +4,8 @@ import QtQuick
 Window {
     id: root
 
-    // Fixed title for now; T-003 moves it to qsTrId("app_name").
-    title: "Makara"
+    //% "Makara"
+    title: qsTrId("app_name")
     color: Theme.colorBgBase
     minimumWidth: Theme.windowMinWidth
     minimumHeight: Theme.windowMinHeight

@@ -18,7 +18,8 @@ option(MAKARA_WERROR "Treat compiler warnings as errors" OFF)
 option(MAKARA_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(MAKARA_BUILD_TESTS "Build the test suite" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick QuickControls2 Qml Sql Network DBus Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick QuickControls2 Qml Sql Network DBus Svg Test LinguistTools)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 qt_standard_project_setup(REQUIRES 6.8)
 qt_policy(SET QTP0001 NEW)
@@ -62,6 +63,7 @@ set_target_properties(makara PROPERTIES
 
 target_link_libraries(makara PRIVATE
     makara_app_info
+    makara_app
     makara_core
     makara_data
     makara_services
@@ -71,6 +73,34 @@ target_link_libraries(makara PRIVATE
     Qt6::QuickControls2
     Qt6::Qml
 )
+
+# ---------------------------------------------------------------------------------------------------- Translations
+# ID-based translations (ADR-008): i18n/makara_<lang>.ts -> :/i18n/makara_<lang>.qm, embedded in makara_qml.
+# `cmake --build --preset dev --target update_translations` runs lupdate over the application targets. lupdate would
+# mark every ID that no source uses yet as "vanished" (and lrelease would drop it), so a catalog of all IDs already in
+# the .ts files is regenerated right before lupdate and passed as an extra, never-compiled source.
+set(MAKARA_TS_FILES "${PROJECT_SOURCE_DIR}/i18n/makara_en.ts" "${PROJECT_SOURCE_DIR}/i18n/makara_tr.ts")
+set(MAKARA_LUPDATE_CATALOG "${CMAKE_BINARY_DIR}/i18n/lupdate_catalog.js")
+qt_add_translations(
+    TARGETS makara_qml
+    SOURCE_TARGETS makara makara_qml makara_services makara_core makara_data makara_app
+    TS_FILES ${MAKARA_TS_FILES}
+    SOURCES "${MAKARA_LUPDATE_CATALOG}"
+    RESOURCE_PREFIX /i18n
+    LUPDATE_TARGET makara_lupdate
+    LRELEASE_TARGET makara_lrelease
+    LUPDATE_OPTIONS -locations none
+    LRELEASE_OPTIONS -idbased
+    NO_GENERATE_PLURALS_TS_FILE
+)
+add_custom_target(makara_lupdate_catalog
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/i18n_catalog.py"
+        "${PROJECT_SOURCE_DIR}/i18n/makara_en.ts" "${MAKARA_LUPDATE_CATALOG}"
+    BYPRODUCTS "${MAKARA_LUPDATE_CATALOG}"
+    COMMENT "Generating the lupdate ID catalog from i18n/makara_en.ts"
+    VERBATIM
+)
+add_dependencies(makara_lupdate makara_lupdate_catalog)
 
 # ---------------------------------------------------------------------------------------------------- Tests
 if(MAKARA_BUILD_TESTS AND EXISTS "${PROJECT_SOURCE_DIR}/tests/CMakeLists.txt")

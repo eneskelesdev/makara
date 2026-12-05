@@ -24,12 +24,12 @@ target_include_directories(makara_test_support PUBLIC "${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(makara_test_support PUBLIC Qt6::Core Qt6::Test)
 target_compile_definitions(makara_test_support PRIVATE MAKARA_MEDIA_FIXTURES_DIR="${MAKARA_MEDIA_FIXTURES_DIR}")
 
-# QML test hook: TestAppContext (fake services are injected here once AppContext exists).
+# QML test hook: TestAppContext (isolated profile + LanguageManager; fake services once AppContext exists).
 add_library(makara_qml_test_support STATIC
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
-target_link_libraries(makara_qml_test_support PUBLIC makara_test_support Qt6::Qml)
+target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_qml Qt6::Qml)
 
 # ---------------------------------------------------------------------------------------------------- helpers
 # makara_add_test(NAME tst_x
@@ -158,7 +158,7 @@ foreach(test_name IN ITEMS tst_main_window tst_theme_tokens)
     makara_add_test(NAME ${test_name}
         SOURCES integration/${test_name}.cpp
         LABELS integration
-        LIBS makara_qmlplugin Qt6::Gui Qt6::Qml Qt6::Quick
+        LIBS makara_qmlplugin makara_qml Qt6::Gui Qt6::Qml Qt6::Quick
         DEFINES MAKARA_TOKENS_CSS="${PROJECT_SOURCE_DIR}/docs/design/tokens.css"
     )
 endforeach()
@@ -195,6 +195,56 @@ makara_add_test(NAME tst_lint_tools
 
 # ---------------------------------------------------------------------------------------------------- qml
 makara_add_qml_test(NAME tst_Theme QML_FILE qml/tst_Theme.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-003 (i18n)
+# Test-only translation catalogs (tests/fixtures/i18n): an ID that exists only in English proves the TR -> EN fallback.
+set(MAKARA_TEST_I18N_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n_fixture")
+qt_add_lrelease(
+    TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/makara_en.ts" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/makara_tr.ts"
+    QM_OUTPUT_DIRECTORY "${MAKARA_TEST_I18N_DIR}"
+    LRELEASE_TARGET tst_i18n_fixture_qm
+    NO_GLOBAL_TARGET
+)
+
+makara_add_test(NAME tst_language_manager
+    SOURCES unit/tst_language_manager.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    DEFINES
+        MAKARA_TEST_I18N_DIR="${MAKARA_TEST_I18N_DIR}"
+        MAKARA_EN_TS="${PROJECT_SOURCE_DIR}/i18n/makara_en.ts"
+        MAKARA_TR_TS="${PROJECT_SOURCE_DIR}/i18n/makara_tr.ts"
+)
+add_dependencies(tst_language_manager tst_i18n_fixture_qm)
+
+# QA (T-003): default settings path, persistence, plural forms of every numerus ID, missing Turkish catalog.
+makara_add_test(NAME tst_i18n_acceptance
+    SOURCES unit/tst_i18n_acceptance.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    DEFINES
+        MAKARA_TEST_I18N_DIR="${MAKARA_TEST_I18N_DIR}"
+        MAKARA_EN_TS="${PROJECT_SOURCE_DIR}/i18n/makara_en.ts"
+        MAKARA_TR_TS="${PROJECT_SOURCE_DIR}/i18n/makara_tr.ts"
+)
+add_dependencies(tst_i18n_acceptance tst_i18n_fixture_qm)
+
+makara_add_test(NAME tst_fmt SOURCES unit/tst_fmt.cpp LABELS unit LIBS makara_qml Qt6::Qml)
+makara_add_test(NAME tst_command_line SOURCES unit/tst_command_line.cpp LABELS unit LIBS makara_app)
+
+# Translation consistency over the real sources (ADR-008); also run by tools/lint.sh.
+makara_add_test(NAME tst_i18n_check
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/i18n_check.py" --root "${PROJECT_SOURCE_DIR}"
+    LABELS unit
+)
+
+# i18n_import.py (conversion, plurals, idempotence) and i18n_check.py (failure cases) on scratch copies.
+makara_add_test(NAME tst_i18n_tools
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/unit/tst_i18n_tools.py" "${PROJECT_SOURCE_DIR}"
+    LABELS unit
+)
+
+makara_add_qml_test(NAME tst_Retranslate QML_FILE qml/tst_Retranslate.qml)
 
 # ---------------------------------------------------------------------------------------------------- gpu / live
 # Excluded from the default run (ctest --preset dev = -LE "gpu|live"); run by hand, e.g.
