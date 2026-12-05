@@ -2,7 +2,7 @@
 
 ```yaml
 phase: product           # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
@@ -23,7 +23,13 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
-- Dağıtım hedefi (sadece kendi makinen mi, ileride Flathub mı?) cevaplanmadı; şimdilik sadece kendi makinen varsayıldı.
+- Harici disk farklı bir yola bağlanırsa klasör çevrimdışı görünür. Disk UUID ile tanınması MVP'ye girsin mi?
+- İndirilen altyazılar uygulama veri dizininde mi kalsın (öneri), video yanına `Film.tr.srt` olarak mı yazılsın?
+- OpenSubtitles Should mı kalsın, Must mı olsun?
+- %90 izlendi eşiği ayarlanabilir olsun mu?
+- Sonraki bölümü otomatik oynatma (US-031) Could'dan Should'a çıksın mı?
+- Arayüz dili: sadece Türkçe mi, İngilizce de mi?
+- Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
 
@@ -38,3 +44,4 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Arşiv: harici hard disk (bağlı olmadığı zamanlar olacak).
   - Ortam: GNOME (Wayland), NVIDIA GPU.
   - Dağıtım: cevaplanmadı, sadece kendi makinesi varsayıldı.
+- 2026-12-05: PRD tamamlandı: 32 story (25 Must, 5 Should, 2 Could), 8 flow. G2 onayı bekleniyor.
