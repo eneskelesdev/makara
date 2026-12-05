@@ -1,8 +1,8 @@
 # Proje Durumu: Masaüstü Video Player
 
 ```yaml
-phase: design            # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+phase: architecture      # idea | research | product | design | architecture | build | done
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
@@ -13,7 +13,7 @@ current_batch: null      # build aşamasında: 1, 2, ...
 |---|---|---|---|---|
 | G1 Research | docs/01-research.md | onaylandı | 2026-12-05 | Qt6/QML + C++; poster ağırlıklı görünüm; altyazı indirme dahil; arşiv harici disk |
 | G2 Product | docs/02-product.md | onaylandı | 2026-12-05 | UUID disk tanıma, TR+EN arayüz eklendi; 34 story (27/5/2) |
-| G3 Design | docs/03-design.md | bekliyor | | |
+| G3 Design | docs/03-design.md | onaylandı | 2026-12-05 | Açık sorularda designer önerileri varsayılan kabul edildi |
 | G4 Architecture | docs/04-architecture.md | bekliyor | | |
 
 ## Batch'ler
@@ -23,12 +23,6 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
-- Çalışma adı "Makara" ve kehribar halka wordmark uygun mu?
-- Aksan rengi kehribar #F4B860 mı, alternatif camgöbeği #5CC8D6 mı?
-- Raflarda fare tekerleği: düz tekerlek sayfayı, Shift+tekerlek / yatay touchpad rafı kaydırsın mı? (US-005)
-- Oynatıcıda Esc önce açık menü/paneli kapatsın mı?
-- "Devam et · S2 B5" metni ("S2 B5'e devam et" yerine) kabul mü? (US-008)
-- Kısayol yardım katmanı (`?` tuşu) yeni Could story olarak eklensin mi?
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -53,3 +47,9 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Kapsam daraltma önerisi (US-013, US-030 erteleme; US-019/020 birleştirme) kabul edilmedi; kapsam olduğu gibi kalıyor.
 - 2026-12-05: PRD v2 (kararlar işlendi: US-033 disk UUID, US-034 arayüz dili). G2 onaylandı (kullanıcı kararları onay kabul edildi). Design aşamasına geçildi.
 - 2026-12-05: Tasarım tamamlandı ("Gece seansı" yönü, aksan #F4B860, 10 prototip ekranı, TR/EN). G3 onayı bekleniyor.
+- 2026-12-05: G3 Design onaylandı (kullanıcı açık sorulara tek tek cevap vermedi; designer önerileri varsayılan kabul edildi, sonradan değiştirilebilir):
+  - "Makara" çalışma adı ve kehribar halka wordmark; aksan #F4B860.
+  - Raflar: düz tekerlek sayfayı, Shift+tekerlek / yatay touchpad rafı kaydırır; kenarda oklar.
+  - Oynatıcıda Esc önce açık menü/paneli kapatır.
+  - Dizi devam metni "Devam et · S2 B5" biçiminde.
+  - Kısayol yardım katmanı eklenmedi (kapsam dışı).
