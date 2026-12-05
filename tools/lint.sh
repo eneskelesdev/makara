@@ -3,7 +3,7 @@
 # Read-only checks; exits non-zero if any check fails. Never modifies files (use tools/format.sh to fix formatting).
 #   tools/lint.sh          clang-format check, qmlformat check, qmllint (all_qmllint), SPDX headers, i18n_check
 #   tools/lint.sh --tidy   additionally runs clang-tidy (.clang-tidy) using build/dev/compile_commands.json
-# Environment: MAKARA_BUILD_DIR (default build/dev), CLANG_FORMAT, CLANG_TIDY, QMLFORMAT.
+# Environment: MAKARA_BUILD_DIR (default build/dev; made with the dev preset), CLANG_FORMAT, CLANG_TIDY, QMLFORMAT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source tools/common.sh
@@ -62,7 +62,7 @@ if ((spdx_bad)); then failed+=("spdx"); else echo "ok"; fi
 
 section "qmllint (all_qmllint)"
 if [[ ! -f "$BUILD_DIR/build.ninja" ]]; then
-    cmake --preset dev >/dev/null
+    cmake --preset dev -B "$BUILD_DIR" >/dev/null
 fi
 if ! cmake --build "$BUILD_DIR" --target all_qmllint; then
     failed+=("qmllint")
@@ -78,7 +78,7 @@ fi
 if ((run_tidy)); then
     section "clang-tidy (informational; findings do not fail, errors do)"
     if [[ ! -f "$BUILD_DIR/compile_commands.json" ]]; then
-        cmake --preset dev >/dev/null
+        cmake --preset dev -B "$BUILD_DIR" >/dev/null
     fi
     mapfile -t tidy_sources < <(list_files '*.cpp')
     # One clang-tidy process per file, in parallel; xargs exits non-zero if any run reports an error.
