@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-08 Ayarlar ve Hakkında – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .folder { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-top: 1px solid var(--color-border); }
+  .folder:first-child { border-top: 0; }
+  .folder .f-main { flex: 1; min-width: 0; }
+  .folder .f-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .folder .f-top b { font-size: var(--type-label-size); }
+  .folder .f-path { font-family: var(--font-family-mono); font-size: var(--type-caption-size); color: var(--color-text-secondary); margin-top: 4px; overflow-wrap: anywhere; }
+  .folder .f-actions { display: flex; gap: 4px; flex: none; }
+  .folder.off .row-icon { color: var(--color-offline); }
+  .section-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-08 Ayarlar: Genel (dil), Kütüphane, TMDB, Altyazılar (OpenSubtitles), Hakkında.
+   Story: US-001, US-002, US-003, US-021, US-025, US-026, US-030, US-033, US-034. */
+window.PAGE = {
+  title: 'S-08 Ayarlar ve Hakkında',
+  states: [
+    ['gen', 'Genel: arayüz dili'], ['gen-refresh', 'Genel: dil değişti, bilgiler yenileniyor'],
+    ['lib', 'Kütüphane: klasörler (ARSIV bağlı, yeni yola bağlanmış)'], ['lib-offline', 'Kütüphane: ARSIV bağlı değil'], ['lib-scan', 'Kütüphane: yeniden tarama sürüyor'],
+    ['lib-detail', 'Kütüphane: klasör ayrıntısı (UUID)'], ['lib-missing', 'Kütüphane: klasör diskte bulunamadı'], ['lib-uuid', 'Kütüphane: disk kimliği birden fazla diskte'],
+    ['lib-remove', 'Kütüphane: klasörü kaldır onayı'], ['lib-clean', 'Kütüphane: bulunamayanları temizle onayı'],
+    ['tmdb-empty', 'TMDB: anahtar yok'], ['tmdb-checking', 'TMDB: test ediliyor'], ['tmdb-ok', 'TMDB: doğrulandı'], ['tmdb-invalid', 'TMDB: anahtar geçersiz'],
+    ['tmdb-offline', 'TMDB: ağ yok, kaydedildi'], ['tmdb-env', 'TMDB: ortam değişkeninden okunuyor'],
+    ['subs', 'Altyazılar: hesap yok + dil sırası'], ['subs-ok', 'Altyazılar: giriş başarılı'], ['subs-err', 'Altyazılar: giriş hatası'],
+    ['about', 'Hakkında (TMDB ve OpenSubtitles atfı)']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon;
+    const sec = st.split('-')[0];
+    const nav = [['gen', 'globe', 'set_general'], ['lib', 'folder', 'set_library'], ['tmdb', 'key', 'set_tmdb'], ['subs', 'subs', 'set_subs'], ['about', 'info', 'set_about']];
+    let dlg = '';
+    let html = '<div class="app-scroll">' + UI.topbar('settings', { solid: true, status: st === 'lib-scan' ? UI.scanPill(980, 1380) : st === 'gen-refresh' ? '<span class="status-pill" role="status"><span class="spinner" style="width:12px;height:12px"></span>' + t('meta_refresh_pill', { a: 120, b: 640 }) + '</span>' : '' }) +
+      '<div class="settings"><nav class="s-nav" aria-label="' + t('nav_settings') + '"><h1>' + t('nav_settings') + '</h1>' +
+      nav.map(([k, ic, lbl]) => '<a href="#' + (k === 'tmdb' ? 'tmdb-ok' : k) + '"' + (sec === k ? ' aria-current="page"' : '') + '>' + i(ic, 'sm') + t(lbl) + '</a>').join('') + '</nav><main class="s-main">';
+
+    if (sec === 'gen') {
+      const opt = (k, label, sub, on) => '<div class="radio-row" role="radio" tabindex="0" aria-checked="' + on + '"><span class="r"></span><div style="min-width:0"><div style="font-weight:600">' + label + '</div>' + (sub ? '<div class="faint" style="font-size:13px">' + sub + '</div>' : '') + '</div></div>';
+      html += '<h2>' + t('set_general') + '</h2><p class="lead">' + t('gen_lead') + '</p><div class="card"><h3>' + t('ui_language') + '</h3><p class="c-sub">' + t('ui_language_sub') + '</p><div role="radiogroup" aria-label="' + t('ui_language') + '">' +
+        opt('sys', t('system_language'), t('system_language_sub', { l: UI.lang === 'tr' ? 'Türkçe' : 'English' }), st === 'gen') + opt('tr', 'Türkçe', '', false) + opt('en', 'English', '', st === 'gen-refresh') + '</div>';
+      if (st === 'gen-refresh') html += '<div class="d-note" role="status" style="margin-top:12px"><span class="spinner"></span><span style="flex:1">' + t('meta_refresh', { a: 120, b: 640 }) + '</span></div>';
+      html += '</div>';
+    }
+
+    if (sec === 'lib') {
+      const offline = st === 'lib-offline';
+      const F = [
+        { name: 'Filmler', disk: 'ARSIV', path: '/media/kullanici/ARSIV1/Filmler', st: offline ? 'off' : 'on', items: 214, moved: !offline },
+        { name: 'Diziler', disk: 'ARSIV', path: '/media/kullanici/ARSIV1/Diziler', st: offline ? 'off' : st === 'lib-missing' ? 'missing' : 'on', items: 642 },
+        { name: 'Videolar', disk: t('system_disk'), path: '/home/kullanici/Videolar', st: 'on', items: 38 },
+        { name: 'Belgeseller', disk: 'nas.local', path: '/mnt/nas/Belgeseller', st: 'off', items: 51, bypath: true }
+      ];
+      if (st === 'lib-uuid') { F[0].st = 'dup'; F[1].st = 'dup'; F[0].moved = false; }
+      if (offline) { F[0].path = F[1].path = '/media/kullanici/ARSIV/…'; }
+      const stl = { on: ['on', 'st_online'], off: ['off', 'st_offline'], missing: ['warn', 'st_missing'], dup: ['bad', 'st_dup'] };
+      html += '<h2>' + t('set_library') + '</h2><p class="lead">' + t('lib_lead') + '</p>';
+      if (st === 'lib-uuid') html += '<div class="d-note" role="alert" style="margin-bottom:16px;background:var(--color-danger-subtle);color:var(--color-text-primary);align-items:flex-start"><span style="color:var(--color-danger);display:flex">' + i('warn', 'sm') + '</span><span>' + t('uuid_dup_text', { disk: 'ARSIV' }) + '</span></div>';
+      html += '<div class="section-actions"><button class="btn btn-primary">' + i('folder-plus', 'sm') + t('add_folder') + '</button><button class="btn btn-secondary"' + (st === 'lib-scan' ? ' disabled' : '') + '>' + (st === 'lib-scan' ? '<span class="spinner"></span>' + t('scan_progress', { a: UI.num(980), b: UI.num(1380) }) : i('refresh', 'sm') + t('rescan')) + '</button></div>';
+      html += '<div class="list">' + F.map((f, k) => '<div class="folder' + (f.st !== 'on' ? ' off' : '') + '"><div class="row-icon">' + i(f.bypath ? 'globe' : f.st === 'on' ? 'disk' : 'disk-off') + '</div><div class="f-main"><div class="f-top"><b>' + f.name + '</b><span class="faint" style="font-size:13px">' + f.disk + '</span><span class="status ' + stl[f.st][0] + '">' + t(stl[f.st][1]) + '</span>' + (f.bypath ? '<span class="badge badge-neutral">' + t('by_path') + '</span>' : '') + '</div>' +
+        '<div class="f-path">' + f.path + '</div><div class="faint" style="font-size:13px;margin-top:2px">' + t('item_count', { n: f.items }) + (f.moved ? ' · <span style="color:var(--color-info)">' + t('path_updated', { old: '/media/kullanici/ARSIV' }) + '</span>' : '') + '</div>' +
+        (st === 'lib-detail' && k === 0 ? '<dl class="kv" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--color-bg-base)"><dt>' + t('disk_label') + '</dt><dd>ARSIV</dd><dt>' + t('disk_id') + '</dt><dd class="mono">7c1e4b2a-93f0-4d6e-b8a1-2f5c90d13e77</dd><dt>' + t('rel_path') + '</dt><dd class="mono">/Filmler</dd><dt>' + t('mount_point') + '</dt><dd class="mono">/media/kullanici/ARSIV1</dd><dt>' + t('last_scan') + '</dt><dd>' + t('last_scan_val') + '</dd></dl>' : '') +
+        '</div><div class="f-actions"><button class="icon-btn ghost" aria-label="' + t('details') + '" title="' + t('details') + '" aria-pressed="' + (st === 'lib-detail' && k === 0) + '">' + i('info') + '</button><button class="icon-btn ghost" aria-label="' + t('remove') + '" title="' + t('remove') + '">' + i('trash') + '</button></div></div>').join('') + '</div>';
+      html += '<div class="card" style="margin-top:20px;display:flex;gap:16px;align-items:center"><div style="flex:1;min-width:0"><h3>' + t('missing_items_title') + '</h3><p class="c-sub" style="margin:0">' + t('missing_items_text', { n: 4 }) + '</p></div><button class="btn btn-danger">' + i('trash', 'sm') + t('clean_missing') + '</button></div>';
+      if (st === 'lib-remove') dlg = UI.layer(UI.dialog({ icon: 'trash', tone: 'err', title: t('dlg_remove_title', { f: 'Filmler' }), body: '<p>' + t('dlg_remove_text', { n: 214 }) + '</p><div class="d-note">' + i('info', 'sm') + t('dlg_remove_note') + '</div>', actions: '<a class="btn btn-ghost" href="#lib">' + t('cancel') + '</a><button class="btn btn-danger">' + t('remove') + '</button>' }));
+      if (st === 'lib-clean') dlg = UI.layer(UI.dialog({ icon: 'trash', tone: 'err', title: t('clean_missing'), body: '<p>' + t('dlg_clean_text', { n: 4 }) + '</p>', actions: '<a class="btn btn-ghost" href="#lib">' + t('cancel') + '</a><button class="btn btn-danger">' + t('clean_missing') + '</button>' }));
+    }
+
+    if (sec === 'tmdb') {
+      const v = { 'tmdb-empty': '', 'tmdb-env': '' }[st] ?? '••••••••••••••••••••••••••••3f9a';
+      const help = {
+        'tmdb-empty': '<div class="help">' + t('tmdb_help') + '</div>',
+        'tmdb-checking': '<div class="help" style="display:flex;gap:6px;align-items:center"><span class="spinner" style="width:12px;height:12px"></span>' + t('testing') + '</div>',
+        'tmdb-ok': '<div class="help ok">' + i('check', 'sm') + t('tmdb_verified') + '</div>',
+        'tmdb-invalid': '<div class="help err">' + i('error', 'sm') + t('tmdb_invalid') + '</div>',
+        'tmdb-offline': '<div class="help warn">' + i('warn', 'sm') + t('tmdb_offline') + '</div>',
+        'tmdb-env': '<div class="help ok">' + i('check', 'sm') + t('tmdb_env', { v: 'MAKARA_TMDB_API_KEY' }) + '</div>'
+      }[st];
+      html += '<h2>' + t('set_tmdb') + '</h2><p class="lead">' + t('tmdb_lead') + '</p><div class="card"><div class="field"><label for="tk">' + t('api_key') + '</label>' +
+        '<div class="input-row"><input id="tk" class="input mono' + (st === 'tmdb-invalid' ? ' err' : '') + '" type="text" value="' + v + '" placeholder="' + (st === 'tmdb-env' ? t('tmdb_env_ph') : t('tmdb_ph')) + '" ' + (st === 'tmdb-checking' ? 'disabled' : '') + '>' +
+        '<button class="btn btn-primary"' + (st === 'tmdb-checking' ? ' disabled' : '') + '>' + (st === 'tmdb-checking' ? '<span class="spinner"></span>' : '') + t('save_test') + '</button></div>' + help + '</div>' +
+        '<p class="faint" style="font-size:13px;margin:0">' + t('tmdb_get_key') + '</p></div>';
+    }
+
+    if (sec === 'subs') {
+      const ok = st === 'subs-ok', err = st === 'subs-err';
+      html += '<h2>' + t('set_subs') + '</h2><p class="lead">' + t('subs_lead') + '</p>' +
+        '<div class="card"><h3>' + t('sub_lang_order') + '</h3><p class="c-sub">' + t('sub_lang_order_sub') + '</p><div class="lang-order" role="list">' +
+        [['lang_tr', 1], ['lang_en', 2]].map(([l, n]) => '<div class="lo" role="listitem"><span class="n">' + n + '</span><span class="grow">' + t(l) + '</span><button class="icon-btn ghost" style="width:32px;height:32px" aria-label="' + t('move_up') + '" title="' + t('move_up') + '"' + (n === 1 ? ' disabled style="width:32px;height:32px;opacity:.3"' : '') + '>' + i('chev-u', 'sm') + '</button><button class="icon-btn ghost" style="width:32px;height:32px' + (n === 2 ? ';opacity:.3' : '') + '" aria-label="' + t('move_down') + '" title="' + t('move_down') + '">' + i('chev-d', 'sm') + '</button><button class="icon-btn ghost" style="width:32px;height:32px" aria-label="' + t('remove') + '" title="' + t('remove') + '">' + i('close', 'sm') + '</button></div>').join('') +
+        '</div><button class="btn btn-ghost btn-sm" style="margin-top:8px">' + i('plus', 'sm') + t('add_language') + '</button></div>' +
+        '<div class="card"><h3>OpenSubtitles</h3><p class="c-sub">' + t('os_account_sub') + '</p>' +
+        '<div class="field"><label for="ok">' + t('api_key') + '</label><input id="ok" class="input mono' + (err ? ' err' : '') + '" value="' + (ok || err ? '••••••••••••••••••••Qa7c' : '') + '" placeholder="' + t('os_key_ph') + '"></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="ou">' + t('username') + '</label><input id="ou" class="input' + (err ? ' err' : '') + '" value="' + (ok || err ? 'arsivci' : '') + '"></div>' +
+        '<div class="field"><label for="op">' + t('password') + '</label><input id="op" class="input' + (err ? ' err' : '') + '" type="password" value="' + (ok || err ? 'xxxxxxxxxx' : '') + '"></div></div>' +
+        (ok ? '<div class="help ok" style="font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:12px;color:var(--color-success)">' + i('check', 'sm') + t('os_login_ok', { n: 20 }) + '</div>' : '') +
+        (err ? '<div class="help err" style="font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:12px;color:var(--color-danger)">' + i('error', 'sm') + t('os_login_err') + '</div>' : '') +
+        '<div class="actions"><button class="btn btn-primary">' + t('save_test') + '</button>' + (ok ? '<button class="btn btn-danger">' + t('remove_account') + '</button>' : '') + '</div></div>';
+    }
+
+    if (sec === 'about') {
+      html += '<h2>' + t('set_about') + '</h2><div class="card" style="display:flex;gap:16px;align-items:center"><span class="wordmark" style="font-size:28px"><span class="mark" style="width:36px;height:36px"></span>Makara</span><div class="faint" style="font-size:13px">' + t('version') + ' 0.1.0 · GPL-3.0-or-later</div></div>' +
+        '<div class="card"><h3>' + t('data_sources') + '</h3><div style="display:flex;gap:16px;align-items:center;margin:14px 0"><span class="tmdb-logo" role="img" aria-label="TMDB"><span>TMDB</span></span><p style="margin:0;font-size:14px" lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div>' +
+        '<div style="display:flex;gap:16px;align-items:center"><span class="badge badge-neutral" style="height:28px;padding:0 12px;font-size:13px">OpenSubtitles.com</span><p style="margin:0;font-size:14px" class="muted">' + t('os_attr') + '</p></div>' +
+        '</div>' +
+        '<div class="card"><h3>' + t('oss') + '</h3><dl class="kv" style="font-size:14px;margin-top:10px"><dt>Qt 6</dt><dd>LGPL-3.0</dd><dt>libmpv</dt><dd>LGPL-2.1+</dd><dt>MpvQt</dt><dd>BSD-3-Clause</dd><dt>FFmpeg</dt><dd>LGPL-2.1+</dd><dt>SQLite</dt><dd>Public domain</dd><dt>Ubuntu Sans</dt><dd>Ubuntu Font Licence 1.0</dd></dl><p class="faint" style="font-size:12px;margin:12px 0 0">' + t('oss_note') + '</p></div>';
+    }
+    html += '</main></div></div>' + dlg;
+    if (sec === 'about') html += '<div class="proto-note">Prototip notu: TMDB logosu burada yer tutucudur; uygulamada TMDB\'nin resmi logo dosyası kurallarına uygun kullanılır.</div>';
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

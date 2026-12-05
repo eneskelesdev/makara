@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-09 Diyaloglar, şeritler ve bildirimler – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .g-osd { position: relative; display: inline-flex; background: #000; padding: 24px; border-radius: 8px; }
+  .g-osd .osd { position: static; transform: none; opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-09 Galeri: tüm uyarı/hata yüzeyleri tek sayfada (developer referansı). Story: US-001, US-002, US-010, US-021, US-022, US-024, US-033, US-015, US-009 (OSD). */
+window.PAGE = {
+  title: 'S-09 Diyaloglar, şeritler ve bildirimler',
+  states: [['all', 'Tümü']],
+  render() {
+    const t = UI.t, i = UI.icon;
+    const cap = s => '<span class="g-cap">' + s + '</span>';
+    const cell = (c, inner) => '<div class="g-cell">' + cap(c) + inner + '</div>';
+    const b = s => '<b style="color:var(--color-text-primary)">' + s + '</b>';
+    let h = '<div class="app-scroll">' + UI.topbar('', { solid: true }) + '<div class="gallery">';
+
+    h += '<h2 class="g-h">' + 'Şeritler (sayfa üstü, üst çubuğun altında)' + '</h2><p class="g-sub">Bilgi = mavi simge, uyarı = kehribar, hata = mercan. Kapatılabilir olanlar × taşır (US-021: durum değişmedikçe yeni açılışta tekrar görünür).</p>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin:0 calc(-1 * var(--gutter))">' +
+      UI.banner('', 'disk-off', t('banner_offline', { disk: '<b>ARSIV</b>' }), '', true) +
+      UI.banner('warn', 'key', t('banner_nokey'), '<a class="btn btn-sm btn-primary" href="s08-settings.html#tmdb-empty">' + t('go_settings') + '</a>', false) +
+      UI.banner('err', 'warn', t('banner_uuid', { disk: '<b>ARSIV</b>' }), '<a class="btn btn-sm btn-secondary" href="s08-settings.html#lib-uuid">' + t('details') + '</a>', false) + '</div>';
+
+    h += '<h2 class="g-h">Diyaloglar</h2><p class="g-sub">Genişlik 480 px (düzeltme diyaloğu 720 px). Arka plan: --color-scrim-modal. Birincil eylem sağda. Esc = İptal. Odak açılışta birincil butona değil, en güvenli eyleme (İptal/Kapat) gider; yıkıcı diyaloglarda da aynı.</p><div class="g-row">' +
+      cell('US-022 · diski takın (bekliyor)', UI.dialog({ icon: 'disk-off', tone: 'warn', title: t('dlg_insert_title'), body: '<p>' + t('dlg_insert_text', { disk: b('ARSIV') }) + '</p><div class="waiting"><span class="spinner"></span>' + t('waiting_disk') + '</div>', actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><button class="btn btn-primary">' + i('refresh', 'sm') + t('retry') + '</button>' })) +
+      cell('US-022 · tekrar dene, disk yok', UI.dialog({ icon: 'disk-off', tone: 'warn', title: t('dlg_insert_title'), body: '<p>' + t('dlg_insert_text', { disk: b('ARSIV') }) + '</p><div class="d-note">' + i('info', 'sm') + t('disk_still_missing') + '</div>', actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><button class="btn btn-primary">' + i('refresh', 'sm') + t('retry') + '</button>' })) +
+      cell('US-022 · dosya bulunamadı', UI.dialog({ icon: 'error', tone: 'err', title: t('dlg_notfound_title'), body: '<p>' + t('dlg_notfound_text', { disk: 'ARSIV' }) + '</p><div class="d-note mono" style="overflow-wrap:anywhere">/media/kullanici/ARSIV/Filmler/Tuz ve Kül (2023)/Tuz.ve.Kul.2023.2160p.mkv</div><p style="margin-top:12px">' + t('dlg_notfound_hint') + '</p>', actions: '<button class="btn btn-ghost">' + t('close') + '</button><button class="btn btn-primary">' + i('refresh', 'sm') + t('rescan') + '</button>' })) +
+      cell('US-024 · oynatırken disk çıkarıldı', UI.dialog({ icon: 'disk-off', tone: 'warn', title: t('dlg_disk_lost_title'), body: '<p>' + t('dlg_disk_lost_text', { disk: b('ARSIV'), time: '00:28:40' }) + '</p>', actions: '<button class="btn btn-primary">' + t('ok') + '</button>' })) +
+      cell('US-002 · klasörü kaldır', UI.dialog({ icon: 'trash', tone: 'err', title: t('dlg_remove_title', { f: 'Filmler' }), body: '<p>' + t('dlg_remove_text', { n: 214 }) + '</p><div class="d-note">' + i('info', 'sm') + t('dlg_remove_note') + '</div>', actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><button class="btn btn-danger">' + t('remove') + '</button>' })) +
+      cell('US-030 · bulunamayanları temizle', UI.dialog({ icon: 'trash', tone: 'err', title: t('clean_missing'), body: '<p>' + t('dlg_clean_text', { n: 4 }) + '</p>', actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><button class="btn btn-danger">' + t('clean_missing') + '</button>' })) +
+      '</div>';
+
+    h += '<h2 class="g-h">Oynatıcı içi tam ekran mesaj</h2><div class="g-row">' + cell('US-010 · oynatılamıyor', '<div class="g-stage" style="width:620px;height:300px;background:#000"><div class="center-msg"><div class="cm"><div class="d-icon">' + i('error', 'lg') + '</div><h2>' + t('err_unplayable') + '</h2><p>' + t('err_unplayable_text') + '</p><p class="mono faint">/media/kullanici/ARSIV/Filmler/bozuk_ornek.mkv</p><button class="btn btn-primary" style="margin-top:12px">' + i('back', 'sm') + t('back') + '</button></div></div></div>') + '</div>';
+
+    h += '<h2 class="g-h">Toast (geçici, 5 sn, alt orta)</h2><div class="g-row">' +
+      cell('US-002 · zaten ekli', '<div class="toast err"><span class="t-icon">' + i('error') + '</span><div><b>' + t('err_folder_dup') + '</b><div class="mono muted">/media/kullanici/ARSIV/Filmler/Dram</div></div></div>') +
+      cell('US-002 · okunamıyor', '<div class="toast err"><span class="t-icon">' + i('error') + '</span><div><b>' + t('err_folder_read') + '</b><div class="mono muted">/media/kullanici/YEDEK/lost+found</div></div></div>') +
+      cell('US-015 · altyazı yüklenemedi', '<div class="toast err"><span class="t-icon">' + i('error') + '</span><div><b>' + t('sub_load_failed') + '</b><div class="muted" style="font-size:13px">' + t('sub_load_failed_text') + '</div></div></div>') +
+      '</div>';
+
+    h += '<h2 class="g-h">OSD (oynatıcı, 1,5 sn)</h2><p class="g-sub">Ortada, --color-osd-bg üzerinde 22 px yarı kalın. Uyarılar kehribar renkli.</p><div class="g-row">' +
+      [['osd_speed', { v: UI.num(1.3, 1) + 'x' }], ['ab_a_set', { time: '00:27:55' }], ['ab_b_set', { a: '00:27:55', b: '00:28:52' }], ['ab_cleared'], ['osd_loop_closed'], ['ab_b_before_a', null, 1], ['osd_delay', { v: '+' + UI.num(0.3, 1) + ' ' + t('sec_short') }], ['osd_no_sub', null, 1], ['osd_sub', { v: t('lang_en') + ' – SDH' }], ['osd_audio', { v: t('lang_tr') + ' – AC3 5.1' }], ['osd_volume', { n: 75 }], ['osd_fwd', { n: 30 }], ['osd_sub_downloaded', { n: 16 }]]
+        .map(o => '<div class="g-osd"><div class="osd show' + (o[2] ? ' warn' : '') + '">' + t(o[0], o[1]) + '</div></div>').join('') + '</div>';
+    return h + '</div></div>';
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

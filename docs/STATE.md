@@ -2,7 +2,7 @@
 
 ```yaml
 phase: design            # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: null      # build aşamasında: 1, 2, ...
 ```
@@ -23,6 +23,12 @@ current_batch: null      # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
+- Çalışma adı "Makara" ve kehribar halka wordmark uygun mu?
+- Aksan rengi kehribar #F4B860 mı, alternatif camgöbeği #5CC8D6 mı?
+- Raflarda fare tekerleği: düz tekerlek sayfayı, Shift+tekerlek / yatay touchpad rafı kaydırsın mı? (US-005)
+- Oynatıcıda Esc önce açık menü/paneli kapatsın mı?
+- "Devam et · S2 B5" metni ("S2 B5'e devam et" yerine) kabul mü? (US-008)
+- Kısayol yardım katmanı (`?` tuşu) yeni Could story olarak eklensin mi?
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -46,3 +52,4 @@ current_batch: null      # build aşamasında: 1, 2, ...
   - Arayüz Türkçe + İngilizce; kullanıcı ayarlardan dil değiştirebilir.
   - Kapsam daraltma önerisi (US-013, US-030 erteleme; US-019/020 birleştirme) kabul edilmedi; kapsam olduğu gibi kalıyor.
 - 2026-12-05: PRD v2 (kararlar işlendi: US-033 disk UUID, US-034 arayüz dili). G2 onaylandı (kullanıcı kararları onay kabul edildi). Design aşamasına geçildi.
+- 2026-12-05: Tasarım tamamlandı ("Gece seansı" yönü, aksan #F4B860, 10 prototip ekranı, TR/EN). G3 onayı bekleniyor.

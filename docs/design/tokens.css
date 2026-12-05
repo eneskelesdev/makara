@@ -1,0 +1,159 @@
+/*
+ * Design tokens: Masaüstü Video Player (çalışma adı "Makara")
+ * Sürüm: v1 (2026-12-05, design aşaması)
+ *
+ * Kurallar
+ * - Tek tema: koyu. Açık tema MVP kapsamında DEĞİL (bkz. docs/03-design.md > Varsayımlar).
+ * - Değerler QML'e birebir aktarılabilecek şekilde sade tutuldu:
+ *     renk  -> "#RRGGBB" ya da "#AARRGGBB" (QML), burada rgba() ile yazılanların QML karşılığı yorumda.
+ *     ölçü  -> px (QML'de mantıksal piksel; HiDPI ölçeğini Qt yapar).
+ *     süre  -> ms, easing -> QML Easing adı yorumda.
+ * - Blur / backdrop-filter / CSS filter KULLANILMAZ. Görsel üzerindeki metin okunabilirliği
+ *   düz yarı saydam katmanlar ve doğrusal gradient "scrim" ile sağlanır.
+ * - QML tarafında önerilen karşılık: tek bir `Theme.qml` singleton; ad dönüşümü
+ *   --color-bg-base -> Theme.colorBgBase, --space-4 -> Theme.space4 vb.
+ */
+
+:root {
+  /* ---------------------------------------------------------------- Renk: zemin */
+  --color-bg-base: #0B0D12;          /* uygulama zemini (mürekkep siyahı, hafif mavi) */
+  --color-bg-surface: #151922;       /* kart, panel, ayarlar içerik alanı */
+  --color-bg-surface-2: #1D222D;     /* yükseltilmiş yüzey: menü, diyalog, input */
+  --color-bg-surface-3: #272D3A;     /* hover zemini, seçili satır, skeleton */
+  --color-bg-player: #000000;        /* oynatıcı zemini */
+
+  --color-border: #2E3442;           /* ayırıcı çizgi, input kenarı */
+  --color-border-strong: #454D5E;    /* hover'da input kenarı */
+
+  /* ---------------------------------------------------------------- Renk: metin */
+  --color-text-primary: #F1F2F4;     /* 17.3:1 bg-base üzerinde */
+  --color-text-secondary: #AEB5C2;   /* 9.4:1 bg-base, 6.7:1 surface-3 */
+  --color-text-tertiary: #969EAE;    /* 7.2:1 bg-base, 5.1:1 surface-3 (en düşük kullanım yüzeyi) */
+  --color-text-on-accent: #1A1206;   /* aksan zemin üzerindeki metin, 10.5:1 */
+
+  /* ---------------------------------------------------------------- Renk: aksan "Lamba kehribarı" */
+  --color-accent: #F4B860;           /* birincil buton, odak halkası, ilerleme, seçili durum. 11:1 bg-base */
+  --color-accent-hover: #FFCB85;
+  --color-accent-pressed: #DDA04A;
+  --color-accent-subtle: rgba(244, 184, 96, 0.14);  /* QML #24F4B860 – seçili menü öğesi zemini */
+
+  /* ---------------------------------------------------------------- Renk: durum */
+  --color-success: #5FD08F;          /* "Doğrulandı", "Bağlı", izlendi işareti */
+  --color-danger: #FF7A6E;           /* hata metni/simgesi, yıkıcı buton kenarı */
+  --color-danger-subtle: rgba(255, 122, 110, 0.14);  /* QML #24FF7A6E */
+  --color-info: #8FB1E8;             /* bilgi şeridi simgesi, "Bu dosyayla uyumlu" rozeti */
+  --color-info-subtle: rgba(143, 177, 232, 0.14);    /* QML #248FB1E8 */
+  --color-offline: #A3ACBD;          /* "Bağlı değil" rozet metni */
+  --color-offline-bg: #2A303C;       /* "Bağlı değil" rozet zemini (opak) */
+
+  /* ---------------------------------------------------------------- Renk: katmanlar (düz yarı saydam) */
+  --color-scrim-modal: rgba(5, 6, 9, 0.72);          /* QML #B8050609 – diyalog arkası */
+  --color-offline-veil: rgba(11, 13, 18, 0.62);      /* QML #9E0B0D12 – çevrimdışı poster örtüsü */
+  --color-player-chrome: rgba(0, 0, 0, 0.55);        /* QML #8C000000 – oynatıcı panel/menü zemini */
+  --color-osd-bg: rgba(16, 18, 24, 0.86);            /* QML #DB101218 – OSD balonu */
+  --color-topbar-solid: rgba(11, 13, 18, 0.96);      /* QML #F50B0D12 – kaydırınca üst çubuk */
+  /* Backdrop scrim'leri: 2 doğrusal gradient (QML: Rectangle + Gradient, orientation Horizontal / Vertical) */
+  --scrim-left: linear-gradient(90deg, #0B0D12 0%, rgba(11,13,18,0.92) 28%, rgba(11,13,18,0.55) 55%, rgba(11,13,18,0) 80%);
+  --scrim-bottom: linear-gradient(0deg, #0B0D12 0%, rgba(11,13,18,0.75) 22%, rgba(11,13,18,0) 55%);
+  --scrim-player-top: linear-gradient(180deg, rgba(0,0,0,0.70) 0%, rgba(0,0,0,0) 100%);
+  --scrim-player-bottom: linear-gradient(0deg, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0) 100%);
+
+  /* ---------------------------------------------------------------- Tipografi */
+  /* Ubuntu Sans: geliştirici makinesinde (Ubuntu) yüklü, Türkçe karakterleri tam, değişken ağırlık.
+     Yedek: Noto Sans. Kod/dosya yolu: Ubuntu Sans Mono. */
+  --font-family-ui: "Ubuntu Sans", "Noto Sans", "Cantarell", sans-serif;
+  --font-family-mono: "Ubuntu Sans Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+
+  --font-weight-regular: 400;   /* QML Font.Normal */
+  --font-weight-medium: 500;    /* QML Font.Medium */
+  --font-weight-semibold: 600;  /* QML Font.DemiBold */
+  --font-weight-bold: 700;      /* QML Font.Bold */
+  --font-weight-black: 800;     /* QML Font.ExtraBold – yalnızca hero başlığı */
+
+  /* ad: boyut / satır yüksekliği (px) */
+  --type-hero-size: 56px;    --type-hero-line: 60px;     /* öne çıkan alan başlığı (≥1440 genişlik) */
+  --type-hero-size-sm: 40px; --type-hero-line-sm: 44px; /* < 1440 genişlik */
+  --type-h1-size: 32px;      --type-h1-line: 40px;       /* sayfa başlığı, detay başlığı (küçük pencere) */
+  --type-h2-size: 22px;      --type-h2-line: 28px;       /* raf başlığı, diyalog başlığı */
+  --type-h3-size: 17px;      --type-h3-line: 24px;       /* bölüm adı, ayar grubu */
+  --type-body-size: 15px;    --type-body-line: 22px;     /* özet, açıklama */
+  --type-label-size: 14px;   --type-label-line: 20px;    /* buton, menü, input */
+  --type-caption-size: 13px; --type-caption-line: 18px;  /* meta satırı, yardımcı metin */
+  --type-badge-size: 11px;   --type-badge-line: 16px;    /* rozet (BÜYÜK HARF YOK – Türkçe İ/ı sorunu) */
+  --type-osd-size: 22px;     --type-osd-line: 28px;      /* oynatıcı OSD */
+  --type-subtitle-size: 40px;                            /* altyazı önizleme (1080p'de) */
+  --letter-spacing-tight: -0.5px;  /* hero ve h1 */
+
+  /* ---------------------------------------------------------------- Boşluk (4px tabanlı) */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Sayfa kenar boşluğu (raf ve içerik sol hizası): genişliğe göre */
+  --page-gutter-sm: 32px;   /* pencere < 1440 */
+  --page-gutter-lg: 56px;   /* pencere ≥ 1440 */
+
+  /* ---------------------------------------------------------------- Boyutlar */
+  --topbar-height: 64px;
+  --banner-height: 44px;
+  --poster-width-sm: 148px;   /* < 1440: 148×222 */
+  --poster-width-lg: 184px;   /* ≥ 1440: 184×276 */
+  --poster-ratio: 1.5;        /* yükseklik = genişlik × 1.5 (2:3) */
+  --poster-gap: 16px;
+  --landscape-card-width: 300px; /* "İzlemeye devam et" kartı 16:9 */
+  --episode-thumb-width: 208px;  /* 16:9 */
+  --control-height: 40px;        /* buton, input */
+  --control-height-sm: 32px;
+  --icon-button-size: 40px;
+  --player-icon-button-size: 44px;
+  --dialog-width: 480px;
+  --dialog-width-lg: 720px;      /* eşleşme düzeltme */
+  --side-panel-width: 400px;     /* oynatıcı altyazı/OpenSubtitles paneli */
+  --settings-nav-width: 220px;
+  --window-min-width: 1024px;
+  --window-min-height: 640px;
+
+  /* ---------------------------------------------------------------- Köşe */
+  --radius-xs: 4px;    /* rozet, ilerleme çubuğu */
+  --radius-sm: 6px;    /* poster, küçük resim, input */
+  --radius-md: 10px;   /* kart, menü, panel */
+  --radius-lg: 14px;   /* diyalog */
+  --radius-pill: 999px;/* buton, chip (QML: height/2) */
+
+  /* ---------------------------------------------------------------- Gölge (QML: MultiEffect shadow, tek katman) */
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.40);   /* hover'daki poster   | QML shadowBlur 0.3, shadowVerticalOffset 2 */
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.55); /* menü, diyalog, panel | QML shadowBlur 0.8, shadowVerticalOffset 12 */
+
+  /* ---------------------------------------------------------------- Odak */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;     /* halka ile öğe arasında bg-base renginde boşluk */
+  --focus-ring-color: var(--color-accent);
+
+  /* ---------------------------------------------------------------- Hareket */
+  --motion-fast: 120ms;     /* hover rengi, buton basma */
+  --motion-base: 200ms;     /* poster ölçek, menü açılma, overlay geri gelme (≤200 ms şartı, US-009) */
+  --motion-slow: 320ms;     /* overlay gizlenme, panel kayma, sayfa geçişi */
+  --motion-skeleton: 1200ms;/* skeleton opaklık nabzı (0.5 ↔ 1), sonsuz */
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);     /* QML Easing.OutCubic */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);  /* QML Easing.InOutCubic */
+  --poster-hover-scale: 1.05;
+  --controls-hide-delay: 3000ms; /* US-009 */
+  --osd-duration: 1500ms;        /* US-009 */
+}
+
+/* Hareketi azalt tercihi: ölçek ve kayma animasyonları kapanır, yalnızca opaklık kalır. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --poster-hover-scale: 1;
+  }
+}

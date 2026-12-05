@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-10 Bileşenler ve durumları – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .swatch { width: 132px; }
+  .swatch i { display: block; height: 56px; border-radius: 8px; border: 1px solid var(--color-border); }
+  .swatch b { display: block; font-size: 12px; margin-top: 6px; }
+  .swatch span { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-family-mono); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-10 Bileşen referansı: renkler, tipografi, butonlar, rozetler, posterler, menü, form, ilerleme, skeleton – tüm durumlarıyla. */
+window.PAGE = {
+  title: 'S-10 Bileşenler ve durumları',
+  states: [['all', 'Tümü']],
+  render() {
+    const t = UI.t, i = UI.icon, D = DATA;
+    const cell = (c, inner) => '<div class="g-cell"><span class="g-cap">' + c + '</span>' + inner + '</div>';
+    let h = '<div class="app-scroll">' + UI.topbar('', { solid: true }) + '<div class="gallery">';
+    const sw = [['--color-bg-base', '#0B0D12'], ['--color-bg-surface', '#151922'], ['--color-bg-surface-2', '#1D222D'], ['--color-bg-surface-3', '#272D3A'], ['--color-border', '#2E3442'],
+      ['--color-text-primary', '#F1F2F4'], ['--color-text-secondary', '#AEB5C2'], ['--color-text-tertiary', '#969EAE'], ['--color-accent', '#F4B860'], ['--color-accent-hover', '#FFCB85'],
+      ['--color-success', '#5FD08F'], ['--color-danger', '#FF7A6E'], ['--color-info', '#8FB1E8'], ['--color-offline', '#A3ACBD']];
+    h += '<h2 class="g-h">Renk</h2><p class="g-sub">Aksan "Lamba kehribarı" #F4B860: yalnızca birincil eylem, odak halkası, ilerleme ve seçili durum. Geniş yüzeyleri boyamak için kullanılmaz.</p><div class="g-row">' +
+      sw.map(s => '<div class="swatch"><i style="background:var(' + s[0] + ')"></i><b>' + s[0].replace('--color-', '') + '</b><span>' + s[1] + '</span></div>').join('') + '</div>';
+
+    h += '<h2 class="g-h">Tipografi (Ubuntu Sans)</h2><div style="display:flex;flex-direction:column;gap:10px">' +
+      [['hero 56/60 800', 'font-size:56px;line-height:60px;font-weight:800;letter-spacing:-.5px', UI.title(D.byId.frekans)], ['h1 32/40 700', 'font-size:32px;line-height:40px;font-weight:700', t('nav_movies')], ['h2 22/28 700', 'font-size:22px;line-height:28px;font-weight:700', t('continue_watching')], ['h3 17/24 600', 'font-size:17px;line-height:24px;font-weight:600', 'Kayıp Sinyal'], ['body 15/22 400', 'font-size:15px;line-height:22px', D.byId.tuz.overview[UI.lang]], ['label 14/20 600', 'font-size:14px;font-weight:600', t('add_folder')], ['caption 13/18', 'font-size:13px;color:var(--color-text-secondary)', '2023 · ' + UI.dur(124)], ['badge 11/16 700', 'font-size:11px;font-weight:700', t('not_connected')], ['mono 13', 'font-family:var(--font-family-mono);font-size:13px', 'Tuz.ve.Kul.2023.2160p.WEB-DL.HEVC.10bit.mkv']]
+        .map(x => '<div style="display:flex;gap:24px;align-items:baseline"><span class="g-cap" style="width:140px;flex:none">' + x[0] + '</span><span style="' + x[1] + '">' + UI.esc(x[2]) + '</span></div>').join('') + '</div>';
+
+    h += '<h2 class="g-h">Butonlar</h2><p class="g-sub">Yükseklik 40 (sm 32, lg 48), hap biçimi. Basılıyken ölçek 0,97. Odak: 2 px kehribar halka + 2 px boşluk.</p>';
+    const row = (cls, label, ic) => ['default', 'hover', 'focus', 'disabled', 'loading'].map(s => cell(cls.replace('btn-', '') + ' · ' + s, '<button class="btn ' + cls + (s === 'hover' ? ' is-hover' : '') + (s === 'focus' ? ' is-focus' : '') + '"' + (s === 'disabled' ? ' disabled' : '') + '>' + (s === 'loading' ? '<span class="spinner"></span>' : i(ic, 'sm')) + label + '</button>')).join('');
+    h += '<div class="g-row">' + row('btn-primary', t('play'), 'play') + '</div><div class="g-row" style="margin-top:16px">' + row('btn-secondary', t('details'), 'info') + '</div><div class="g-row" style="margin-top:16px">' +
+      cell('outline', '<button class="btn btn-outline">' + i('check', 'sm') + t('mark_watched') + '</button>') + cell('ghost', '<button class="btn btn-ghost">' + t('cancel') + '</button>') + cell('danger', '<button class="btn btn-danger">' + t('remove') + '</button>') +
+      cell('icon', '<button class="icon-btn" aria-label="' + t('more') + '">' + i('more') + '</button>') + cell('icon · hover', '<button class="icon-btn is-hover" aria-label="' + t('more') + '">' + i('more') + '</button>') + cell('icon · pressed', '<button class="icon-btn" aria-pressed="true" aria-label="' + t('details') + '">' + i('info') + '</button>') + cell('link', '<button class="link">' + t('go_settings') + '</button>') + '</div>';
+
+    h += '<h2 class="g-h">Rozetler ve durum</h2><div class="g-row">' +
+      cell('offline', '<span class="badge badge-offline">' + i('disk-off') + t('not_connected') + '</span>') + cell('watched', '<span class="badge badge-watched">' + i('check') + t('watched') + '</span>') + cell('info', '<span class="badge badge-info">' + i('check') + t('matches_file') + '</span>') +
+      cell('accent', '<span class="badge badge-accent">' + t('up_next') + '</span>') + cell('neutral', '<span class="badge badge-neutral">' + i('clock') + t('awaiting_match') + '</span>') + cell('count', '<span class="count">3</span>') + cell('watched dot', '<span class="check-dot">' + i('check') + '</span>') +
+      cell('status', '<span class="status on">' + t('st_online') + '</span> <span class="status off">' + t('st_offline') + '</span> <span class="status warn">' + t('st_missing') + '</span> <span class="status bad">' + t('st_dup') + '</span>') + '</div>';
+
+    h += '<h2 class="g-h">Poster durumları</h2><p class="g-sub">2:3, köşe 6. Rafta başlık yalnızca hover/odakta; ızgarada altta. Çevrimdışı: düz %62 örtü + rozet (filtre/blur yok).</p><div class="g-row">' +
+      cell('default', UI.posterItem(D.byId.kuzey)) + cell('hover', UI.posterItem(D.byId.kuzey, { hover: true })) + cell('focus (klavye)', UI.posterItem(D.byId.kuzey, { focus: true })) +
+      cell('izlendi', UI.posterItem(D.byId.vapur)) + cell('kısmen izlendi', UI.posterItem(D.byId.bozkir)) + '</div><div class="g-row" style="margin-top:24px">' +
+      (UI.offline = true, cell('bağlı değil', UI.posterItem(D.byId.yorunge)) + cell('bağlı değil + ilerleme', UI.posterItem(D.byId.tuz))) + (UI.offline = false, '') +
+      cell('görsel yok (yer tutucu)', UI.posterItem(Object.assign({}, D.byId.sinir, { placeholder: true }))) + cell('eşleşme bekliyor', UI.posterItem(D.awaiting)) + cell('ızgara (alt başlık)', '<div style="width:var(--poster-w)">' + UI.posterItem(D.byId.frekans, { under: true }) + '</div>') +
+      cell('yükleniyor', '<div class="sk" style="width:var(--poster-w);aspect-ratio:2/3"></div>') + '</div>';
+
+    h += '<h2 class="g-h">Menü, seçim, form</h2><div class="g-row">' +
+      cell('menü (hover 2. öğe)', '<div class="menu" style="position:static"><button class="m-item">' + i('info', 'sm') + t('details') + '</button><button class="m-item is-hover">' + i('check', 'sm') + t('mark_watched') + '</button><div class="m-sep"></div><button class="m-item">' + i('eye-off', 'sm') + t('remove_from_row') + '</button></div>') +
+      cell('select', '<button class="select"><span class="lbl">' + t('sort') + '</span>' + t('sort_title') + i('chev-d', 'sm') + '</button>') +
+      cell('segmented', '<div class="seg"><button aria-pressed="true">' + t('movie') + '</button><button aria-pressed="false">' + t('series') + '</button></div>') +
+      cell('toggle', '<button class="toggle" role="switch" aria-checked="true" aria-label="toggle"></button> <button class="toggle" role="switch" aria-checked="false" aria-label="toggle"></button>') +
+      '<div class="g-cell" style="width:320px"><span class="g-cap">input · default / error / disabled</span><input class="input" placeholder="' + t('tmdb_ph') + '"><input class="input err" value="abc123"><div class="help err" style="font-size:13px;color:var(--color-danger);display:flex;gap:6px">' + i('error', 'sm') + t('tmdb_invalid') + '</div><input class="input" disabled value="••••3f9a"></div>' + '</div>';
+
+    h += '<h2 class="g-h">İlerleme ve yükleniyor</h2><div class="g-row">' +
+      cell('ilerleme çubuğu', '<div class="bar" style="width:240px"><i style="width:58%"></i></div>') + cell('spinner', '<span class="spinner lg" style="color:var(--color-accent)"></span>') + cell('tarama hapı', UI.scanPill(412, 1380)) +
+      cell('skeleton (opaklık nabzı)', '<div style="display:flex;gap:8px"><div class="sk" style="width:120px;height:14px"></div><div class="sk" style="width:60px;height:14px"></div></div>') + '</div>';
+    return h + '</div></div>';
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

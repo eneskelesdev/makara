@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-05 Dizi detayı – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-05 Dizi detayı: sezon seçici + bölüm listesi. Story: US-008, US-016, US-017, US-018, US-021, US-022. */
+window.PAGE = {
+  title: 'S-05 Dizi detayı',
+  states: [
+    ['normal', 'Sezon 2, sıradaki bölüm vurgulu'],
+    ['season-menu', 'Sezon seçici açık'],
+    ['season-actions', 'Sezon menüsü (Sezonu izlendi işaretle)'],
+    ['ep-menu', 'Bölüm bağlam menüsü'],
+    ['ep-choice', 'Kalınan yeri olan bölüme tıklama → Devam/Baştan'],
+    ['specials', 'Özel bölümler'],
+    ['offline', 'Disk bağlı değil'],
+    ['disk-dialog', 'Bölüm oynat → "Diski takın"']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon, D = DATA, s = D.byId.frekans, L = UI.lang === 'tr' ? 0 : 1;
+    UI.offline = st === 'offline' || st === 'disk-dialog';
+    const off = UI.isOff(s);
+    const season = st === 'specials' ? 0 : 2;
+    let html = '<div class="app-scroll">' + UI.topbar('series') +
+      '<div class="detail-hero" style="min-height:calc(var(--detail-h) - 60px)"><div class="backdrop">' + UI.art(s, 'backdrop') + (off ? '<div style="position:absolute;inset:0;background:var(--color-offline-veil);z-index:1"></div>' : '') + '</div>' +
+      '<a class="icon-btn back-btn" href="s02-home.html" aria-label="' + t('back') + '" title="' + t('back') + ' (Esc)">' + i('back') + '</a>' +
+      '<div class="detail-body"><div class="detail-poster">' + UI.posterItem(Object.assign({}, s, { progress: 0 })) + '</div><div class="detail-info"><div class="badges">' +
+      (off ? '<span class="badge badge-offline">' + i('disk-off') + t('not_connected_on', { disk: 'ARSIV' }) + '</span>' : '') + '<span class="badge badge-neutral">' + t('eps_watched', { a: 12, b: 18 }) + '</span></div>' +
+      '<h1>' + UI.esc(UI.title(s)) + '</h1><div class="meta"><span>' + s.yearRange + '</span><span class="dot"></span><span>' + UI.genres(s) + '</span><span class="dot"></span><span class="rating">' + i('star', 'sm') + UI.num(s.rating, 1) + '</span><span class="dot"></span><span>' + t('season_count', { n: 2 }) + '</span></div>' +
+      '<p class="overview clamp-3">' + UI.esc(s.overview[UI.lang]) + '</p><div class="actions">' +
+      '<a class="btn btn-primary btn-lg" href="' + (off ? '#disk-dialog' : 's06-player.html') + '">' + i('play') + t('resume_ep', { s: 2, e: 5 }) + '</a>' +
+      '<a class="icon-btn" style="width:48px;height:48px" href="s07-unmatched.html#fix-series" aria-label="' + t('more') + ': ' + t('fix_match') + '" title="' + t('more') + '">' + i('more') + '</a></div>' +
+      '<div class="hero-progress"><div class="bar" style="width:200px"><i style="width:62%"></i></div><span>' + t('cw_ep', { s: 2, e: 5 }) + ' · ' + t('min_left', { n: 18 }) + '</span></div></div></div></div>';
+
+    // Sezon çubuğu
+    const sLabel = season === 0 ? t('specials') : t('season_n', { n: season });
+    html += '<div class="season-bar"><button class="select" aria-haspopup="listbox"' + (st === 'season-menu' ? ' aria-expanded="true"' : '') + ' style="height:40px;font-weight:600">' + sLabel + i('chev-d', 'sm') + '</button>' +
+      '<span class="faint" style="font-size:13px">' + t('ep_count', { n: D.EP[season].length }) + '</span><span style="flex:1"></span>' +
+      '<button class="icon-btn" aria-haspopup="menu" aria-label="' + t('season_actions') + '" title="' + t('season_actions') + '"' + (st === 'season-actions' ? ' aria-pressed="true"' : '') + '>' + i('more') + '</button>';
+    if (st === 'season-menu') html += '<div class="menu" role="listbox" style="left:var(--gutter);top:72px">' +
+      [[1, 8], [2, 8], [0, 2]].map(([n, c]) => '<button class="m-item' + (n === 1 ? ' is-hover' : '') + '" role="option" aria-checked="' + (n === 2) + '"><span class="m-check">' + (n === 2 ? i('check', 'sm') : '') + '</span>' + (n === 0 ? t('specials') : t('season_n', { n })) + '<span class="m-hint">' + t('ep_count', { n: c }) + '</span></button>').join('') + '</div>';
+    if (st === 'season-actions') html += '<div class="menu" role="menu" style="right:var(--gutter);top:72px"><button class="m-item is-hover" role="menuitem">' + i('check', 'sm') + t('mark_season_watched') + '</button></div>';
+    html += '</div><div class="episodes" role="list">';
+
+    D.EP[season].forEach((e, k) => {
+      const n = k + 1;
+      const w = season === 0 ? false : (season === 2 ? n <= 4 : true);
+      const isNext = season === 2 && n === 5;
+      const p = isNext ? 0.62 : 0;
+      const ov = season === 2 ? D.EP_OV[UI.lang][k] : (season === 0 ? t('special_ov') : '');
+      html += '<div class="ep' + (isNext ? ' is-next' : '') + (off ? ' offline' : '') + (st === 'ep-menu' && n === 6 ? ' is-hover' : '') + '" role="listitem" tabindex="0">' +
+        '<span class="ep-num">' + n + '</span><div class="ep-thumb">' + UI.thumbArt(s, n + season * 8) +
+        (p ? '<div class="p-progress"><i style="width:' + p * 100 + '%"></i></div>' : '') + '</div>' +
+        '<div class="ep-main"><div class="ep-head"><b class="clamp">' + UI.esc(e[L]) + '</b>' + (isNext ? '<span class="badge badge-accent">' + t('up_next') + '</span>' : '') + '<span class="dur">' + UI.dur(e[2]) + '</span></div><p class="clamp-2">' + UI.esc(ov) + '</p></div>' +
+        '<div class="ep-side">' + (w ? '<span class="check-dot" title="' + t('watched') + '" aria-label="' + t('watched') + '">' + i('check') + '</span>' : '') +
+        '<button class="icon-btn ghost" aria-label="' + t('more') + '" title="' + t('more') + '"' + (st === 'ep-menu' && n === 6 ? ' aria-pressed="true"' : '') + '>' + i('more') + '</button></div>';
+      if (st === 'ep-menu' && n === 6) html += '<div class="menu" role="menu" style="right:12px;top:64px"><button class="m-item" role="menuitem">' + i('play', 'sm') + t('play') + '</button><button class="m-item is-hover" role="menuitem">' + i('check', 'sm') + t('mark_watched') + '</button></div>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+    if (st === 'ep-choice') html += UI.layer(UI.dialog({ title: t('season_ep_title', { s: 2, e: 5, title: D.EP[2][4][L] }), body: '<p>' + t('ep_choice_text', { time: '00:28:40' }) + '</p>',
+      actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><a class="btn btn-secondary" href="s06-player.html">' + i('reset', 'sm') + t('start_over') + '</a><a class="btn btn-primary" href="s06-player.html">' + i('play', 'sm') + t('resume_at', { time: '00:28:40' }) + '</a>' }));
+    if (st === 'disk-dialog') html += UI.layer(UI.dialog({ icon: 'disk-off', tone: 'warn', title: t('dlg_insert_title'),
+      body: '<p>' + t('dlg_insert_text', { disk: '<b style="color:var(--color-text-primary)">ARSIV</b>' }) + '</p><div class="waiting" role="status"><span class="spinner"></span>' + t('waiting_disk') + '</div>',
+      actions: '<a class="btn btn-ghost" href="#offline">' + t('cancel') + '</a><button class="btn btn-primary">' + i('refresh', 'sm') + t('retry') + '</button>' }));
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

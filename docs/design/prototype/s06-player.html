@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-06 Oynatıcı – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-06 Oynatıcı. Story: US-009, US-010, US-011, US-012, US-013, US-014, US-015, US-016, US-024, US-027, US-031 (Could).
+   Canlı: fareyi 3 sn oynatmazsan kontroller gizlenir; kısayollar (Space, ←/→, Shift+←/→, ↑/↓, M, F, Esc, [ ], Backspace, L, A, S, Z/X, Shift+Z) çalışır. */
+(function () {
+  const DUR = 2892; // 48:12
+  const SUBS = [null, ['lang_tr', 'SRT', 'sub_external', 'Kayip.Frekans.S02E05.tr.srt'], ['lang_en', 'SDH', 'sub_embedded', 'SubRip'], ['lang_tr', '', 'sub_downloaded', 'OpenSubtitles']];
+  const AUD = [['lang_tr', 'AC3 5.1', ''], ['lang_en', 'E-AC3 5.1', 'Original'], ['lang_en', 'AAC 2.0', 'Commentary']];
+  const SUBTEXT = { 1: 'Sinyal her gece aynı saatte geliyor.<br>Tam 03.17’de.', 2: 'The signal comes every night at the same time.<br>Exactly at 3:17.', 3: 'Sinyal her gece aynı saatte geliyor.<br>Tam 03.17’de.' };
+  let M = {}; let hideTimer = null; let osdTimer = null; let appEl = null; let overChrome = false;
+
+  const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return [h, m, x].map(v => String(v).padStart(2, '0')).join(':'); };
+  const t = (k, v) => UI.t(k, v), i = (n, c) => UI.icon(n, c);
+  const speedTxt = v => UI.num(v, v * 100 % 10 === 0 ? 1 : 2) + 'x';
+  const delayTxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + UI.num(Math.abs(v), 1) + ' ' + t('sec_short');
+  const trackName = tr => t(tr[0]) + (tr[1] ? ' – ' + tr[1] : '');
+
+  function preset(st) {
+    M = { st, pos: 1720, speed: 1, a: null, b: null, delay: 0.3, vol: 70, muted: false, paused: false, sub: 1, aud: 0, chrome: true, menu: null, panel: null, tab: 'subs', os: null, msg: null, drop: false, toast: null, next: false, osd: null };
+    const p = {
+      hidden: { chrome: false }, paused: { paused: true },
+      speed: { speed: 1.3, menu: 'speed' },
+      'ab-a': { a: 1675, osd: ['ab_a_set', { time: fmt(1675) }] },
+      ab: { a: 1675, b: 1732, speed: 1 },
+      'ab-warn': { a: 1675, osd: ['ab_b_before_a', null, 'warn'] },
+      tracks: { panel: 'tracks', tab: 'subs', paused: false },
+      'tracks-audio': { panel: 'tracks', tab: 'audio' },
+      'delay-osd': { osd: ['osd_delay', { v: delayTxt(0.3) }], chrome: false },
+      'os-results': { panel: 'os', os: 'results' }, 'os-loading': { panel: 'os', os: 'loading' }, 'os-empty': { panel: 'os', os: 'empty' },
+      'os-error': { panel: 'os', os: 'error' }, 'os-auth': { panel: 'os', os: 'auth' }, 'os-quota': { panel: 'os', os: 'quota' }, 'os-noaccount': { panel: 'os', os: 'noaccount' },
+      'os-done': { sub: 3, chrome: false, osd: ['osd_sub_downloaded', { n: 16 }] },
+      drop: { drop: true }, 'sub-error': { toast: 'sub_load_failed' },
+      error: { msg: 'error' }, 'disk-lost': { msg: 'disk', paused: true, chrome: false },
+      next: { next: true, pos: DUR - 6 }
+    }[st] || {};
+    Object.assign(M, p);
+  }
+
+  function render() {
+    const D = DATA, s = D.byId.frekans, L = UI.lang === 'tr' ? 0 : 1;
+    const pct = M.pos / DUR * 100;
+    const chromeOn = M.chrome || M.paused || M.menu || M.panel;
+    let h = '<div class="player ' + (chromeOn && !M.msg ? 'chrome-on' : 'chrome-off') + (M.panel ? ' has-panel' : '') + '" tabindex="0" aria-label="' + t('player_label') + '">';
+    if (M.msg === 'error') {
+      return h + '<div class="center-msg" role="alert"><div class="cm"><div class="d-icon">' + i('error', 'lg') + '</div><h2>' + t('err_unplayable') + '</h2><p>' + t('err_unplayable_text') + '</p>' +
+        '<p class="mono" style="color:var(--color-text-tertiary);overflow-wrap:anywhere">/media/kullanici/ARSIV/Diziler/Kayip Frekans/S02/Kayip.Frekans.S02E05.mkv</p>' +
+        '<div class="actions" style="justify-content:center;margin-top:20px"><a class="btn btn-primary" href="s05-series.html">' + i('back', 'sm') + t('back') + '</a></div></div></div></div>';
+    }
+    h += '<div class="video">' + UI.art(s, 'backdrop') + '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%)"></div></div>';
+    if (M.sub && SUBTEXT[M.sub] && !M.msg) h += '<div class="subtitle" aria-hidden="true">' + SUBTEXT[M.sub] + '</div>';
+
+    // Kalıcı göstergeler (kontroller gizliyken de görünür): hız ≠ 1, A-B döngüsü
+    let persist = '';
+    if (M.speed !== 1) persist += '<span class="chip accent" title="' + t('speed') + '">' + i('speed', 'sm') + speedTxt(M.speed) + '</span>';
+    if (M.a !== null) persist += '<span class="chip info">' + i('ab', 'sm') + (M.b !== null ? fmt(M.a) + ' – ' + fmt(M.b) : 'A ' + fmt(M.a)) + '</span>';
+    if (persist && !M.msg) h += '<div class="persist" ' + (M.panel ? 'style="right:calc(var(--side-panel-width) + 24px)"' : '') + '>' + persist + '</div>';
+
+    // Üst
+    h += '<div class="chrome"><div class="p-top"><a class="p-btn" href="s05-series.html" aria-label="' + t('back') + '" title="' + t('back') + ' (Esc)">' + i('back') + '</a>' +
+      '<div class="p-title"><b class="clamp">' + UI.esc(UI.title(s)) + ' – S02E05 – ' + UI.esc(D.EP[2][4][L]) + '</b></div></div>';
+    // Alt
+    const ab = M.a !== null ? (M.b !== null ? '<div class="ab-range" style="left:' + M.a / DUR * 100 + '%;width:' + (M.b - M.a) / DUR * 100 + '%"></div><span class="ab-mark" style="left:' + M.a / DUR * 100 + '%">A</span><span class="ab-mark" style="left:' + M.b / DUR * 100 + '%">B</span>'
+      : '<span class="ab-mark" style="left:' + M.a / DUR * 100 + '%">A</span><div class="ab-range" style="left:' + M.a / DUR * 100 + '%;width:0;border-right:0"></div>') : '';
+    h += '<div class="p-bottom"><div class="seek" role="slider" tabindex="0" aria-label="' + t('seek') + '" aria-valuemin="0" aria-valuemax="' + DUR + '" aria-valuenow="' + M.pos + '" aria-valuetext="' + fmt(M.pos) + '">' +
+      '<div class="track"><div class="buffered" style="width:' + Math.min(100, pct + 8) + '%"></div><div class="played" style="width:' + pct + '%"></div>' + ab + '<div class="knob" style="left:' + pct + '%"></div></div><span class="hover-time" style="left:' + (pct + 12) + '%">' + fmt(M.pos + 0.12 * DUR) + '</span></div>' +
+      '<div class="controls"><button class="p-btn play" data-act="play" aria-label="' + t(M.paused ? 'play' : 'pause') + ' (Space)" title="' + t(M.paused ? 'play' : 'pause') + ' (Space)">' + i(M.paused ? 'play' : 'pause') + '</button>' +
+      '<div class="vol"><button class="p-btn" data-act="mute" aria-label="' + t(M.muted ? 'unmute' : 'mute') + ' (M)" title="' + t(M.muted ? 'unmute' : 'mute') + ' (M)">' + i(M.muted ? 'mute' : 'volume') + '</button><div class="v-track" role="slider" aria-label="' + t('volume') + '" aria-valuenow="' + M.vol + '" tabindex="0"><i style="width:' + (M.muted ? 0 : M.vol) + '%"></i></div></div>' +
+      '<span class="time">' + fmt(M.pos) + ' / ' + fmt(DUR) + '</span><span style="flex:1"></span>' +
+      '<button class="p-btn" data-act="ab" aria-pressed="' + (M.a !== null) + '" aria-label="' + t('ab_loop') + ' (L)" title="' + t('ab_loop') + ' (L)">' + i('ab') + '</button>' +
+      '<button class="p-btn" data-act="tracks" aria-pressed="' + (M.panel === 'tracks' || M.panel === 'os') + '" aria-label="' + t('subs_audio') + ' (S / A)" title="' + t('subs_audio') + '">' + i('subs') + '</button>' +
+      '<button class="p-btn text" data-act="speed" aria-haspopup="menu" aria-pressed="' + (M.menu === 'speed') + '" aria-label="' + t('speed') + ' ' + speedTxt(M.speed) + '" title="' + t('speed') + ' ([ / ])">' + i('speed') + speedTxt(M.speed) + '</button>' +
+      '<button class="p-btn" data-act="fs" aria-label="' + t('fullscreen') + ' (F)" title="' + t('fullscreen') + ' (F)">' + i('fullscreen') + '</button></div></div>';
+
+    if (M.menu === 'speed') {
+      h += '<div class="p-menu" role="menu" style="right:' + (M.panel ? 'calc(var(--side-panel-width) + 24px)' : '72px') + '"><div class="pm-head"><b>' + t('speed') + '</b><span>' + speedTxt(M.speed) + '</span></div>' +
+        [0.5, 0.75, 1, 1.25, 1.5, 2].map(v => '<button class="m-item" role="menuitemradio" data-speed="' + v + '" aria-checked="' + (v === M.speed) + '"><span class="m-check">' + (v === M.speed ? i('check', 'sm') : '') + '</span>' + speedTxt(v) + (v === 1 ? '<span class="m-hint">' + t('normal') + '</span>' : '') + '</button>').join('') +
+        '<div class="m-sep" style="height:1px;background:rgba(255,255,255,.12);margin:6px 4px"></div><div class="pm-head" style="padding-bottom:4px"><span>' + t('speed_keys_hint') + '</span></div></div>';
+    }
+    h += '</div>'; // chrome
+
+    if (M.panel === 'tracks') h += tracksPanel();
+    if (M.panel === 'os') h += osPanel();
+
+    if (M.next) h += '<div class="next-card" role="dialog" aria-label="' + t('up_next') + '"><div style="width:128px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;position:relative;flex:none">' + UI.thumbArt(s, 6) + '</div><div style="min-width:0;flex:1"><div class="faint" style="font-size:13px">' + t('next_in', { n: 8 }) + '</div><div style="font-weight:600" class="clamp">' + t('next_ep', { s: 2, e: 6 }) + ' – ' + UI.esc(D.EP[2][5][L]) + '</div>' +
+      '<div class="actions" style="margin-top:10px;gap:8px"><a class="btn btn-primary btn-sm" href="#playing">' + i('play', 'sm') + t('play_now') + '</a><a class="btn btn-ghost btn-sm" href="s05-series.html">' + t('cancel') + '</a></div></div></div>';
+    if (M.drop) h += '<div class="center-msg" style="background:rgba(0,0,0,.6);z-index:12"><div style="border:2px dashed var(--color-accent);border-radius:var(--radius-lg);padding:48px 64px;text-align:center;background:rgba(16,18,24,.8)"><div style="color:var(--color-accent);display:flex;justify-content:center;margin-bottom:12px">' + i('file', 'xl') + '</div><div style="font-size:22px;font-weight:700">' + t('drop_sub') + '</div><div class="muted" style="margin-top:6px">.srt · .ass · .ssa · .vtt</div></div></div>';
+    if (M.toast) h += '<div class="toast-dock" style="bottom:120px"><div class="toast err" role="alert"><span class="t-icon">' + i('error') + '</span><div><b>' + t('sub_load_failed') + '</b><div class="muted" style="font-size:13px">' + t('sub_load_failed_text') + '</div></div></div></div>';
+    if (M.msg === 'disk') h += '<div class="layer">' + UI.dialog({ icon: 'disk-off', tone: 'warn', alert: true, title: t('dlg_disk_lost_title'), body: '<p>' + t('dlg_disk_lost_text', { disk: '<b style="color:var(--color-text-primary)">ARSIV</b>', time: fmt(M.pos) }) + '</p>', actions: '<a class="btn btn-primary" href="s05-series.html#offline">' + t('ok') + '</a>' }) + '</div>';
+    h += '<div class="osd' + (M.osd ? ' show' : '') + (M.osd && M.osd[2] === 'warn' ? ' warn' : '') + '" role="status" aria-live="polite">' + (M.osd ? t(M.osd[0], M.osd[1]) : '') + '</div>';
+    return h + '</div>';
+  }
+
+  function tracksPanel() {
+    let h = '<aside class="side-panel" aria-label="' + t('subs_audio') + '"><div class="sp-head"><h2>' + t('subs_audio') + '</h2><button class="p-btn" data-act="close" aria-label="' + t('close') + '" title="' + t('close') + '">' + i('close') + '</button></div>' +
+      '<div class="sp-tabs" role="tablist"><button role="tab" data-tab="subs" aria-selected="' + (M.tab === 'subs') + '">' + t('subtitles') + ' (S)</button><button role="tab" data-tab="audio" aria-selected="' + (M.tab === 'audio') + '">' + t('audio') + ' (A)</button></div><div class="sp-body">';
+    if (M.tab === 'subs') {
+      h += '<div class="sp-section" role="radiogroup">' + SUBS.map((s, k) => '<button class="track-item" role="radio" data-sub="' + k + '" aria-checked="' + (M.sub === k) + '"><span class="m-check" style="width:16px;display:flex">' + (M.sub === k ? i('check', 'sm') : '') + '</span><span class="ti-main">' + (s ? trackName(s) + '<span class="ti-sub clamp">' + t(s[2]) + ' · ' + s[3] + '</span>' : t('off')) + '</span></button>').join('') + '</div>' +
+        '<div class="sp-section" style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" style="flex:1">' + i('file', 'sm') + t('load_from_file') + '</button><button class="btn btn-secondary btn-sm" data-act="os" style="flex:1">' + i('globe', 'sm') + t('search_online') + '</button></div>' +
+        '<div class="sp-section"><div class="sp-label"><span>' + t('sub_delay') + '</span><span>Z / X · Shift+Z</span></div><div class="stepper" style="background:rgba(255,255,255,.05);border-radius:8px;padding:8px">' +
+        '<button class="sbtn" data-act="delay-" aria-label="' + t('delay_minus') + '">' + i('minus', 'sm') + '</button><input type="text" aria-label="' + t('sub_delay_sec') + '" value="' + (M.delay > 0 ? '+' : '') + UI.num(M.delay, 1) + '" ' + (M.sub ? '' : 'disabled') + '><span class="faint">' + t('sec_short') + '</span><button class="sbtn" data-act="delay+" aria-label="' + t('delay_plus') + '">' + i('plus', 'sm') + '</button><span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-act="delay0">' + i('reset', 'sm') + t('reset') + '</button></div>' +
+        '<div class="faint" style="font-size:12px;margin:6px 4px 0">' + t('delay_help') + '</div></div>';
+    } else {
+      h += '<div class="sp-section" role="radiogroup">' + AUD.map((a, k) => '<button class="track-item" role="radio" data-aud="' + k + '" aria-checked="' + (M.aud === k) + '"><span class="m-check" style="width:16px;display:flex">' + (M.aud === k ? i('check', 'sm') : '') + '</span><span class="ti-main">' + trackName(a) + (a[2] ? '<span class="ti-sub">' + a[2] + '</span>' : '') + '</span></button>').join('') + '</div>';
+    }
+    return h + '</div></aside>';
+  }
+
+  function osPanel() {
+    let h = '<aside class="side-panel" aria-label="' + t('search_online_title') + '"><div class="sp-head"><button class="p-btn" data-act="tracks" aria-label="' + t('back') + '" title="' + t('back') + '">' + i('back') + '</button><h2 class="clamp">' + t('search_online_title') + '</h2><button class="p-btn" data-act="close" aria-label="' + t('close') + '">' + i('close') + '</button></div>' +
+      '<div style="padding:0 16px 12px 20px;display:flex;gap:8px;align-items:center;border-bottom:1px solid rgba(255,255,255,.1)"><span class="faint clamp" style="flex:1;font-size:13px">' + UI.esc(UI.title(DATA.byId.frekans)) + ' · S02E05</span><button class="chip" aria-haspopup="listbox">' + i('globe', 'sm') + t('lang_tr') + ', ' + t('lang_en') + i('chev-d', 'sm') + '</button></div><div class="sp-body">';
+    const emptyBox = (ic, title, text, btns, tone) => '<div style="text-align:center;padding:40px 12px"><div style="width:56px;height:56px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:' + (tone === 'err' ? 'var(--color-danger-subtle);color:var(--color-danger)' : 'rgba(255,255,255,.06);color:var(--color-text-tertiary)') + '">' + i(ic, 'lg') + '</div><div style="font-weight:700;font-size:17px;margin-bottom:6px">' + title + '</div><div class="muted" style="font-size:14px;margin-bottom:18px">' + text + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' + btns + '</div></div>';
+    const R = [
+      ['Kayip.Frekans.S02E05.1080p.WEB.H264-GRUP.tr.srt', 'lang_tr', 2341, true], ['Lost.Frequency.S02E05.1080p.WEB.H264-GRUP.en.srt', 'lang_en', 5902, true],
+      ['Kayip Frekans 2x05 Kayip Sinyal.srt', 'lang_tr', 1120, false], ['Lost.Frequency.S02E05.720p.HDTV.x264.tr.srt', 'lang_tr', 860, false], ['Lost.Frequency.S02E05.SDH.en.srt', 'lang_en', 3004, false]];
+    if (M.os === 'loading') h += '<div class="waiting" style="padding:8px 4px 14px" role="status"><span class="spinner"></span>' + t('searching') + '</div>' + [1, 2, 3, 4].map(() => '<div class="result"><div style="flex:1"><div class="sk" style="height:14px;width:90%"></div><div class="sk" style="height:12px;width:50%;margin-top:10px"></div></div></div>').join('');
+    else if (M.os === 'results' || M.os === 'quota') {
+      if (M.os === 'quota') h += '<div class="d-note" role="alert" style="margin-bottom:12px;align-items:flex-start;background:var(--color-danger-subtle);color:var(--color-text-primary)"><span style="color:var(--color-danger);display:flex">' + i('warn', 'sm') + '</span><span>' + t('quota_full', { time: '03:00' }) + '</span></div>';
+      h += R.map((r, k) => '<div class="result"><div class="rs-main"><div class="rs-name">' + r[0] + '</div><div class="rs-meta"><span class="badge badge-neutral">' + t(r[1]) + '</span><span>' + t('downloads', { n: UI.num(r[2]) }) + '</span>' + (r[3] ? '<span class="badge badge-info">' + i('check') + t('matches_file') + '</span>' : '') + '</div></div>' +
+        '<button class="btn btn-secondary btn-sm"' + (M.os === 'quota' ? ' disabled' : '') + ' aria-label="' + t('download') + ': ' + r[0] + '">' + (k === 0 && M.os === 'results' ? i('download', 'sm') : i('download', 'sm')) + t('download') + '</button></div>').join('');
+    } else if (M.os === 'empty') h += emptyBox('search', t('os_none'), t('os_none_text'), '<button class="btn btn-secondary btn-sm">' + i('file', 'sm') + t('load_from_file') + '</button>');
+    else if (M.os === 'error') h += emptyBox('error', t('os_neterr'), t('os_neterr_text'), '<button class="btn btn-primary btn-sm">' + i('refresh', 'sm') + t('retry') + '</button>', 'err');
+    else if (M.os === 'auth') h += emptyBox('error', t('os_autherr'), t('os_autherr_text'), '<a class="btn btn-primary btn-sm" href="s08-settings.html#subs-err">' + t('go_settings') + '</a>', 'err');
+    else if (M.os === 'noaccount') h += emptyBox('user', t('os_noaccount'), t('os_noaccount_text'), '<a class="btn btn-primary btn-sm" href="s08-settings.html#subs">' + t('go_settings') + '</a><button class="btn btn-secondary btn-sm">' + i('file', 'sm') + t('load_from_file') + '</button>');
+    h += '</div><div class="sp-foot"><span>' + (M.os === 'quota' ? t('quota_left', { a: 0, b: 20 }) : M.os === 'noaccount' || M.os === 'auth' ? '' : t('quota_left', { a: 17, b: 20 })) + '</span><span>opensubtitles.com</span></div></aside>';
+    return h;
+  }
+
+  function paint() { if (appEl) { appEl.innerHTML = render(); } }
+  function osd(key, vars, tone) {
+    M.osd = [key, vars, tone]; paint();
+    clearTimeout(osdTimer); osdTimer = setTimeout(() => { M.osd = null; const o = appEl.querySelector('.osd'); if (o) o.classList.remove('show'); }, 1500);
+  }
+  function setChrome(on) {
+    const p = appEl.querySelector('.player'); if (!p || M.msg) return;
+    const keep = M.paused || M.menu || M.panel;
+    M.chrome = on || !!keep;
+    p.classList.toggle('chrome-on', M.chrome); p.classList.toggle('chrome-off', !M.chrome);
+  }
+  function poke() {
+    setChrome(true); clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { if (!overChrome) setChrome(false); }, 3000);
+  }
+
+  function key(e) {
+    if (!appEl || M.msg === 'error') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key, sh = e.shiftKey; let used = true;
+    if (k === ' ') { M.paused = !M.paused; osd(M.paused ? 'osd_paused' : 'osd_playing'); }
+    else if (k === 'ArrowRight' || k === 'ArrowLeft') { const d = (sh ? 30 : 5) * (k === 'ArrowRight' ? 1 : -1); M.pos = Math.min(DUR, Math.max(0, M.pos + d));
+      if (M.b !== null && M.pos > M.b) { M.a = M.b = null; osd('osd_loop_closed'); } else osd(d > 0 ? 'osd_fwd' : 'osd_back', { n: Math.abs(d) }); }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { M.vol = Math.min(100, Math.max(0, M.vol + (k === 'ArrowUp' ? 5 : -5))); M.muted = false; osd('osd_volume', { n: M.vol }); }
+    else if (k === 'm' || k === 'M') { M.muted = !M.muted; osd(M.muted ? 'osd_muted' : 'osd_volume', { n: M.vol }); }
+    else if (k === 'f' || k === 'F') { osd('osd_fullscreen'); }
+    else if (k === 'Escape') { if (M.panel || M.menu) { M.panel = M.menu = null; paint(); } else osd('osd_esc'); }
+    else if (k === ']' || k === '[') { const nv = Math.round((M.speed + (k === ']' ? 0.1 : -0.1)) * 100) / 100; M.speed = Math.min(4, Math.max(0.25, nv)); osd('osd_speed', { v: speedTxt(M.speed) }); }
+    else if (k === 'Backspace') { M.speed = 1; osd('osd_speed', { v: speedTxt(1) }); }
+    else if (k === 'l' || k === 'L') {
+      if (M.a === null) { M.a = M.pos; osd('ab_a_set', { time: fmt(M.a) }); }
+      else if (M.b === null) { if (M.pos >= M.a + 0.5) { M.b = M.pos; osd('ab_b_set', { a: fmt(M.a), b: fmt(M.b) }); } else osd('ab_b_before_a', null, 'warn'); }
+      else { M.a = M.b = null; osd('ab_cleared'); }
+    }
+    else if ((k === 'a' || k === 'A') && !e.ctrlKey) { M.aud = (M.aud + 1) % AUD.length; osd('osd_audio', { v: trackName(AUD[M.aud]) + (AUD[M.aud][2] ? ' · ' + AUD[M.aud][2] : '') }); }
+    else if ((k === 's' || k === 'S') && !e.ctrlKey) { M.sub = (M.sub + 1) % SUBS.length; osd('osd_sub', { v: M.sub ? trackName(SUBS[M.sub]) : t('off') }); }
+    else if ((k === 'z' || k === 'Z') && sh) { if (!M.sub) osd('osd_no_sub', null, 'warn'); else { M.delay = 0; osd('osd_delay', { v: delayTxt(0) }); } }
+    else if (k === 'z' || k === 'Z' || k === 'x' || k === 'X') {
+      if (!M.sub) osd('osd_no_sub', null, 'warn');
+      else { M.delay = Math.min(60, Math.max(-60, Math.round((M.delay + (k.toLowerCase() === 'x' ? 0.1 : -0.1)) * 10) / 10)); osd('osd_delay', { v: delayTxt(M.delay) }); }
+    }
+    else used = false;
+    if (used) { e.preventDefault(); if (!['ArrowUp', 'ArrowDown'].includes(k)) {} }
+  }
+
+  function click(e) {
+    const b = e.target.closest('[data-act],[data-speed],[data-sub],[data-aud],[data-tab]'); if (!b) return;
+    const a = b.dataset.act;
+    if (b.dataset.speed) { M.speed = Number(b.dataset.speed); M.menu = null; paint(); osd('osd_speed', { v: speedTxt(M.speed) }); return; }
+    if (b.dataset.sub) { M.sub = Number(b.dataset.sub) || 0; paint(); return; }
+    if (b.dataset.aud) { M.aud = Number(b.dataset.aud); paint(); return; }
+    if (b.dataset.tab) { M.tab = b.dataset.tab; paint(); return; }
+    if (a === 'play') { M.paused = !M.paused; paint(); }
+    if (a === 'mute') { M.muted = !M.muted; paint(); }
+    if (a === 'speed') { M.menu = M.menu === 'speed' ? null : 'speed'; paint(); }
+    if (a === 'tracks') { M.panel = M.panel === 'tracks' && !M.os ? null : 'tracks'; M.os = null; M.menu = null; paint(); }
+    if (a === 'os') { M.panel = 'os'; M.os = 'results'; paint(); }
+    if (a === 'close') { M.panel = null; M.os = null; paint(); }
+    if (a === 'ab') key({ key: 'L', target: document.body, preventDefault() {} });
+    if (a === 'delay+' || a === 'delay-') key({ key: a === 'delay+' ? 'x' : 'z', target: document.body, preventDefault() {} });
+    if (a === 'delay0') key({ key: 'Z', shiftKey: true, target: document.body, preventDefault() {} });
+    if (a === 'fs') osd('osd_fullscreen');
+  }
+
+  let bound = false;
+  window.PAGE = {
+    title: 'S-06 Oynatıcı',
+    states: [
+      ['playing', 'Oynatılıyor, kontroller görünür (canlı: 3 sn sonra gizlenir)'], ['hidden', 'Kontroller gizli (yalnız video + altyazı)'], ['paused', 'Duraklatıldı (kontroller kalır)'],
+      ['speed', 'Hız menüsü (1,3x, kalıcı gösterge)'], ['ab-a', 'A-B: A işaretlendi'], ['ab', 'A-B döngüsü aktif'], ['ab-warn', 'A-B: "B, A\'dan sonra olmalı" uyarısı'],
+      ['tracks', 'Altyazı paneli + gecikme ayarı'], ['tracks-audio', 'Ses izi paneli'], ['delay-osd', 'OSD: altyazı gecikmesi'],
+      ['os-results', 'OpenSubtitles: sonuçlar'], ['os-loading', 'OpenSubtitles: aranıyor'], ['os-empty', 'OpenSubtitles: sonuç yok'], ['os-error', 'OpenSubtitles: ağ hatası'],
+      ['os-auth', 'OpenSubtitles: kimlik doğrulama hatası'], ['os-quota', 'OpenSubtitles: günlük kota doldu'], ['os-noaccount', 'OpenSubtitles: hesap tanımlı değil'], ['os-done', 'OpenSubtitles: indirildi (OSD)'],
+      ['drop', 'Altyazı dosyası sürükle-bırak'], ['sub-error', 'Altyazı yüklenemedi'], ['error', 'Dosya oynatılamıyor'], ['disk-lost', 'Oynatma sırasında disk çıkarıldı'], ['next', 'Sıradaki bölüm (Could, US-031)']
+    ],
+    render(st) { preset(st); return render(); },
+    after(app, st) {
+      appEl = app;
+      if (!bound) {
+        bound = true;
+        document.addEventListener('keydown', key);
+        app.addEventListener('mousemove', e => { overChrome = !!e.target.closest('.p-bottom,.p-top,.side-panel,.p-menu'); if (!M.msg) poke();
+          const sk = e.target.closest('.seek'); if (sk) { const r = sk.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); const ht = sk.querySelector('.hover-time'); ht.style.left = f * 100 + '%'; ht.textContent = fmt(f * DUR); } });
+        app.addEventListener('click', e => { const sk = e.target.closest('.seek'); if (sk) { const r = sk.getBoundingClientRect(); M.pos = Math.round((e.clientX - r.left) / r.width * DUR); paint(); return; } click(e); });
+        app.addEventListener('dblclick', e => { if (e.target.closest('.video,.subtitle')) osd('osd_fullscreen'); });
+      }
+      if (st === 'playing') poke(); else clearTimeout(hideTimer);
+      if (M.osd) { clearTimeout(osdTimer); if (st !== 'delay-osd' && st !== 'os-done' && st !== 'ab-a' && st !== 'ab-warn') osdTimer = setTimeout(() => { M.osd = null; paint(); }, 1500); }
+    }
+  };
+})();
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

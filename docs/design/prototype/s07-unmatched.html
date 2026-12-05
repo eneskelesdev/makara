@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-07 Eşleşmeyenler ve eşleşme düzeltme – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .fix-form { display: grid; grid-template-columns: auto 1fr 96px auto; gap: 12px; align-items: end; margin: 16px 0; }
+  .fix-form .field { margin: 0; }
+  .results { max-height: 340px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+  .res-row { display: flex; gap: 14px; align-items: flex-start; padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--color-border); margin-bottom: 8px; cursor: pointer; }
+  .res-row:hover { border-color: var(--color-border-strong); }
+  .res-row[aria-checked="true"] { border-color: var(--color-accent); background: var(--color-accent-subtle); }
+  .res-row .mini { width: 56px; flex: none; aspect-ratio: 2/3; position: relative; border-radius: 4px; overflow: hidden; }
+  .res-row .mini .art { font-size: 7px; }
+  .res-row b { font-size: var(--type-label-size); }
+  .res-row p { margin: 4px 0 0; font-size: var(--type-caption-size); color: var(--color-text-secondary); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-07 Eşleşmeyenler + düzeltme diyaloğu. Story: US-019, US-020. Diyalog film/dizi detayındaki "Eşleşmeyi düzelt"ten de açılır. */
+window.PAGE = {
+  title: 'S-07 Eşleşmeyenler ve eşleşme düzeltme',
+  states: [
+    ['list', 'Liste (3 dosya)'], ['empty', 'Liste boş: tüm dosyalar eşleşti'],
+    ['fix-movie', 'Düzeltme: film, sonuçlar, biri seçili'], ['fix-loading', 'Düzeltme: aranıyor'], ['fix-none', 'Düzeltme: sonuç bulunamadı'],
+    ['fix-net', 'Düzeltme: ağ yok'], ['fix-key', 'Düzeltme: TMDB anahtarı geçersiz'], ['fix-series', 'Düzeltme: dizi (tüm grup bağlanır)'], ['fix-applying', 'Düzeltme: uygulanıyor']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon, D = DATA;
+    const rows = st === 'empty' ? [] : D.unmatched;
+    let html = '<div class="app-scroll">' + UI.topbar('unmatched', { solid: true, unmatched: rows.length }) + '<div class="page" style="max-width:1200px">' +
+      '<div class="page-head"><h1>' + t('nav_unmatched') + '</h1>' + (rows.length ? '<span class="count-txt">' + t('file_count', { n: rows.length }) + '</span>' : '') + '</div>';
+    if (!rows.length) {
+      html += '<div class="empty"><div class="e-icon" style="color:var(--color-success)">' + i('check', 'xl') + '</div><h2>' + t('all_matched') + '</h2><p>' + t('all_matched_text') + '</p></div>';
+    } else {
+      html += '<p class="muted" style="margin:-8px 0 20px;max-width:720px">' + t('unmatched_lead') + '</p><div class="list" role="list">' +
+        rows.map((r, k) => '<div class="row" role="listitem"><div class="row-icon">' + i(r.guess && r.guess.kind === 'series' ? 'tv' : 'film') + '</div><div class="r-main"><div class="r-title mono clamp" style="font-size:14px">' + r.file + '</div>' +
+          '<div class="r-sub clamp">' + r.folder + ' · ' + r.size + '</div></div><span class="badge ' + (r.reason === 'unparsed' ? 'badge-neutral' : 'badge-accent') + '">' + t('reason_' + r.reason) + '</span>' +
+          '<div class="r-actions"><a class="btn btn-ghost btn-sm" href="s06-player.html">' + i('play', 'sm') + t('play') + '</a><a class="btn btn-secondary btn-sm" href="#' + (k === 2 ? 'fix-series' : 'fix-movie') + '">' + i('link', 'sm') + t('match') + '</a></div></div>').join('') + '</div>';
+    }
+    html += '</div></div>';
+
+    if (st.startsWith('fix')) {
+      const series = st === 'fix-series';
+      const r = series ? D.unmatched[2] : D.unmatched[1];
+      const g = r.guess;
+      const res = series ? [
+        { t: { tr: 'Kasaba Hikâyeleri', en: 'Small Town Stories' }, y: '2021–2023', o: { tr: 'Bir Karadeniz kasabasında birbirine bağlanan küçük hikâyeler.', en: 'Interlinked small stories in a Black Sea town.' }, a: 'linear-gradient(180deg,#2d6a4f,#1b4332)' },
+        { t: { tr: 'Kasaba', en: 'The Town' }, y: '2016', o: { tr: 'Tek sezonluk bir dram dizisi.', en: 'A single-season drama series.' }, a: 'linear-gradient(180deg,#6c757d,#343a40)' }]
+        : [
+        { t: { tr: 'Fener Bekçileri', en: 'The Lantern Keepers' }, y: '2022', o: { tr: 'Işığı hiç sönmeyen bir fenerin üç kuşak bekçisi.', en: 'Three generations of keepers of a lighthouse whose light never goes out.' }, a: 'radial-gradient(circle at 50% 30%,#ffe29a 0 10%,rgba(0,0,0,0) 11%),linear-gradient(180deg,#14213d,#000)' },
+        { t: { tr: 'The Lantern Keepers', en: 'The Lantern Keepers' }, y: '2019', o: { tr: 'Kısa film. Bir adada mahsur kalan iki çocuk.', en: 'Short film. Two children stranded on an island.' }, a: 'linear-gradient(180deg,#3a506b,#1c2541)' },
+        { t: { tr: 'Lantern Keepers: Başlangıç', en: 'Lantern Keepers: Origins' }, y: '2024', o: { tr: 'Belgesel. Türkiye kıyılarındaki son fener bekçileri.', en: 'Documentary. The last lighthouse keepers on the Turkish coast.' }, a: 'linear-gradient(180deg,#b08968,#7f5539)' }];
+      const sel = (st === 'fix-movie' || st === 'fix-series' || st === 'fix-applying') ? 0 : -1;
+      let body = '<div class="d-note mono" style="overflow-wrap:anywhere">' + r.file + '</div>' +
+        '<div class="fix-form"><div class="field"><label>' + t('type') + '</label><div class="seg"><button aria-pressed="' + !series + '">' + t('movie') + '</button><button aria-pressed="' + series + '">' + t('series') + '</button></div></div>' +
+        '<div class="field"><label for="fx-n">' + t('name') + '</label><input id="fx-n" class="input" value="' + g.name + '"></div>' +
+        '<div class="field"><label for="fx-y">' + t('year') + '</label><input id="fx-y" class="input" inputmode="numeric" value="' + g.year + '" placeholder="' + t('optional') + '"></div>' +
+        '<button class="btn btn-secondary' + (st === 'fix-loading' ? ' is-loading' : '') + '">' + (st === 'fix-loading' ? '<span class="spinner"></span>' : i('search', 'sm')) + t('search_btn') + '</button></div>';
+      if (st === 'fix-loading') body += '<div class="results">' + [1, 2, 3].map(() => '<div class="res-row"><div class="mini sk"></div><div style="flex:1"><div class="sk" style="height:14px;width:40%"></div><div class="sk" style="height:12px;width:80%;margin-top:10px"></div></div></div>').join('') + '</div>';
+      else if (st === 'fix-none') body += '<div class="empty" style="padding:32px 0"><div class="e-icon" style="width:56px;height:56px">' + i('search', 'lg') + '</div><h2 style="font-size:17px">' + t('no_results') + '</h2><p style="font-size:14px">' + t('fix_none_hint') + '</p></div>';
+      else if (st === 'fix-net' || st === 'fix-key') body += '<div class="d-note" role="alert" style="background:var(--color-danger-subtle);color:var(--color-text-primary);align-items:flex-start"><span style="color:var(--color-danger);display:flex">' + i('error', 'sm') + '</span><span>' + t(st === 'fix-net' ? 'fix_err_net' : 'fix_err_key') + (st === 'fix-key' ? ' <a class="link" href="s08-settings.html#tmdb-invalid">' + t('go_settings') + '</a>' : '') + '</span></div>';
+      else body += '<div class="results" role="radiogroup" aria-label="' + t('results') + '">' + res.map((x, k) => '<div class="res-row" role="radio" tabindex="0" aria-checked="' + (k === sel) + '"><div class="mini"><div class="art" style="background:' + x.a + '"></div></div><div style="min-width:0"><b>' + x.t[UI.lang] + '</b> <span class="faint">(' + x.y + ')</span><p class="clamp-2">' + x.o[UI.lang] + '</p></div></div>').join('') + '</div>';
+      if (series && sel === 0) body += '<div class="d-note" style="margin-top:8px">' + i('info', 'sm') + t('fix_series_note', { n: 6 }) + '</div>';
+      const canApply = sel >= 0;
+      html += UI.layer(UI.dialog({ cls: 'lg', title: t('fix_match'), body,
+        actions: '<a class="btn btn-ghost" href="#list">' + t('cancel') + '</a><button class="btn btn-primary"' + (canApply && st !== 'fix-applying' ? '' : ' disabled') + '>' + (st === 'fix-applying' ? '<span class="spinner"></span>' + t('applying') : t('apply')) + '</button>' }));
+    }
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

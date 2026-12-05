@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-01 İlk açılış ve kurulum – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .setup { max-width: 640px; margin: 0 auto; padding: var(--space-12) var(--gutter) var(--space-12); }
+  .setup .hello { text-align: center; margin-bottom: var(--space-8); }
+  .setup .hello h1 { font-size: var(--type-h1-size); line-height: var(--type-h1-line); margin: var(--space-5) 0 var(--space-2); letter-spacing: var(--letter-spacing-tight); }
+  .setup .hello p { color: var(--color-text-secondary); margin: 0 auto; max-width: 520px; }
+  .fan { position: relative; width: 200px; height: 120px; margin: 0 auto; }
+  .fan i { position: absolute; bottom: 0; width: 72px; height: 108px; border-radius: 6px; border: 2px solid var(--color-border-strong); background: var(--color-bg-surface); }
+  .fan i:nth-child(1) { left: 22px; transform: rotate(-12deg); } .fan i:nth-child(2) { left: 64px; z-index: 2; border-color: var(--color-accent); background: var(--color-bg-surface-2); } .fan i:nth-child(3) { left: 106px; transform: rotate(12deg); }
+  .step { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-5); border-radius: var(--radius-md); background: var(--color-bg-surface); border: 1px solid var(--color-border); margin-bottom: var(--space-3); }
+  .step .s-num { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--color-border-strong); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--color-text-secondary); flex: none; }
+  .step.done .s-num { background: var(--color-success); border-color: var(--color-success); color: #07210f; }
+  .step .st-main { flex: 1; min-width: 0; }
+  .step .st-main b { display: block; font-size: var(--type-h3-size); line-height: var(--type-h3-line); }
+  .step .st-main span { font-size: var(--type-caption-size); color: var(--color-text-secondary); display: block; }
+  .scan-card { background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-5); display: flex; gap: var(--space-4); align-items: center; margin: 0 var(--gutter); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-01 İlk açılış = boş kütüphane durumu + kurulum adımları. Story: US-001, US-002, US-003 (tarama göstergesi), US-005 (boş durum), US-034 (dil sistemden). */
+window.PAGE = {
+  title: 'S-01 İlk açılış ve kurulum',
+  states: [
+    ['first', 'İlk açılış: anahtar yok, klasör yok'],
+    ['keyok', 'Anahtar doğrulandı, klasör yok'],
+    ['err-dup', 'Hata: klasör zaten kütüphanede'],
+    ['err-read', 'Hata: klasör okunamıyor'],
+    ['scanning', 'Klasör eklendi, tarama sürüyor']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon, D = DATA;
+    const keyDone = st !== 'first' && st !== 'err-dup' && st !== 'err-read';
+    let html = '<div class="app-scroll">' + UI.topbar('home', { solid: true, unmatched: 0, status: st === 'scanning' ? UI.scanPill(412, 1380) : '' });
+    if (!keyDone) html += UI.banner('warn', 'key', t('banner_nokey'), '<a class="btn btn-sm btn-primary" href="s08-settings.html#tmdb-empty">' + t('go_settings') + '</a>', false);
+
+    if (st === 'scanning') {
+      html += '<div class="page" style="padding-left:0;padding-right:0"><div class="page-head" style="padding:0 var(--gutter)"><h1>' + t('lib_preparing') + '</h1></div>' +
+        '<div class="scan-card" role="status"><div class="row-icon">' + i('folder') + '</div><div style="flex:1;min-width:0"><div style="font-weight:600" class="clamp">' + t('scanning_folder', { f: 'ARSIV › Filmler' }) + '</div>' +
+        '<div class="muted" style="font-size:13px">' + t('scan_progress', { a: UI.num(412), b: UI.num(1380) }) + ' · ' + t('found_so_far', { n: 6 }) + '</div><div class="bar" style="margin-top:10px"><i style="width:30%"></i></div></div></div>' +
+        '<div class="rails">' + UI.rail('recent', t('recently_added'), ['tuz', 'kuzey', 'vapur', 'yorunge', 'liman', 'cam'].map(id => UI.posterItem(Object.assign({}, D.byId[id], { watched: false, progress: 0 }))).join('') +
+        '<div class="sk" style="flex:none;width:var(--poster-w);aspect-ratio:2/3"></div><div class="sk" style="flex:none;width:var(--poster-w);aspect-ratio:2/3"></div>') + '</div></div></div>';
+      return html;
+    }
+
+    html += '<div class="setup"><div class="hello"><div class="fan" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '<h1>' + t('empty_lib_title') + '</h1><p>' + t('empty_lib_text') + '</p></div>' +
+      '<div class="step' + (keyDone ? ' done' : '') + '"><span class="s-num">' + (keyDone ? i('check', 'sm') : '1') + '</span><div class="st-main"><b>' + t('step_tmdb') + '</b><span>' + (keyDone ? t('tmdb_verified') : t('step_tmdb_text')) + '</span></div>' +
+      (keyDone ? '<a class="btn btn-ghost btn-sm" href="s08-settings.html#tmdb-ok">' + t('change') + '</a>' : '<a class="btn btn-secondary" href="s08-settings.html#tmdb-empty">' + i('key', 'sm') + t('enter_key') + '</a>') + '</div>' +
+      '<div class="step"><span class="s-num">2</span><div class="st-main"><b>' + t('step_folder') + '</b><span>' + t('step_folder_text') + '</span></div>' +
+      '<button class="btn btn-primary">' + i('folder-plus', 'sm') + t('add_folder') + '</button></div>' +
+      '<p class="faint" style="font-size:13px;text-align:center;margin-top:var(--space-5)">' + t('setup_later_hint') + '</p></div></div>';
+    if (st === 'err-dup') html += '<div class="toast-dock"><div class="toast err" role="alert"><span class="t-icon">' + i('error') + '</span><div><b>' + t('err_folder_dup') + '</b><div class="mono muted">/media/kullanici/ARSIV/Filmler/Dram</div></div><button class="icon-btn ghost" style="width:32px;height:32px" aria-label="' + t('close') + '">' + i('close', 'sm') + '</button></div></div>';
+    if (st === 'err-read') html += '<div class="toast-dock"><div class="toast err" role="alert"><span class="t-icon">' + i('error') + '</span><div><b>' + t('err_folder_read') + '</b><div class="mono muted">/media/kullanici/YEDEK/lost+found</div></div><button class="icon-btn ghost" style="width:32px;height:32px" aria-label="' + t('close') + '">' + i('close', 'sm') + '</button></div></div>';
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

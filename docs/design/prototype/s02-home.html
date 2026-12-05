@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-02 Ana sayfa – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-02 Ana sayfa. Story: US-005, US-018, US-021, US-023, US-028, US-001 (şerit), US-033 (UUID çakışma şeridi), US-034 (metadata yenileme). */
+window.PAGE = {
+  title: 'S-02 Ana sayfa',
+  states: [
+    ['normal', 'Normal'],
+    ['offline', 'Disk bağlı değil (ARSIV)'],
+    ['loading', 'Yükleniyor (skeleton)'],
+    ['scanning', 'Tarama sürüyor (üst çubukta durum)'],
+    ['nokey', 'TMDB anahtarı yok şeridi'],
+    ['uuid', 'Disk kimliği birden fazla diskte'],
+    ['hover', 'Hover ve klavye odağı örneği'],
+    ['cwmenu', 'Kart bağlam menüsü (sağ tık)']
+  ],
+  render(st) {
+    const D = DATA, t = UI.t, i = UI.icon;
+    UI.offline = (st === 'offline' || st === 'uuid');
+    const hero = D.byId.frekans;
+    let banner = '';
+    if (st === 'offline') banner = UI.banner('', 'disk-off', t('banner_offline', { disk: '<b>ARSIV</b>' }), '', true);
+    if (st === 'nokey') banner = UI.banner('warn', 'key', t('banner_nokey'), '<a class="btn btn-sm btn-primary" href="s08-settings.html#tmdb-empty">' + t('go_settings') + '</a>', false);
+    if (st === 'uuid') banner = UI.banner('err', 'warn', t('banner_uuid', { disk: '<b>ARSIV</b>' }), '<a class="btn btn-sm btn-secondary" href="s08-settings.html#lib-uuid">' + t('details') + '</a>', false);
+    const status = st === 'scanning' ? UI.scanPill(412, 1380) : '';
+    let html = '<div class="app-scroll">' + UI.topbar('home', { solid: !!banner, status }) + banner;
+
+    if (st === 'loading') {
+      html += '<div class="hero" style="margin-top:' + (banner ? 0 : 'calc(-1 * var(--topbar-height))') + '"><div class="backdrop"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></div>' +
+        '<div class="hero-body" style="width:560px"><div class="sk" style="height:16px;width:140px;margin-bottom:14px"></div><div class="sk" style="height:52px;width:420px;margin-bottom:16px"></div><div class="sk" style="height:14px;width:520px;margin-bottom:8px"></div><div class="sk" style="height:14px;width:460px;margin-bottom:24px"></div><div class="actions"><div class="sk" style="height:40px;width:180px;border-radius:20px"></div><div class="sk" style="height:40px;width:120px;border-radius:20px"></div></div></div></div>' +
+        '<div class="rails">' + UI.skeletonRail(6, 'var(--landscape-card-width)') + UI.skeletonRail(10) + '</div></div>';
+      return html;
+    }
+
+    const off = UI.isOff(hero);
+    html += '<div class="hero" style="' + (banner ? 'margin-top:0' : '') + '"><div class="backdrop">' + UI.art(hero, 'backdrop') + '</div>' +
+      '<div class="hero-body"><div class="kicker">' + i('clock', 'sm') + t('continue_watching') + '</div>' +
+      '<h1 class="hero-title">' + UI.esc(UI.title(hero)) + '</h1>' +
+      '<div class="meta">' + (off ? '<span class="badge badge-offline">' + i('disk-off') + t('not_connected') + '</span>' : '') +
+      '<span>' + hero.yearRange + '</span><span class="dot"></span><span>' + UI.genres(hero) + '</span><span class="dot"></span><span class="rating">' + i('star', 'sm') + UI.num(hero.rating, 1) + '</span><span class="dot"></span><span>' + t('season_ep_title', { s: 2, e: 5, title: D.EP[2][4][UI.lang === 'tr' ? 0 : 1] }) + '</span></div>' +
+      '<p class="overview clamp-3">' + UI.esc(hero.overview[UI.lang]) + '</p>' +
+      '<div class="actions"><a class="btn btn-primary btn-lg" href="' + (off ? 's05-series.html#disk-dialog' : 's06-player.html') + '">' + i('play') + t('resume_ep', { s: 2, e: 5 }) + '</a>' +
+      '<a class="btn btn-secondary btn-lg" href="s05-series.html">' + i('info') + t('details') + '</a></div>' +
+      '<div class="hero-progress"><div class="bar" style="width:200px"><i style="width:62%"></i></div><span>' + t('min_left', { n: 18 }) + '</span></div></div></div>';
+
+    html += '<div class="rails">';
+    html += UI.rail('cw', t('continue_watching'), D.continueWatching.map((c, k) => UI.landItem(c, { hover: st === 'hover' && k === 1 })).join('')) ;
+    if (st === 'cwmenu') {
+      html = html.replace(/<\/section>$/, '');
+      html += '<div class="menu" role="menu" style="left:calc(var(--gutter) + var(--landscape-card-width) * 1.55);top:118px" aria-label="' + t('ctx_menu') + '">' +
+        '<button class="m-item" role="menuitem">' + i('info', 'sm') + t('details') + '</button>' +
+        '<button class="m-item" role="menuitem">' + i('check', 'sm') + t('mark_watched') + '</button><div class="m-sep"></div>' +
+        '<button class="m-item is-hover" role="menuitem">' + i('eye-off', 'sm') + t('remove_from_row') + '</button></div></section>';
+      html = html.replace('<section class="rail" aria-labelledby="rh-cw">', '<section class="rail" aria-labelledby="rh-cw" style="position:relative">');
+    }
+    html += UI.rail('recent', t('recently_added'), D.recent.map((it, k) => UI.posterItem(it, { hover: st === 'hover' && k === 2, focus: st === 'hover' && k === 5 })).join(''));
+    const g = (key, ids) => UI.rail('g-' + key, t('g_' + key), ids.map(id => UI.posterItem(D.byId[id])).join(''), { seeAll: 's03-browse.html#genre' });
+    html += g('scifi', ['frekans', 'kuzey', 'yorunge', 'cam']);
+    html += g('drama', ['bozkir', 'ekspres', 'vapur', 'tuz', 'vardiya', 'agustos', 'sinir', 'kuzey']);
+    html += g('thriller', ['tuz', 'liman', 'saat', 'sinir', 'marti']);
+    html += '</div></div>';
+    if (st === 'hover') html += '<div class="proto-note" style="bottom:auto;top:8px">Kart: hover (ölçek 1.05 + gölge + başlık). Poster 3: hover. Poster 6: klavye odağı (kehribar halka).</div>';
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-03 Filmler / Diziler ızgarası – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-03 Izgara: Filmler, Diziler, tür ızgarası, arama sonuçları. Story: US-006, US-017 (işaret), US-021, US-028 (tür başlığı), US-029. */
+window.PAGE = {
+  title: 'S-03 Filmler / Diziler ızgarası',
+  states: [
+    ['movies', 'Filmler'],
+    ['series', 'Diziler'],
+    ['sortmenu', 'Filmler: sıralama menüsü açık'],
+    ['offline', 'Filmler: disk bağlı değil'],
+    ['loading', 'Yükleniyor'],
+    ['movies-empty', 'Boş: henüz film yok'],
+    ['series-empty', 'Boş: henüz dizi yok'],
+    ['genre', 'Tür ızgarası (Bilim kurgu)'],
+    ['search', 'Arama: "isik" (Türkçe karakter duyarsız)'],
+    ['search-empty', 'Arama: sonuç yok']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon, D = DATA;
+    UI.offline = st === 'offline';
+    const isSeries = st.startsWith('series');
+    const active = st.startsWith('search') || st === 'genre' ? '' : (isSeries ? 'series' : 'movies');
+    const searchValue = st === 'search' ? 'isik' : st === 'search-empty' ? 'zeplin' : '';
+    let html = '<div class="app-scroll">' + UI.topbar(active, { solid: true, searchValue }) + '<div class="page">';
+    const sortSel = '<button class="select" aria-haspopup="menu"' + (st === 'sortmenu' ? ' aria-expanded="true"' : '') + '><span class="lbl">' + t('sort') + '</span>' + t('sort_title') + UI.icon('chev-d', 'sm') + '</button>';
+    const loc = (a, b) => UI.title(a).localeCompare(UI.title(b), UI.lang === 'tr' ? 'tr' : 'en');
+    let items = [], head = '';
+    if (st === 'genre') {
+      items = D.all.filter(x => x.genres.includes('scifi')).sort(loc);
+      head = '<a class="icon-btn" href="s02-home.html" aria-label="' + t('back') + '" title="' + t('back') + '">' + i('back') + '</a><h1>' + t('g_scifi') + '</h1><span class="count-txt">' + t('title_count', { n: items.length }) + '</span><span class="spacer"></span>' + sortSel;
+    } else if (st === 'search' || st === 'search-empty') {
+      items = st === 'search' ? [D.byId.kuzey] : [];
+      head = '<h1>' + t('search_results_for', { q: searchValue }) + '</h1>' + (items.length ? '<span class="count-txt">' + t('title_count', { n: items.length }) + '</span>' : '');
+    } else {
+      items = (isSeries ? D.series : D.movies).slice().sort(loc);
+      if (st.endsWith('-empty')) items = [];
+      head = '<h1>' + t(isSeries ? 'nav_series' : 'nav_movies') + '</h1>' + (items.length ? '<span class="count-txt">' + t(isSeries ? 'series_count' : 'movie_count', { n: items.length }) + '</span><span class="spacer"></span>' + sortSel : '');
+    }
+    html += '<div class="page-head" style="position:relative">' + head;
+    if (st === 'sortmenu') html += '<div class="menu" role="menu" style="right:0;top:44px"><button class="m-item" role="menuitemradio" aria-checked="true"><span class="m-check">' + i('check', 'sm') + '</span>' + t('sort_title') + '</button><button class="m-item is-hover" role="menuitemradio" aria-checked="false"><span class="m-check"></span>' + t('sort_added') + '</button><button class="m-item" role="menuitemradio" aria-checked="false"><span class="m-check"></span>' + t('sort_year') + '</button></div>';
+    html += '</div>';
+
+    if (st === 'loading') {
+      html += '<div class="grid">' + Array.from({ length: 18 }, () => '<div><div class="sk" style="aspect-ratio:2/3"></div><div class="sk" style="height:14px;width:70%;margin-top:10px"></div><div class="sk" style="height:12px;width:30%;margin-top:6px"></div></div>').join('') + '</div>';
+    } else if (!items.length) {
+      const k = st === 'search-empty' ? ['search', 'no_results_for', 'no_results_hint'] : isSeries ? ['tv', 'no_series', 'no_items_hint'] : ['film', 'no_movies', 'no_items_hint'];
+      html += '<div class="empty"><div class="e-icon">' + i(k[0], 'xl') + '</div><h2>' + t(k[1], { q: searchValue }) + '</h2><p>' + t(k[2]) + '</p>' +
+        (st === 'search-empty' ? '' : '<div class="actions"><a class="btn btn-secondary" href="s08-settings.html#lib">' + i('folder', 'sm') + t('manage_folders') + '</a></div>') + '</div>';
+    } else {
+      html += '<div class="grid">' + items.map(x => UI.posterItem(x, { under: true })).join('') + '</div>';
+    }
+    return html + '</div></div>';
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>

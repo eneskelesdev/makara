@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-04 Film detayı – Makara prototip</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="assets/proto.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/i18n.js"></script>
+<script src="assets/data.js"></script>
+<script>
+/* S-04 Film detayı. Story: US-007, US-016, US-017, US-020 (giriş), US-021, US-022, US-024 (dönüş). */
+window.PAGE = {
+  title: 'S-04 Film detayı',
+  states: [
+    ['resume', 'Kalınan yer var (Devam et / Baştan başla)'],
+    ['fresh', 'Başlanmamış (Oynat)'],
+    ['watched', 'İzlendi'],
+    ['more', 'Daha fazla menüsü'],
+    ['offline', 'Disk bağlı değil'],
+    ['disk-dialog', 'Oynat → "Diski takın" diyaloğu'],
+    ['disk-retry', 'Diyalog: "Tekrar dene", disk hâlâ yok'],
+    ['disk-found', 'Diyalog: disk takıldı, oynatma başlıyor'],
+    ['notfound', 'Disk bağlı, dosya yok → Yeniden tara']
+  ],
+  render(st) {
+    const t = UI.t, i = UI.icon, D = DATA, m = D.byId.tuz;
+    const offStates = ['offline', 'disk-dialog', 'disk-retry'];
+    UI.offline = offStates.includes(st);
+    const off = UI.isOff(m);
+    const watched = st === 'watched';
+    const resume = !['fresh', 'watched'].includes(st);
+    let html = '<div class="app-scroll">' + UI.topbar('movies') +
+      '<div class="detail-hero"><div class="backdrop">' + UI.art(m, 'backdrop') + (off ? '<div style="position:absolute;inset:0;background:var(--color-offline-veil);z-index:1"></div>' : '') + '</div>' +
+      '<a class="icon-btn back-btn" href="s02-home.html" aria-label="' + t('back') + '" title="' + t('back') + ' (Esc)">' + i('back') + '</a>' +
+      '<div class="detail-body"><div class="detail-poster">' + UI.posterItem(Object.assign({}, m, { watched, progress: 0 }), {}).replace('poster-item', 'poster-item static') + '</div>' +
+      '<div class="detail-info"><div class="badges">' +
+      (off ? '<span class="badge badge-offline">' + i('disk-off') + t('not_connected_on', { disk: 'ARSIV' }) + '</span>' : '') +
+      (watched ? '<span class="badge badge-watched">' + i('check') + t('watched') + '</span>' : '') + '</div>' +
+      '<h1>' + UI.esc(UI.title(m)) + '</h1>' +
+      '<div class="meta"><span>' + m.year + '</span><span class="dot"></span><span>' + UI.dur(m.min) + '</span><span class="dot"></span><span>' + UI.genres(m) + '</span><span class="dot"></span><span class="rating">' + i('star', 'sm') + UI.num(m.rating, 1) + '</span><span class="dot"></span><span class="badge badge-neutral">4K</span></div>' +
+      '<p class="overview">' + UI.esc(m.overview[UI.lang]) + '</p><div class="actions" style="position:relative">';
+    const playHref = off ? '#disk-dialog' : 's06-player.html';
+    if (resume) html += '<a class="btn btn-primary btn-lg" href="' + playHref + '">' + i('play') + t('resume_at', { time: '01:12:40' }) + '</a><a class="btn btn-secondary btn-lg" href="' + playHref + '">' + i('reset', 'sm') + t('start_over') + '</a>';
+    else html += '<a class="btn btn-primary btn-lg" href="' + playHref + '">' + i('play') + t('play') + '</a>';
+    html += '<button class="btn btn-outline btn-lg">' + i(watched ? 'eye-off' : 'check', 'sm') + t(watched ? 'mark_unwatched' : 'mark_watched') + '</button>' +
+      '<button class="icon-btn" style="width:48px;height:48px" aria-haspopup="menu" aria-label="' + t('more') + '" title="' + t('more') + '"' + (st === 'more' ? ' aria-pressed="true"' : '') + '>' + i('more') + '</button>';
+    if (st === 'more') html += '<div class="menu" role="menu" style="left:calc(100% - 240px);top:56px;min-width:240px"><a class="m-item is-hover" role="menuitem" href="s07-unmatched.html#fix-movie">' + i('link', 'sm') + t('fix_match') + '</a></div>';
+    html += '</div>';
+    if (resume) html += '<div class="hero-progress"><div class="bar" style="width:240px"><i style="width:58%"></i></div><span>' + t('min_left', { n: 52 }) + '</span></div>';
+    html += '</div></div></div>';
+    html += '<dl class="facts"><dt>' + t('file') + '</dt><dd class="mono" style="overflow-wrap:anywhere">' + m.file + '</dd><dt>' + t('resolution') + '</dt><dd>' + m.res + '</dd>' +
+      '<dt>' + t('folder') + '</dt><dd class="mono" style="overflow-wrap:anywhere">' + m.folder + '</dd><dt>' + t('disk') + '</dt><dd>ARSIV · <span class="status ' + (off ? 'off' : 'on') + '">' + t(off ? 'st_offline' : 'st_online') + '</span></dd></dl></div>';
+
+    if (st === 'disk-dialog' || st === 'disk-retry') {
+      html += UI.layer(UI.dialog({ icon: 'disk-off', tone: 'warn', title: t('dlg_insert_title'),
+        body: '<p>' + t('dlg_insert_text', { disk: '<b style="color:var(--color-text-primary)">ARSIV</b>' }) + '</p>' +
+          (st === 'disk-retry' ? '<div class="d-note" role="status">' + i('info', 'sm') + t('disk_still_missing') + '</div>' : '<div class="waiting" role="status"><span class="spinner"></span>' + t('waiting_disk') + '</div>'),
+        actions: '<a class="btn btn-ghost" href="#offline">' + t('cancel') + '</a><a class="btn btn-primary" href="#disk-retry">' + i('refresh', 'sm') + t('retry') + '</a>' }));
+    }
+    if (st === 'disk-found') {
+      html += UI.layer(UI.dialog({ icon: 'disk', tone: '', title: t('dlg_insert_title'),
+        body: '<p>' + t('dlg_insert_text', { disk: '<b style="color:var(--color-text-primary)">ARSIV</b>' }) + '</p><div class="d-note" role="status" style="color:var(--color-success)">' + i('check', 'sm') + t('disk_found_starting') + '</div>',
+        actions: '<button class="btn btn-ghost">' + t('cancel') + '</button><button class="btn btn-primary is-disabled" disabled>' + i('refresh', 'sm') + t('retry') + '</button>' }));
+    }
+    if (st === 'notfound') {
+      html += UI.layer(UI.dialog({ icon: 'error', tone: 'err', title: t('dlg_notfound_title'), alert: true,
+        body: '<p>' + t('dlg_notfound_text', { disk: 'ARSIV' }) + '</p><div class="d-note mono" style="overflow-wrap:anywhere">' + m.folder + '/' + m.file + '</div><p style="margin-top:12px">' + t('dlg_notfound_hint') + '</p>',
+        actions: '<a class="btn btn-ghost" href="#resume">' + t('close') + '</a><a class="btn btn-primary" href="s08-settings.html#lib-scan">' + i('refresh', 'sm') + t('rescan') + '</a>' }));
+    }
+    return html;
+  }
+};
+</script>
+<script src="assets/proto.js"></script>
+</body>
+</html>
