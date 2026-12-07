@@ -81,7 +81,19 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(m_window));
         const QImage frame = m_window->grabWindow();
         QVERIFY(!frame.isNull());
-        QCOMPARE(QColor(frame.pixel(frame.width() / 2, frame.height() / 2)), QColor(QStringLiteral("#0B0D12")));
+        // Sampled off-center: the "Open file" button (T-005) sits in the middle of the empty window.
+        QCOMPARE(QColor(frame.pixel(frame.width() / 8, frame.height() / 8)), QColor(QStringLiteral("#0B0D12")));
+    }
+
+    // T-005: without a file on the command line the window offers "Open file" (TR/EN).
+    void offersOpenFileWithoutAFile()
+    {
+        auto *button = m_window->findChild<QObject *>(QStringLiteral("openFileButton"));
+        QVERIFY(button != nullptr);
+        m_languages->setSessionOverride(QStringLiteral("tr"));
+        QCOMPARE(button->property("text").toString(), QStringLiteral("Dosya aç"));
+        m_languages->setSessionOverride(QStringLiteral("en"));
+        QCOMPARE(button->property("text").toString(), QStringLiteral("Open file"));
     }
 
     void closingLastWindowQuitsWithZero()

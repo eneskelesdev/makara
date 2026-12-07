@@ -1,6 +1,6 @@
 # ADR-002: Video oynatma: libmpv + MpvQt (OpenGL), PlayerEngine soyutlaması, hwdec politikası
 
-- **Durum:** Önerildi (Batch 1 spike'ı ile doğrulanacak)
+- **Durum:** Kabul edildi (Batch 1 spike'ı S-001 ile doğrulandı, 2026-12-07)
 - **Tarih:** 2026-12-05
 
 ## Bağlam
@@ -61,3 +61,17 @@ NVIDIA'da render için PRIME offload ortam değişkenleri gerekir. hwdec yollar�
 - Eksi: OpenGL RHI zorunlu (Vulkan RHI kullanılamaz); QML efektleri OpenGL'de sorunsuz.
 - Eksi: MpvQt global `~/.config/mpvqt/mpvqt.conf` dosyasını okur; kullanıcı bu dosyayı oluşturursa davranış değişebilir (CLAUDE.md'de not).
 - Eksi: MpvQt lisansı LGPL; GPL-3 uygulamayla uyumlu (ADR-009).
+
+## Spike sonucu (T-005, `docs/spikes/S-001-hwdec.md`)
+- **Varsayılan GPU/hwdec:** uygulama GPU seçmez (Intel iGPU'da render) + `hwdec=auto-safe`. Ölçülen makinede `auto-safe`
+  kendiliğinden `vaapi`'ye (sıfır kopya) çözülüyor: 4K HEVC 10-bit ve 1080p H.264, 60 sn, tekrar ölçümünde düşen kare
+  %0, ilk kare 61 ms / 44 ms. Çözücü tarafında hiçbir modda düşen kare yok.
+- `nvdec-copy` çalışıyor ama ilk kare ~240 ms ve kazancı yok; varsayılan seçeneklere eklenmez.
+- NVIDIA render (`tools/run-nvidia.sh` + `nvdec`) çalışıyor (GL vendor NVIDIA doğrulandı) ama dGPU'yu uyandırır ve
+  ölçümde kararsızdı (6 çalıştırmanın 2'sinde VO tarafında %70–82 düşen kare); yalnızca teşhis aracı olarak kalır.
+- Donanım çözme açılamazsa (`--hwdec=vaapi`, VA sürücüsü yok) mpv yazılıma düşer, `hwdec-current: no`, hata gösterilmez.
+- Açık nokta: ilk ölçüm turunda tüm modlarda görülen yüksek VO düşen kare oranlarının kök nedeni (olası: pencere
+  örtülü/görünmezken kompozitörün frame callback göndermemesi) doğrulanmadı; elle doğrulama ve pencere görünürlüğünü
+  kaydeden bir tekrar ölçümü takip işi.
+- MpvQt'nin `ready` sinyalinden (render bağlamı hazır) önce `loadfile` yapılırsa `vo=libmpv` render bağlamı bulamaz ve
+  video izi kapanır (yalnızca ses çalar). `PlayerPage` motoru `ready`'den sonra bağlar; T-023 bunu korumalı.

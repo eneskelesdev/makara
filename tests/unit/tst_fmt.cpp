@@ -92,6 +92,18 @@ private slots:
         QCOMPARE(m_fmt->count(1234567), tr ? QStringLiteral("1.234.567") : QStringLiteral("1,234,567"));
     }
 
+    // T-005: diagnostics values (frame rate).
+    void decimal_data() { languageData(); }
+    void decimal()
+    {
+        QFETCH(QString, language);
+        m_languages->setLanguage(language);
+        const bool tr = language == QLatin1String("tr");
+        QCOMPARE(m_fmt->decimal(23.976, 2), tr ? QStringLiteral("23,98") : QStringLiteral("23.98"));
+        QCOMPARE(m_fmt->decimal(1234.5, 1), tr ? QStringLiteral("1234,5") : QStringLiteral("1234.5"));
+        QCOMPARE(m_fmt->decimal(24, 0), QStringLiteral("24"));
+    }
+
     void followsLanguageChangesAndForwardsRevision()
     {
         m_languages->setLanguage(QStringLiteral("en"));

@@ -1113,5 +1113,85 @@
         <source>%1 min</source>
         <translation>%1 dk</translation>
     </message>
+    <message id="open_file">
+        <source>Open file</source>
+        <translation>Dosya aç</translation>
+    </message>
+    <message id="open_file_title">
+        <source>Choose a video file</source>
+        <translation>Video dosyası seç</translation>
+    </message>
+    <message id="video_files_filter">
+        <source>Video files (*.mkv *.mp4 *.avi *.mov *.m4v *.webm *.ts *.wmv)</source>
+        <translation>Video dosyaları (*.mkv *.mp4 *.avi *.mov *.m4v *.webm *.ts *.wmv)</translation>
+    </message>
+    <message id="all_files_filter">
+        <source>All files (*)</source>
+        <translation>Tüm dosyalar (*)</translation>
+    </message>
+    <message id="diag_title">
+        <source>Diagnostics</source>
+        <translation>Teşhis</translation>
+    </message>
+    <message id="diag_unknown">
+        <source>unknown</source>
+        <translation>bilinmiyor</translation>
+    </message>
+    <message id="diag_hwdec_requested">
+        <source>hwdec requested</source>
+        <translation>hwdec isteği</translation>
+    </message>
+    <message id="diag_hwdec_current">
+        <source>hwdec active</source>
+        <translation>hwdec etkin</translation>
+    </message>
+    <message id="diag_interop">
+        <source>Interop</source>
+        <translation>Interop</translation>
+    </message>
+    <message id="diag_gl_renderer">
+        <source>GL renderer</source>
+        <translation>GL oluşturucu</translation>
+    </message>
+    <message id="diag_gl_vendor">
+        <source>GL vendor</source>
+        <translation>GL üreticisi</translation>
+    </message>
+    <message id="diag_codec">
+        <source>Video codec</source>
+        <translation>Video kodeği</translation>
+    </message>
+    <message id="diag_resolution">
+        <source>Resolution</source>
+        <translation>Çözünürlük</translation>
+    </message>
+    <message id="diag_resolution_value">
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message id="diag_fps">
+        <source>Frame rate</source>
+        <translation>Kare hızı</translation>
+    </message>
+    <message id="diag_dropped">
+        <source>Dropped frames (output / decoder)</source>
+        <translation>Düşen kare (çıkış / çözücü)</translation>
+    </message>
+    <message id="diag_first_frame">
+        <source>First frame</source>
+        <translation>İlk kare</translation>
+    </message>
+    <message id="diag_ms_value">
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message id="diag_platform">
+        <source>QPA platform</source>
+        <translation>QPA platformu</translation>
+    </message>
+    <message id="diag_hint">
+        <source>Ctrl+Shift+D hides this panel</source>
+        <translation>Ctrl+Shift+D bu paneli gizler</translation>
+    </message>
 </context>
 </TS>

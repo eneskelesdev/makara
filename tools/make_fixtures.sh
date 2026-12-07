@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Generates deterministic media test fixtures with ffmpeg (no video files are committed to the repository).
-#   tools/make_fixtures.sh [--with-4k] <output-dir>
+#   tools/make_fixtures.sh [--with-4k] <output-dir>   (--with-4k: also the 60 s 4K HEVC 10-bit and 1080p H.264 clips)
 # Files that already exist are kept (never regenerated); delete them to force regeneration.
 # Without ffmpeg the text fixtures are still written, a warning is printed, the marker <output-dir>/.ffmpeg-missing
 # is left behind and the exit status is 0: tests that need media then QSKIP("ffmpeg yok") instead of failing.
@@ -125,6 +125,15 @@ gen_hevc10_4k() {
         "${AAC[@]}" "${BITEXACT[@]}" -f matroska "$1"
 }
 
+# 1080p H.264 counterpart of the 4K clip (T-005 hwdec spike matrix, docs/spikes/S-001-hwdec.md).
+gen_h264_1080p() {
+    ff -f lavfi -i testsrc2=size=1920x1080:rate=24:duration=60 \
+        -f lavfi -i sine=frequency=440:sample_rate=48000:duration=60 \
+        -map 0:v -map 1:a \
+        "${X264[@]}" -profile:v high \
+        "${AAC[@]}" "${BITEXACT[@]}" -f matroska "$1"
+}
+
 # ---------------------------------------------------------------------------------------------------- driver
 
 missing_media=()
@@ -158,6 +167,7 @@ produce broken.mkv gen_broken media
 produce Film.mkv gen_film media
 if ((with_4k)); then
     produce hevc10_4k_60s.mkv gen_hevc10_4k media
+    produce h264_1080p_60s.mkv gen_h264_1080p media
 fi
 
 if ((${#missing_media[@]})); then

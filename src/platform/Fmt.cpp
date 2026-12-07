@@ -87,3 +87,10 @@ Fmt *Fmt::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
     // Stateless apart from the LanguageManager link: one instance per engine, owned by the engine.
     return new Fmt(LanguageManager::create(qmlEngine, jsEngine));
 }
+
+QString Fmt::decimal(double value, int decimals) const
+{
+    QLocale loc = locale();
+    loc.setNumberOptions(QLocale::OmitGroupSeparator);
+    return loc.toString(value, 'f', std::clamp(decimals, 0, 6));
+}

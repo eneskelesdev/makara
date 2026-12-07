@@ -29,7 +29,7 @@ add_library(makara_qml_test_support STATIC
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
-target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_qml Qt6::Qml)
+target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_qml Qt6::Qml)
 
 # Scriptable fakes of the service interfaces (FakePlayerEngine, ...); they need the service headers.
 add_library(makara_test_fakes STATIC
@@ -289,6 +289,31 @@ makara_add_test(NAME tst_video_surface
     SOURCES integration/tst_video_surface.cpp
     LABELS integration
     LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+)
+
+# ---------------------------------------------------------------------------------------------------- T-005 (spike player)
+makara_add_test(NAME tst_player_page_model SOURCES unit/tst_player_page_model.cpp LABELS unit LIBS makara_test_fakes)
+makara_add_test(NAME tst_diag_run SOURCES unit/tst_diag_run.cpp LABELS unit LIBS makara_app makara_test_fakes)
+makara_add_qml_test(NAME tst_PlayerPageBasic QML_FILE qml/tst_PlayerPageBasic.qml)
+
+# --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
+makara_add_test(NAME tst_diag_run_gpu
+    SOURCES integration/tst_diag_run_gpu.cpp
+    LABELS gpu
+    LIBS Qt6::Gui
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+add_dependencies(tst_diag_run_gpu makara)
+
+# QA: load() before the MpvQt render context is ready plays audio only; PlayerPage waits for `ready`.
+makara_add_test(NAME tst_player_page_gpu
+    SOURCES integration/tst_player_page_gpu.cpp
+    LABELS gpu
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 60
 )
 
 # ---------------------------------------------------------------------------------------------------- gpu / live

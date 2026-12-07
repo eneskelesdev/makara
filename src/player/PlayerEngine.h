@@ -55,6 +55,7 @@ struct PlaybackDiagnostics
     Q_PROPERTY(double fps MEMBER fps)
     Q_PROPERTY(qint64 droppedFrames MEMBER droppedFrames)
     Q_PROPERTY(qint64 decoderDroppedFrames MEMBER decoderDroppedFrames)
+    Q_PROPERTY(qint64 firstFrameMs MEMBER firstFrameMs)
 
 public:
     QString hwdecRequested{};        // mpv `hwdec` option as applied (HwdecConfig)
@@ -68,6 +69,7 @@ public:
     double fps = 0.0;                // `estimated-vf-fps`, falling back to `container-fps`
     qint64 droppedFrames = 0;        // `frame-drop-count` (video output)
     qint64 decoderDroppedFrames = 0; // `decoder-frame-drop-count`
+    qint64 firstFrameMs = -1;        // ms from load() to the first video reconfig (frame at the VO); -1 = none
 
     friend bool operator==(const PlaybackDiagnostics &, const PlaybackDiagnostics &) = default;
 };
@@ -114,6 +116,10 @@ public:
     virtual void selectSubtitleTrack(int id) = 0; // 0 = subtitles off
     virtual void addExternalSubtitle(const QString &path, bool select) = 0;
     virtual void stop() = 0;
+
+    // The current diagnostics (the last value diagnosticsChanged carried): lets late observers (panel, --diag-run)
+    // start from what was emitted before they connected (e.g. hwdecRequested, set at construction).
+    [[nodiscard]] virtual PlaybackDiagnostics diagnostics() const = 0;
 
 signals:
     void positionChanged(double seconds);

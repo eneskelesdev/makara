@@ -26,6 +26,12 @@ tamamı, OSD, kalıcı çipler, tam ekran, oynatılamayan dosya ekranı, dosya s
 - [ ] Gerçek dosyada overlay 3 sn sonra kaybolur, imleç gizlenir, fare hareketinde anında geri gelir.
 
 ## Teknik notlar
+
+> **T-005 review notları (orkestratör):**
+> 1. **Render hazır olmadan `load()` koruması motora taşınmalı (kabul kriteri):** Şu an koruma yalnızca `PlayerPage` düzeyinde. `MpvVideoItem`'ın `ready` sinyali `MpvEngine::setRenderReady()`'ye bağlansın; `ready` öncesi gelen `load()` saklanıp `ready` gelince uygulanmalı (headless motor varsayılan "hazır"). Aksi hâlde PlayerController doğrudan `load()` çağırınca yalnızca ses çalar, hata da görünmez.
+> 2. **VideoSurface senkron silinmez:** Pencere render ederken VideoSurface C++'tan senkron `delete` edilirse render thread'inde çökme olur (QA gözlemi). Kaldırma Loader/StackView ya da `deleteLater` ile; kapanışta önce pencere. Oynatıcıyı yok eden her yeni yol `backAndReopenWhileTheWindowRenders` benzeri bir gpu testiyle gelmeli.
+> 3. `load()` sonrası önceki dosyanın geç gelen `videoReconfig`'i `firstFrameMs`'i küçük ölçebilir.
+
 - Tasarım: `s06-player.html` (23 durum; kısayollar prototipte canlı), `docs/03-design.md` "Oynatıcı overlay ve OSD".
 - `SleepInhibitor` arayüzü `src/platform/`; portal çağrısı QtDBus ile (`org.freedesktop.portal.Desktop`, `/org/freedesktop/portal/desktop`, `org.freedesktop.portal.Inhibit.Inhibit(window, flags, options)` → request handle; kaldırmak için `org.freedesktop.portal.Request.Close`).
 - Teşhis paneli `Ctrl+Shift+D` ile kalır (varsayılan kapalı).

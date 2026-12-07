@@ -1122,5 +1122,85 @@
         <source>%1 min</source>
         <translation>%1 min</translation>
     </message>
+    <message id="open_file">
+        <source>Open file</source>
+        <translation>Open file</translation>
+    </message>
+    <message id="open_file_title">
+        <source>Choose a video file</source>
+        <translation>Choose a video file</translation>
+    </message>
+    <message id="video_files_filter">
+        <source>Video files (*.mkv *.mp4 *.avi *.mov *.m4v *.webm *.ts *.wmv)</source>
+        <translation>Video files (*.mkv *.mp4 *.avi *.mov *.m4v *.webm *.ts *.wmv)</translation>
+    </message>
+    <message id="all_files_filter">
+        <source>All files (*)</source>
+        <translation>All files (*)</translation>
+    </message>
+    <message id="diag_title">
+        <source>Diagnostics</source>
+        <translation>Diagnostics</translation>
+    </message>
+    <message id="diag_unknown">
+        <source>unknown</source>
+        <translation>unknown</translation>
+    </message>
+    <message id="diag_hwdec_requested">
+        <source>hwdec requested</source>
+        <translation>hwdec requested</translation>
+    </message>
+    <message id="diag_hwdec_current">
+        <source>hwdec active</source>
+        <translation>hwdec active</translation>
+    </message>
+    <message id="diag_interop">
+        <source>Interop</source>
+        <translation>Interop</translation>
+    </message>
+    <message id="diag_gl_renderer">
+        <source>GL renderer</source>
+        <translation>GL renderer</translation>
+    </message>
+    <message id="diag_gl_vendor">
+        <source>GL vendor</source>
+        <translation>GL vendor</translation>
+    </message>
+    <message id="diag_codec">
+        <source>Video codec</source>
+        <translation>Video codec</translation>
+    </message>
+    <message id="diag_resolution">
+        <source>Resolution</source>
+        <translation>Resolution</translation>
+    </message>
+    <message id="diag_resolution_value">
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message id="diag_fps">
+        <source>Frame rate</source>
+        <translation>Frame rate</translation>
+    </message>
+    <message id="diag_dropped">
+        <source>Dropped frames (output / decoder)</source>
+        <translation>Dropped frames (output / decoder)</translation>
+    </message>
+    <message id="diag_first_frame">
+        <source>First frame</source>
+        <translation>First frame</translation>
+    </message>
+    <message id="diag_ms_value">
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message id="diag_platform">
+        <source>QPA platform</source>
+        <translation>QPA platform</translation>
+    </message>
+    <message id="diag_hint">
+        <source>Ctrl+Shift+D hides this panel</source>
+        <translation>Ctrl+Shift+D hides this panel</translation>
+    </message>
 </context>
 </TS>

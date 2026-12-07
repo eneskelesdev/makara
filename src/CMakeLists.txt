@@ -31,6 +31,10 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    ui/LaunchContext.cpp
+    ui/LaunchContext.h
+    ui/PlayerPageModel.cpp
+    ui/PlayerPageModel.h
 )
 target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(makara_services PUBLIC
@@ -58,10 +62,12 @@ add_custom_command(
 )
 qt_extract_metatypes(makara_services MANUAL_MOC_JSON_FILES "${mpvqt_item_moc}.json")
 
-# app: command line parsing (main.cpp itself is the executable's only source).
+# app: command line parsing, --diag-run (main.cpp itself is the executable's only source).
 add_library(makara_app STATIC
     app/CommandLine.cpp
     app/CommandLine.h
+    app/DiagRun.cpp
+    app/DiagRun.h
 )
 target_include_directories(makara_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
-target_link_libraries(makara_app PUBLIC Qt6::Core)
+target_link_libraries(makara_app PUBLIC Qt6::Core makara_services)

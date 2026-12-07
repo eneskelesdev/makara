@@ -31,3 +31,11 @@ struct PlayerEngineRegistration
     QML_NAMED_ELEMENT(PlayerEngine)
     QML_UNCREATABLE("PlayerEngine is provided by VideoSurface.engine")
 };
+
+// PlaybackDiagnostics as a QML value type (`diagnostics.hwdecCurrent`, ...), read-only in practice.
+struct PlaybackDiagnosticsRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(PlaybackDiagnostics)
+    QML_VALUE_TYPE(playbackDiagnostics)
+};

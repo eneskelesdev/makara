@@ -3,6 +3,7 @@
 
 #include "PlayerEngine.h"
 
+#include <QElapsedTimer>
 #include <QList>
 #include <QPointer>
 #include <QString>
@@ -74,13 +75,14 @@ public:
 
     // Synchronous mpv property read (diagnostics, tests). Invalid QVariant if unavailable.
     [[nodiscard]] QVariant property(const QString &name) const;
-    [[nodiscard]] PlaybackDiagnostics diagnostics() const;
+    [[nodiscard]] PlaybackDiagnostics diagnostics() const override;
     // GL_RENDERER / GL_VENDOR of the render context (MpvVideoItem reads them once on the render thread).
     void setGlInfo(const QString &renderer, const QString &vendor);
 
 private:
     void observe();
     void onPropertyChanged(const QString &name, const QVariant &value);
+    void onVideoReconfig();
     void setPropertyAsync(const QString &name, const QVariant &value);
     void commandAsync(const QVariantList &arguments);
     void updateDiagnostics(const PlaybackDiagnostics &next);
@@ -97,4 +99,5 @@ private:
     double m_duration = 0.0;
     double m_containerFps = 0.0;
     double m_estimatedFps = 0.0;
+    QElapsedTimer m_sinceLoad; // firstFrameMs: started by load(), read at the first video-reconfig after it
 };

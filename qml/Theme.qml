@@ -216,4 +216,16 @@ QtObject {
     readonly property real posterHoverScale: 1.05
     readonly property int controlsHideDelay: 3000
     readonly property int osdDuration: 1500
+
+    // ------------------------------------------------------------------ QML-only (no CSS token; prototype values)
+    // Player seek bar (s06-player .seek): 20 px hit area, 4 px track (white 25 %), 14 px knob.
+    readonly property int seekBarHeight: 20
+    readonly property int seekTrackHeight: 4
+    readonly property int seekKnobSize: 14
+    readonly property color colorSeekTrack: "#40FFFFFF"
+    // Player bottom bar: scrim starts this far above the controls (.p-bottom padding-top 60 px).
+    readonly property int playerBarScrimHeight: 60
+    // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
+    readonly property int diagnosticsPanelWidth: 360
+    readonly property int diagnosticsLabelWidth: 136
 }

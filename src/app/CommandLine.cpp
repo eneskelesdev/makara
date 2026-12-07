@@ -18,6 +18,11 @@ std::expected<CommandLineOptions, QString> parseCommandLine(const QStringList &a
         QStringLiteral("mpv hardware decoding for this run (auto-safe, nvdec, nvdec-copy, vaapi, no, ...)."),
         QStringLiteral("value"));
     parser.addOption(hwdecOption);
+    const QCommandLineOption diagRunOption(
+        QStringLiteral("diag-run"),
+        QStringLiteral("Play the file for this many seconds, print the playback diagnostics as JSON and exit."),
+        QStringLiteral("seconds"));
+    parser.addOption(diagRunOption);
     parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("Video file to open."));
 
     if (!parser.parse(arguments)) {
@@ -38,5 +43,16 @@ std::expected<CommandLineOptions, QString> parseCommandLine(const QStringList &a
         }
     }
     options.positional = parser.positionalArguments();
+    if (parser.isSet(diagRunOption)) {
+        bool ok = false;
+        options.diagRunSeconds = parser.value(diagRunOption).toInt(&ok);
+        if (!ok || options.diagRunSeconds <= 0) {
+            return std::unexpected(QStringLiteral("--diag-run needs a positive number of seconds (got '%1')")
+                                       .arg(parser.value(diagRunOption)));
+        }
+        if (options.positional.isEmpty()) {
+            return std::unexpected(QStringLiteral("--diag-run needs a video file"));
+        }
+    }
     return options;
 }

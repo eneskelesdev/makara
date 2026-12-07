@@ -20,6 +20,12 @@ QML bu sınıfı yalnızca çağırır ve gösterir.
 - [ ] Tüm yukarıdaki kurallar `tests/unit/tst_player_controller.cpp` ve `tst_ab_loop_state.cpp` içinde FakePlayerEngine ile test edilir; gerçek libmpv ile A-B döngüsünün B'de A'ya döndüğü (sapma ≤0,5 sn) `integration` testinde doğrulanır.
 
 ## Teknik notlar
+
+> **T-005 review notları (orkestratör):**
+> 1. **Render hazır olmadan `load()` koruması motora taşınmalı (kabul kriteri):** Şu an koruma yalnızca `PlayerPage` düzeyinde. `MpvVideoItem`'ın `ready` sinyali `MpvEngine::setRenderReady()`'ye bağlansın; `ready` öncesi gelen `load()` saklanıp `ready` gelince uygulanmalı (headless motor varsayılan "hazır"). Aksi hâlde PlayerController doğrudan `load()` çağırınca yalnızca ses çalar, hata da görünmez.
+> 2. **VideoSurface senkron silinmez:** Pencere render ederken VideoSurface C++'tan senkron `delete` edilirse render thread'inde çökme olur (QA gözlemi). Kaldırma Loader/StackView ya da `deleteLater` ile; kapanışta önce pencere. Oynatıcıyı yok eden her yeni yol `backAndReopenWhileTheWindowRenders` benzeri bir gpu testiyle gelmeli.
+> 3. `load()` sonrası önceki dosyanın geç gelen `videoReconfig`'i `firstFrameMs`'i küçük ölçebilir.
+
 - ADR-002, ADR-010. `PlayerController` QML'e `Player` singleton'ı olarak açılır; hangi motoru kullanacağı `attachEngine(PlayerEngine*)` ile verilir (QML'deki `VideoSurface` sayfa açılınca bağlar).
 - Ses perdesi korunması mpv `audio-pitch-correction=yes` ile (T-004 seçenekleri); elle doğrulama T-024'te.
 - Konum kaydı ve iz/gecikme kalıcılığı bu görevde değil (T-026).

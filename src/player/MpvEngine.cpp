@@ -53,6 +53,7 @@ MpvEngine::MpvEngine(MpvController *controller, QObject *parent)
 
     connect(controller, &MpvController::propertyChanged, this, &MpvEngine::onPropertyChanged, Qt::QueuedConnection);
     connect(controller, &MpvController::fileLoaded, this, &MpvEngine::fileLoaded, Qt::QueuedConnection);
+    connect(controller, &MpvController::videoReconfig, this, &MpvEngine::onVideoReconfig, Qt::QueuedConnection);
 
     m_endFileClient = mpv_create_weak_client(controller->mpv(), "makara-end-file");
     if (m_endFileClient == nullptr) {
@@ -159,6 +160,7 @@ void MpvEngine::load(const QString &path, double startSeconds)
     m_duration = 0.0;
     m_containerFps = 0.0;
     m_estimatedFps = 0.0;
+    m_sinceLoad.start();
     updateDiagnostics(next);
 
     QVariantList arguments{QStringLiteral("loadfile"), path, QStringLiteral("replace")};
@@ -319,6 +321,19 @@ void MpvEngine::onPropertyChanged(const QString &name, const QVariant &value)
     } else {
         return; // observed by someone else on the same controller
     }
+    updateDiagnostics(next);
+}
+
+void MpvEngine::onVideoReconfig()
+{
+    // MPV_EVENT_VIDEO_RECONFIG: the first decoded frame has reached the video output (later ones: size/format
+    // changes). Only the first after load() counts; it arrives queued, so the value includes the hop to this thread.
+    if (!m_sinceLoad.isValid() || m_diagnostics.firstFrameMs >= 0) {
+        return;
+    }
+    PlaybackDiagnostics next = m_diagnostics;
+    next.firstFrameMs = m_sinceLoad.elapsed();
+    qCInfo(lcPlayer) << "first frame after" << next.firstFrameMs << "ms";
     updateDiagnostics(next);
 }
 

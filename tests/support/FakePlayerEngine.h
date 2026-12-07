@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include <optional>
 
@@ -18,7 +19,7 @@
 //     controller.open(&engine, path);                       // code under test
 //     QCOMPARE(engine.lastCall("load")->args, (QVariantList{path, 0.0}));
 //     engine.emitDuration(600); engine.emitFileLoaded(); engine.emitEof();
-class FakePlayerEngine final : public PlayerEngine
+class FakePlayerEngine : public PlayerEngine // not final: QML instantiates it (QQmlElement)
 {
     Q_OBJECT
 
@@ -49,25 +50,30 @@ public:
     void stop() override;
 
     [[nodiscard]] const QList<Call> &calls() const;
-    [[nodiscard]] QStringList callNames() const;
+    Q_INVOKABLE [[nodiscard]] QStringList callNames() const;
     // The most recent call of `method`, if any.
     [[nodiscard]] std::optional<Call> lastCall(const QString &method) const;
-    void clearCalls();
+    Q_INVOKABLE void clearCalls();
+    // QML tests: the arguments of the most recent call of `method` (empty if there was none).
+    Q_INVOKABLE [[nodiscard]] QVariantList lastCallArgs(const QString &method) const;
 
-    // Test-driven events (emitted synchronously on the calling thread).
-    void emitPosition(double seconds);
-    void emitDuration(double seconds);
-    void emitPaused(bool paused);
-    void emitFileLoaded();
-    void emitEof();
-    void emitStopped();
-    void emitError(const QString &error);
+    // Test-driven events (emitted synchronously on the calling thread). Q_INVOKABLE ones are callable from QML tests
+    // (registered as MakaraTest.FakePlayerEngine by tests/qml/qml_test_main.cpp).
+    Q_INVOKABLE void emitPosition(double seconds);
+    Q_INVOKABLE void emitDuration(double seconds);
+    Q_INVOKABLE void emitPaused(bool paused);
+    Q_INVOKABLE void emitFileLoaded();
+    Q_INVOKABLE void emitEof();
+    Q_INVOKABLE void emitStopped();
+    Q_INVOKABLE void emitError(const QString &error);
     // Stores the tracks (tracks()) and emits tracksChanged.
     void setTracks(const QList<TrackInfo> &tracks);
     [[nodiscard]] QList<TrackInfo> tracks() const;
     // Stores the diagnostics (diagnostics()) and emits diagnosticsChanged.
     void setDiagnostics(const PlaybackDiagnostics &diagnostics);
-    [[nodiscard]] PlaybackDiagnostics diagnostics() const;
+    [[nodiscard]] PlaybackDiagnostics diagnostics() const override;
+    // QML tests: like setDiagnostics, with the PlaybackDiagnostics fields given by name ({hwdecCurrent: "vaapi"}).
+    Q_INVOKABLE void setDiagnosticsValues(const QVariantMap &values);
 
 private:
     void record(const QString &method, const QVariantList &args);

@@ -233,6 +233,21 @@ private slots:
         QCOMPARE(record.diagnostics.last().first().value<PlaybackDiagnostics>(), diagnostics);
     }
 
+    // T-005: firstFrameMs = load() -> first video reconfig; reset by the next load().
+    void firstFrameIsMeasuredPerLoad()
+    {
+        HeadlessMpv mpv;
+        Recorder record(mpv.engine());
+        QCOMPARE(mpv.engine().diagnostics().firstFrameMs, -1);
+        mpv.engine().load(fixture(kBasic), 0);
+        QTRY_VERIFY_WITH_TIMEOUT(mpv.engine().diagnostics().firstFrameMs >= 0, 3000);
+        QVERIFY(mpv.engine().diagnostics().firstFrameMs < 3000);
+
+        mpv.engine().load(fixture(kBasic), 0);
+        QCOMPARE(mpv.engine().diagnostics().firstFrameMs, -1);
+        QTRY_VERIFY_WITH_TIMEOUT(mpv.engine().diagnostics().firstFrameMs >= 0, 3000);
+    }
+
     void seekMovesThePosition()
     {
         HeadlessMpv mpv;

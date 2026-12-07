@@ -16,6 +16,9 @@ qt_add_qml_module(makara_qml
     QML_FILES
         Main.qml
         Theme.qml
+        player/DiagnosticsPanel.qml
+        player/PlayerButton.qml
+        player/PlayerPage.qml
     # C++ singletons exposed to QML (ADR-010): they must be sources of this target to be registered.
     SOURCES
         ${platform_dir}/Fmt.cpp
@@ -23,6 +26,7 @@ qt_add_qml_module(makara_qml
         ${platform_dir}/LanguageManager.cpp
         ${platform_dir}/LanguageManager.h
         registration/PlayerRegistration.h
+        registration/UiRegistration.h
 )
 
 target_include_directories(makara_qml PUBLIC "${platform_dir}")

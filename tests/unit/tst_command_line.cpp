@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// T-003: command line parsing (--lang=tr|en).
+// T-003: command line parsing (--lang=tr|en); T-004 --hwdec; T-005 --diag-run.
 #include "CommandLine.h"
 
 #include <QtTest>
@@ -70,6 +70,39 @@ private slots:
         QCOMPARE(options->positional, QStringList{QStringLiteral("/x/film.mkv")});
         QCOMPARE(parseCommandLine({QStringLiteral("makara"), QStringLiteral("--hwdec"), QStringLiteral("no")})->hwdec,
                  QStringLiteral("no"));
+    }
+
+    // T-005: --diag-run=<seconds> <video>.
+    void diagRunOption()
+    {
+        QCOMPARE(parseCommandLine({QStringLiteral("makara"), QStringLiteral("/x/film.mkv")})->diagRunSeconds, 0);
+        const auto options = parseCommandLine(
+            {QStringLiteral("makara"), QStringLiteral("--diag-run=60"), QStringLiteral("/x/film.mkv")});
+        QVERIFY2(options.has_value(), qPrintable(options ? QString() : options.error()));
+        QCOMPARE(options->diagRunSeconds, 60);
+        QCOMPARE(options->positional, QStringList{QStringLiteral("/x/film.mkv")});
+        const auto spaced = parseCommandLine(
+            {QStringLiteral("makara"), QStringLiteral("--diag-run"), QStringLiteral("3"), QStringLiteral("/x/a.mp4")});
+        QVERIFY(spaced.has_value());
+        QCOMPARE(spaced->diagRunSeconds, 3);
+    }
+
+    void rejectsBadDiagRun_data()
+    {
+        QTest::addColumn<QStringList>("arguments");
+        QTest::newRow("zero") << QStringList{QStringLiteral("--diag-run=0"), QStringLiteral("/x/film.mkv")};
+        QTest::newRow("negative") << QStringList{QStringLiteral("--diag-run=-5"), QStringLiteral("/x/film.mkv")};
+        QTest::newRow("not a number") << QStringList{QStringLiteral("--diag-run=abc"), QStringLiteral("/x/film.mkv")};
+        QTest::newRow("no file") << QStringList{QStringLiteral("--diag-run=5")};
+    }
+
+    void rejectsBadDiagRun()
+    {
+        QFETCH(QStringList, arguments);
+        arguments.prepend(QStringLiteral("makara"));
+        const auto options = parseCommandLine(arguments);
+        QVERIFY(!options.has_value());
+        QVERIFY(options.error().contains(QLatin1String("--diag-run")));
     }
 
     void rejectsEmptyHwdec()

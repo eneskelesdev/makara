@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Qt Quick Test entry point shared by all QML tests (makara_add_qml_test). Each test executable runs one QML file,
 // given at compile time as QUICK_TEST_SOURCE_DIR (override with -input <file-or-dir>).
+#include "FakePlayerEngine.h"
 #include "TestAppContext.h"
 
 #include <QQmlEngine>
@@ -22,6 +23,8 @@ public slots:
         // The module is linked statically (MakaraPlugin); the build-tree import path also lets qmldir-relative
         // lookups (and future non-static helper modules) resolve exactly as in the application.
         engine->addImportPath(QStringLiteral(MAKARA_QML_IMPORT_DIR));
+        // Scriptable fakes for QML tests: `import MakaraTest` -> FakePlayerEngine { id: engine }.
+        qmlRegisterType<FakePlayerEngine>("MakaraTest", 1, 0, "FakePlayerEngine");
         m_context.reset(); // the old context must unregister before the new one becomes current
         m_context = std::make_unique<TestAppContext>(engine);
     }

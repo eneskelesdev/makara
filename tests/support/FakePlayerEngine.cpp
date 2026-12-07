@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FakePlayerEngine.h"
 
+#include <QMetaProperty>
+
 #include <algorithm>
 
 namespace {
@@ -162,4 +164,24 @@ PlaybackDiagnostics FakePlayerEngine::diagnostics() const
 void FakePlayerEngine::record(const QString &method, const QVariantList &args)
 {
     m_calls.append({.method = method, .args = args});
+}
+
+QVariantList FakePlayerEngine::lastCallArgs(const QString &method) const
+{
+    const auto call = lastCall(method);
+    return call ? call->args : QVariantList{};
+}
+
+void FakePlayerEngine::setDiagnosticsValues(const QVariantMap &values)
+{
+    PlaybackDiagnostics next = m_diagnostics;
+    const QMetaObject &meta = PlaybackDiagnostics::staticMetaObject;
+    for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        const int index = meta.indexOfProperty(it.key().toLatin1().constData());
+        Q_ASSERT_X(index >= 0, "FakePlayerEngine::setDiagnosticsValues", qPrintable(it.key()));
+        if (index >= 0) {
+            meta.property(index).writeOnGadget(&next, it.value());
+        }
+    }
+    setDiagnostics(next);
 }
