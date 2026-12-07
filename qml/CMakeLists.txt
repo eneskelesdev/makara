@@ -22,7 +22,10 @@ qt_add_qml_module(makara_qml
         ${platform_dir}/Fmt.h
         ${platform_dir}/LanguageManager.cpp
         ${platform_dir}/LanguageManager.h
+        registration/PlayerRegistration.h
 )
 
 target_include_directories(makara_qml PUBLIC "${platform_dir}")
+# qmltyperegistrar includes registration headers by file name.
+target_include_directories(makara_qml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/registration")
 target_link_libraries(makara_qml PUBLIC makara_services Qt6::Qml PRIVATE Qt6::Quick)

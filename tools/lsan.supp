@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LeakSanitizer suppressions for `ctest --preset asan` (CMakePresets.json sets LSAN_OPTIONS=suppressions=...).
+#
+# Only third-party leaks belong here; never suppress Makara code and never turn leak detection off.
+#
+# MpvQt 1.1.1 (libMpvQt.so.2, Ubuntu libmpvqt-dev): converting QVariant arguments to mpv_node (qstrdup'ed strings and
+# node lists) in MpvController's command/property calls never frees them, so every async command or property set leaks
+# a few dozen bytes. Seen in T-004 (QA finding 2); to be reported upstream (KDE invent, libraries/mpvqt).
+leak:MpvController::commandAsync
+leak:MpvController::setPropertyAsync
+leak:MpvController::setProperty
+leak:MpvController::init
+
+# fontconfig: configuration parsed once per process when libmpv's subtitle renderer (libass, ass_set_fonts ->
+# FcConfigSetDefaultSubstitute) initialises fonts; process-lifetime cache, freed only by FcFini, which nobody calls.
+leak:libfontconfig.so
+
+# libdbus: messages queued during dbus_bus_register when the NVIDIA CUDA driver (libcuda) is probed for hwdec=nvdec /
+# auto-safe (tst_mpv_engine_qa::unusableHwdecStillPlays); shared bus connection kept for the process lifetime.
+leak:libdbus-1.so

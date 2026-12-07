@@ -3,6 +3,7 @@
 #include "CommandLine.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "player/HwdecConfig.h"
 
 #include <QGuiApplication>
 #include <QObject>
@@ -32,6 +33,9 @@ int main(int argc, char *argv[])
         std::fprintf(stderr, "%s: %s\n", qPrintable(AppInfo::kExecutableName.toString()), qPrintable(options.error()));
         return 2;
     }
+
+    // --hwdec beats MAKARA_HWDEC beats auto-safe (ADR-002); read by every VideoSurface.
+    HwdecConfig::setCommandLineValue(options->hwdec);
 
     // Translators are installed before any QML is loaded (ADR-008); --lang overrides the stored choice for this run.
     LanguageManager languages({.settingsFile = AppPaths::settingsFile()});

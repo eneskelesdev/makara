@@ -31,6 +31,13 @@ add_library(makara_qml_test_support STATIC
 )
 target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_qml Qt6::Qml)
 
+# Scriptable fakes of the service interfaces (FakePlayerEngine, ...); they need the service headers.
+add_library(makara_test_fakes STATIC
+    support/FakePlayerEngine.cpp
+    support/FakePlayerEngine.h
+)
+target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
+
 # ---------------------------------------------------------------------------------------------------- helpers
 # makara_add_test(NAME tst_x
 #                 SOURCES a.cpp ...        | COMMAND <program> [args...]   (exactly one of the two)
@@ -245,6 +252,44 @@ makara_add_test(NAME tst_i18n_tools
 )
 
 makara_add_qml_test(NAME tst_Retranslate QML_FILE qml/tst_Retranslate.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-004 (player engine)
+makara_add_test(NAME tst_hwdec_config SOURCES unit/tst_hwdec_config.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_mpv_engine_mapping SOURCES unit/tst_mpv_engine_mapping.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_fake_player_engine SOURCES unit/tst_fake_player_engine.cpp LABELS unit LIBS makara_test_fakes)
+
+# Real libmpv (MpvController thread, vo=null, ao=null) on the generated media.
+makara_add_test(NAME tst_mpv_engine_headless
+    SOURCES integration/tst_mpv_engine_headless.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+)
+
+# QA (T-004): normal EOF vs Error edge cases, unplayable inputs, hwdec fallback, teardown under ASan.
+makara_add_test(NAME tst_mpv_engine_qa
+    SOURCES integration/tst_mpv_engine_qa.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+    TIMEOUT 120
+)
+
+# QA (T-004): QML VideoSurface (MpvVideoItem) destroyed while playing / during an error end-file (no hang, no crash).
+makara_add_test(NAME tst_video_surface_teardown
+    SOURCES integration/tst_video_surface_teardown.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
+# VideoSurface from the Makara QML module (registration, engine property, startup options, hwdec priority).
+makara_add_test(NAME tst_video_surface
+    SOURCES integration/tst_video_surface.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+)
 
 # ---------------------------------------------------------------------------------------------------- gpu / live
 # Excluded from the default run (ctest --preset dev = -LE "gpu|live"); run by hand, e.g.

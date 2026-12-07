@@ -13,6 +13,11 @@ std::expected<CommandLineOptions, QString> parseCommandLine(const QStringList &a
                                         QStringLiteral("Interface language for this run only (tr or en)."),
                                         QStringLiteral("tr|en"));
     parser.addOption(langOption);
+    const QCommandLineOption hwdecOption(
+        QStringLiteral("hwdec"),
+        QStringLiteral("mpv hardware decoding for this run (auto-safe, nvdec, nvdec-copy, vaapi, no, ...)."),
+        QStringLiteral("value"));
+    parser.addOption(hwdecOption);
     parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("Video file to open."));
 
     if (!parser.parse(arguments)) {
@@ -24,6 +29,12 @@ std::expected<CommandLineOptions, QString> parseCommandLine(const QStringList &a
         options.language = parser.value(langOption);
         if (options.language != QLatin1String("tr") && options.language != QLatin1String("en")) {
             return std::unexpected(QStringLiteral("--lang must be 'tr' or 'en' (got '%1')").arg(options.language));
+        }
+    }
+    if (parser.isSet(hwdecOption)) {
+        options.hwdec = parser.value(hwdecOption).trimmed();
+        if (options.hwdec.isEmpty()) {
+            return std::unexpected(QStringLiteral("--hwdec needs a value (e.g. --hwdec=auto-safe)"));
         }
     }
     options.positional = parser.positionalArguments();

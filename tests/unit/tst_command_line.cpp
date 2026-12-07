@@ -58,6 +58,26 @@ private slots:
         QVERIFY(options.has_value());
         QCOMPARE(options->positional, QStringList{QStringLiteral("/x/film.mkv")});
     }
+
+    // T-004: --hwdec=<value> (HwdecConfig gives it priority over MAKARA_HWDEC).
+    void hwdecOption()
+    {
+        QVERIFY(parseCommandLine({QStringLiteral("makara")})->hwdec.isEmpty());
+        const auto options = parseCommandLine(
+            {QStringLiteral("makara"), QStringLiteral("--hwdec=nvdec-copy"), QStringLiteral("/x/film.mkv")});
+        QVERIFY(options.has_value());
+        QCOMPARE(options->hwdec, QStringLiteral("nvdec-copy"));
+        QCOMPARE(options->positional, QStringList{QStringLiteral("/x/film.mkv")});
+        QCOMPARE(parseCommandLine({QStringLiteral("makara"), QStringLiteral("--hwdec"), QStringLiteral("no")})->hwdec,
+                 QStringLiteral("no"));
+    }
+
+    void rejectsEmptyHwdec()
+    {
+        const auto options = parseCommandLine({QStringLiteral("makara"), QStringLiteral("--hwdec=")});
+        QVERIFY(!options.has_value());
+        QVERIFY(options.error().contains(QLatin1String("--hwdec")));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestCommandLine)

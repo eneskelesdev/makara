@@ -20,6 +20,8 @@ option(MAKARA_BUILD_TESTS "Build the test suite" ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick QuickControls2 Qml Sql Network DBus Svg Test LinguistTools)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+# libmpv + MpvQt (ADR-002); MpvQt::MpvQt brings Libmpv::Libmpv (mpv/client.h).
+find_package(MpvQt 1.1 REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 qt_policy(SET QTP0001 NEW)

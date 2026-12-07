@@ -18,6 +18,9 @@ araçlarıyla oynatılsın; kalınan yer dosya yoluna göre hatırlansın ama do
 - [ ] Yüklenen harici altyazılar bu dosya için de veri dizininde saklanır; arşive yazılmaz.
 
 ## Teknik notlar
+
+> **T-004 QA/review notu (orkestratör):** mpv bir klasör yolu verilince içindeki dosyaları playlist olarak oynatıyor (`directory-mode=ignore` mpv 0.41'de işe yaramıyor). Kütüphane dışı dosya açma girişlerinde (Ctrl+O, sürükle-bırak, komut satırı) yolun normal dosya olduğu, GUI thread'ini bloklamadan (harici HDD uyuyor olabilir) kontrol edilmeli; ya da motor REDIRECT olayında `Error` + `stop` yapmalı. QA testi `directoryPathIsNotPlayedAsAPlaylist` şu an "expected failure"; bu görevde geçer hâle getirilmeli.
+
 - Kütüphanede mi kontrolü: yol → `identifyPath` (T-007) → `(uuid, rel_path)` → `media_files` araması.
 - Tasarım: `docs/03-design.md` varsayım 13.
 
