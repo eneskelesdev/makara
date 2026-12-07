@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 1         # build aşamasında: 1, 2, ...
 ```
@@ -20,10 +20,13 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
-| 1 | T-001–T-005 | duraklatıldı (3/5 done) | batch-01 | |
+| 1 | T-001–T-005 | awaiting_approval (5/5 done) | batch-01 | docs/reviews/batch-01.md |
 
 ## Açık sorular (kullanıcı için)
 
+- G5 Batch 1: elle doğrulama (4K akıcılık, NVIDIA yolu, dosya seçici, tam ekran) — varsayılan GPU kararı buna bağlı.
+- T-046 (orkestratörün eklediği düzeltme görevi) Batch 2'ye girsin mi?
+- MpvQt sızıntısı upstream'e bildirilsin mi?
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
 
 ## Karar günlüğü
@@ -63,3 +66,4 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 - 2026-12-05: Build başladı, Batch 1 (batch-01 dalı).
 - 2026-12-05: Batch 1 kullanıcı tarafından duraklatıldı. T-001, T-002, T-003 done ve commit edildi. T-004 developer tarafından uygulandı (27/27 test, developer çalıştırması) ancak QA yarıda durduruldu: kod batch-01 dalında commit edilmemiş olarak çalışma ağacında duruyor; QA'nın yarım test dosyası tests/integration/tst_mpv_engine_qa.cpp. T-005 başlamadı. Devam edildiğinde T-004 QA'dan başlanacak.
 - 2026-12-05: Orkestratör, T-003 review'ına dayanarak Batch 2'ye T-046 (QML_FOREIGN kayıt deseni + i18n_check kapsamı) ekledi; T-006 buna bağlandı. Kullanıcı onayı bekliyor.
+- 2026-12-07: Batch 1'e devam edildi. T-004 (1 düzeltme turu: seek-to-end yarışı, LSan suppression) ve T-005 (spike: varsayılan Intel + auto-safe/vaapi önerisi) tamamlandı. Batch raporu yazıldı, G5 onayı bekleniyor.
