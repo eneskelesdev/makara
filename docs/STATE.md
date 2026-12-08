@@ -21,11 +21,31 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
-| 2 | T-046, T-006–T-010 | in_progress | batch-02 | - |
+| 2 | T-046, T-006–T-010 | in_progress (3/6 done: T-046, T-006, T-007) | batch-02 | - |
 
 ## Açık sorular (kullanıcı için)
 
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
+
+## Devam notu (oturum kesilirse buradan devam et)
+
+Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
+
+- **Bitti ve commit edildi** (developer → qa → reviewer, hepsi PASS/APPROVE): T-046 `9ae022a`, T-006 `0e60d8b`, T-007 `b142ccf`.
+- **Sürüyordu:** T-008 developer aşamasında; değişiklikleri çalışma ağacında **commit edilmemiş** olabilir.
+  Devam ederken: `git status` ile bak. Görev dosyasında Developer notları doluysa T-008'i QA'dan başlat; değilse
+  çalışma ağacındaki T-008 değişikliklerini gözden geçir, developer'ı "kaldığın yerden tamamla" diye yeniden çalıştır.
+- **Sırada:** T-009 (T-006/T-007/T-008'e bağlı), T-010 (T-008'e bağlı), sonra `docs/reviews/batch-02.md` raporu ve G5.
+- **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
+  commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder.
+- **Görev dosyalarına aktarılmış review notları:** T-009 (AppContext'te tek LinuxVolumeSource, path modunda bağlı olmayan
+  ağ paylaşımı Offline, canonical path, iç içe mount), T-012 (unmatched başlangıç durumu, yalnızca Online klasörde
+  "bulunamadı"), T-015/T-030 (manual_match ezilmesin). Bunlar ilgili görev dosyalarının sonundaki
+  "Önceki görevlerden aktarılan notlar" bölümünde.
+- **Batch 2 raporuna girecekler:** i18n_check satır bazlı (çok satırlı ifadeler için takip görevi önerisi);
+  `tst_lint_tools` bir kez nedensiz düştü (izleniyor); `docs/04-architecture.md` güncellemesi gerekiyor (şemaya 3 ek,
+  `qt_add_resources`, FolderLocator imzası, T-004/T-005 arayüz ekleri); kullanıcı için elle test: Elements diskini
+  çıkar/tak → logda ≤5 sn'de "volume gone"/"volume mounted" (`QT_LOGGING_RULES="makara.volume.debug=true" ./build/dev/makara`).
 
 ## v1.0 sonrası hedefler
 
