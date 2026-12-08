@@ -7,7 +7,8 @@
 
 // Captures Qt log messages (qDebug/qCInfo/qWarning/...) emitted while the object is alive by installing a Qt
 // message handler; the previous handler is restored on destruction. Captures nest (the innermost one receives the
-// messages). Thread-safe: messages from worker threads are recorded too. Only messages that are enabled for their
+// messages; an inner PassThrough::Yes capture also hands them to the enclosing capture, and so on outwards).
+// Thread-safe: messages from worker threads are recorded too. Only messages that are enabled for their
 // logging category reach the handler (see QT_LOGGING_RULES / QLoggingCategory::setFilterRules).
 class LogCapture
 {

@@ -23,11 +23,12 @@ find_qt_tool() {
     return 1
 }
 
-# List repository files matching the given globs: tracked + untracked-but-not-ignored when inside git,
-# otherwise a filesystem walk that skips build output and docs.
+# List repository files matching the given globs: tracked + untracked-but-not-ignored when inside git (files deleted in
+# the working tree but still in the index are left out), otherwise a filesystem walk that skips build output and docs.
 list_files() {
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        git ls-files --cached --others --exclude-standard -- "$@" | grep -v '^docs/' | sort -u || true
+        git ls-files --cached --others --exclude-standard -- "$@" | grep -v '^docs/' | sort -u |
+            while IFS= read -r file; do [[ -e "$file" ]] && printf '%s\n' "$file"; done || true
     else
         local args=() first=1
         for pattern in "$@"; do

@@ -76,6 +76,15 @@ class Registry(unittest.TestCase):
             # The per-test data/config directories come from the launcher, never from a fixed path.
             self.assertFalse([e for e in env if e.startswith(("MAKARA_DATA_DIR=", "MAKARA_CONFIG_DIR="))], name)
 
+    def test_timeout_sends_sigterm_first(self):
+        # Review T-002: CTest's default SIGKILL would skip run_isolated.sh's cleanup and orphan the test's children.
+        for name, test in self.tests.items():
+            if name == "fixtures_media":
+                continue
+            props = properties(test)
+            self.assertEqual(props.get("TIMEOUT_SIGNAL_NAME"), "SIGTERM", name)
+            self.assertGreater(props.get("TIMEOUT_SIGNAL_GRACE_PERIOD", 0), 0, name)
+
     def test_media_fixture_setup(self):
         setup = self.tests["fixtures_media"]
         props = properties(setup)

@@ -43,3 +43,8 @@ disk farklı yola bağlansa da yinelenen öğe oluşmamalı.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-006 review) `MediaFileRepository::upsertBatch` yeni satırı her zaman `pending` ekliyor (`MediaFileRepository.cpp:115`). Ayrıştırma başarısızsa `unmatched` + `parse_failed` gerektiği için upsert'e başlangıç durumu parametresi eklenmeli.
+- (T-006 varsayımı) Yeniden taramada ayrıştırılan alanlar değişirse ve eşleşme elle yapılmamışsa eşleşme `pending`'e sıfırlanıyor. `series_group_key` değişimi bu koşula dahil değil; T-012'de gözden geçir.

@@ -24,6 +24,10 @@ target_include_directories(makara_test_support PUBLIC "${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(makara_test_support PUBLIC Qt6::Core Qt6::Test)
 target_compile_definitions(makara_test_support PRIVATE MAKARA_MEDIA_FIXTURES_DIR="${MAKARA_MEDIA_FIXTURES_DIR}")
 
+# Sandbox for test executables started directly (./build/dev/tests/tst_x): an object file with a static initialiser,
+# linked into every SOURCES test, so a direct run never touches the real profile (support/DirectRunIsolation.cpp).
+add_library(makara_test_isolation OBJECT support/DirectRunIsolation.cpp)
+
 # QML test hook: TestAppContext (isolated profile + LanguageManager; fake services once AppContext exists).
 add_library(makara_qml_test_support STATIC
     support/TestAppContext.cpp
@@ -45,12 +49,15 @@ target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_servic
 #                 [LIBS targets...] [DEFINES NAME=value ...] [ENV NAME=value ...]
 #                 [FIXTURES fixtures_media ...] [TIMEOUT seconds])
 #
-# SOURCES builds build/<preset>/tests/<NAME> (linked with makara_test_support + Qt6::Test + LIBS); COMMAND registers
+# SOURCES builds build/<preset>/tests/<NAME> (linked with makara_test_isolation + makara_test_support + Qt6::Test +
+# LIBS; run directly, the executable sandboxes itself the same way); COMMAND registers
 # a script test (Python, shell). Every test runs through support/run_isolated.sh: a fresh temporary directory per
 # run provides MAKARA_DATA_DIR, MAKARA_CONFIG_DIR, XDG_*_HOME and TMPDIR, and is deleted afterwards. Tests run with
 # QT_QPA_PLATFORM=offscreen and QT_QUICK_BACKEND=software, except `gpu` tests which use the real session.
 # FIXTURES adds FIXTURES_REQUIRED (e.g. fixtures_media: generated media in build/<preset>/fixtures).
-# A QSKIP in initTestCase() marks the whole test as "Skipped" in CTest (not passed, not failed).
+# A QSKIP in initTestCase() marks the whole test as "Skipped" in CTest (not passed, not failed). Caution: the skip
+# pattern matches the output of any test, so a COMMAND script that relays other tests' output could hide a failure.
+# Timeouts send SIGTERM first (TIMEOUT_SIGNAL_NAME), SIGKILL after a 5 s grace period.
 function(makara_add_test)
     cmake_parse_arguments(PARSE_ARGV 0 arg "" "NAME;TIMEOUT" "SOURCES;COMMAND;LABELS;LIBS;DEFINES;ENV;FIXTURES")
     if(arg_UNPARSED_ARGUMENTS)
@@ -75,7 +82,7 @@ function(makara_add_test)
         qt_add_executable(${arg_NAME} ${arg_SOURCES})
         # Shared distro Qt: QML imports resolve at run time; skip the static-Qt import scan (see CMakeLists.txt).
         set_target_properties(${arg_NAME} PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
-        target_link_libraries(${arg_NAME} PRIVATE makara_test_support Qt6::Test ${arg_LIBS})
+        target_link_libraries(${arg_NAME} PRIVATE makara_test_isolation makara_test_support Qt6::Test ${arg_LIBS})
         if(arg_DEFINES)
             target_compile_definitions(${arg_NAME} PRIVATE ${arg_DEFINES})
         endif()
@@ -97,6 +104,10 @@ function(makara_add_test)
         LABELS "${arg_LABELS}"
         ENVIRONMENT "${env}"
         TIMEOUT ${arg_TIMEOUT}
+        # On timeout CTest sends SIGTERM (not the default SIGKILL) so run_isolated.sh can stop the test's process
+        # group and remove the temporary directory; SIGKILL follows only after the grace period.
+        TIMEOUT_SIGNAL_NAME SIGTERM
+        TIMEOUT_SIGNAL_GRACE_PERIOD 5
         SKIP_REGULAR_EXPRESSION "SKIP   : [^\n]*::initTestCase\\(\\)"
     )
     if(arg_FIXTURES)
@@ -360,3 +371,37 @@ makara_add_test(NAME tst_test_registry
     LABELS integration
     TIMEOUT 600
 )
+
+# ---------------------------------------------------------------------------------------------------- T-006 (database)
+# Test-only migrations (0002_test.sql, 0002_broken.sql) are copied next to the shipped ones by tst_database.
+set(MAKARA_TEST_MIGRATIONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/migrations")
+makara_add_test(NAME tst_sql_script SOURCES unit/tst_sql_script.cpp LABELS unit LIBS makara_data)
+makara_add_test(NAME tst_app_paths SOURCES unit/tst_app_paths.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_database
+    SOURCES integration/tst_database.cpp
+    LABELS integration
+    LIBS makara_data
+    DEFINES MAKARA_TEST_MIGRATIONS_DIR="${MAKARA_TEST_MIGRATIONS_DIR}"
+)
+makara_add_test(NAME tst_repositories SOURCES integration/tst_repositories.cpp LABELS integration LIBS makara_data)
+# QA (T-006): independent acceptance checks (migration rollback, schema too new, cascades, NFR-08, direct run).
+makara_add_test(NAME tst_database_qa
+    SOURCES integration/tst_database_qa.cpp
+    LABELS integration
+    LIBS makara_services
+    DEFINES MAKARA_TEST_MIGRATIONS_DIR="${MAKARA_TEST_MIGRATIONS_DIR}"
+)
+makara_add_test(NAME tst_database_perf SOURCES integration/tst_database_perf.cpp LABELS perf LIBS makara_data)
+# The tests build records with partial designated initialisers (the omitted members keep their defaults on purpose);
+# GCC's -Wextra would flag every one of them.
+foreach(test_name IN ITEMS tst_database tst_repositories tst_database_qa)
+    target_compile_options(${test_name} PRIVATE -Wno-missing-field-initializers)
+endforeach()
+
+# Review T-002: a test executable started directly sandboxes itself (support/DirectRunIsolation.cpp).
+makara_add_test(NAME tst_direct_run_isolation
+    SOURCES integration/tst_direct_run_isolation.cpp
+    LABELS integration
+    DEFINES MAKARA_SMOKE_EXECUTABLE="$<TARGET_FILE:tst_smoke>"
+)
+add_dependencies(tst_direct_run_isolation tst_smoke)

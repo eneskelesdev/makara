@@ -67,11 +67,11 @@ grep -q 'lint FAILED: qmllint' "$work/lint5.log" || {
 }
 
 echo "== missing SPDX header fails lint"
-sed -i '1d' src/data/DataPlaceholder.cpp
+sed -i '1d' src/data/SqlScript.cpp
 sed -i 's/^    opacity: undefinedThing$//' qml/Main.qml
 tools/format.sh >/dev/null
 if tools/lint.sh >"$work/lint6.log" 2>&1; then fail "lint passed without SPDX header"; fi
-grep -q 'missing SPDX header: src/data/DataPlaceholder.cpp' "$work/lint6.log" || fail "SPDX not reported"
+grep -q 'missing SPDX header: src/data/SqlScript.cpp' "$work/lint6.log" || fail "SPDX not reported"
 
 echo "== unknown option is rejected"
 set +e

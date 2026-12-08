@@ -3,17 +3,43 @@
 
 # core: pure logic, Qt Core only (no network, database, file system or mpv).
 add_library(makara_core STATIC
+    core/Clock.h
     core/CorePlaceholder.cpp
+    core/Error.h
 )
 target_include_directories(makara_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(makara_core PUBLIC Qt6::Core)
 
 # data: Database, migrations, repositories (Qt SQL).
+# Single SQLite connection on the main thread (ADR-003); migrations are embedded as :/migrations/NNNN_<name>.sql.
 add_library(makara_data STATIC
-    data/DataPlaceholder.cpp
+    data/Database.cpp
+    data/Database.h
+    data/DbLog.cpp
+    data/DbLog.h
+    data/SqlScript.cpp
+    data/SqlScript.h
+    data/repositories/FolderRepository.cpp
+    data/repositories/FolderRepository.h
+    data/repositories/MediaFileRepository.cpp
+    data/repositories/MediaFileRepository.h
+    data/repositories/MetadataRepository.cpp
+    data/repositories/MetadataRepository.h
+    data/repositories/PlaybackStateRepository.cpp
+    data/repositories/PlaybackStateRepository.h
+    data/repositories/SqlValues.h
+    data/repositories/SubtitleRepository.cpp
+    data/repositories/SubtitleRepository.h
 )
-target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_CURRENT_SOURCE_DIR}/data/repositories")
 target_link_libraries(makara_data PUBLIC makara_core Qt6::Sql)
+# Every migration script must be listed here (Database applies them in NNNN order).
+qt_add_resources(makara_data "makara_migrations"
+    PREFIX "/migrations"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/data/migrations"
+    FILES
+        data/migrations/0001_initial.sql
+)
 
 # services: library/, player/, net/, platform/, ui/ (view-models and list models).
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,

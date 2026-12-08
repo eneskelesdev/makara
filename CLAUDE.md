@@ -118,6 +118,8 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Dosya adları: `tests/unit/tst_<konu>.cpp`, `tests/integration/tst_<konu>.cpp`, `tests/qml/tst_<Konu>.qml`.
 - Video fixture'ları repoya konmaz; `tools/make_fixtures.sh` üretir. ffmpeg yoksa test `QSKIP` eder (sessizce geçmez).
 - GPU/gerçek disk/insan algısı gerektiren kriterler görev dosyasında "Elle doğrulama" olarak listelenir.
+- Doğrudan çalıştırılan test ikilisi (`./build/dev/tests/tst_x`) kendini `$TMPDIR/makara-<test>.*` altında izole eder ve
+  çıkışta siler (`MAKARA_TEST_DIRECT=1`); dizini saklamak için `MAKARA_KEEP_TEST_DIRS=1`. CTest zaman aşımında önce SIGTERM gönderir.
 
 ## mpv notları
 - Qt Quick OpenGL RHI ile çalışmak zorunda (`main.cpp`'de `QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL)`).

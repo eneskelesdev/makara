@@ -19,7 +19,8 @@ private slots:
 
     void runsHeadless()
     {
-        if (!qEnvironmentVariableIsSet("MAKARA_TEST_ISOLATED")) {
+        // A direct run (MAKARA_TEST_DIRECT, support/DirectRunIsolation.cpp) is sandboxed but keeps the user's platform.
+        if (!qEnvironmentVariableIsSet("MAKARA_TEST_ISOLATED") || qEnvironmentVariableIsSet("MAKARA_TEST_DIRECT")) {
             QSKIP("not started by ctest (makara_add_test)");
         }
         QCOMPARE(qEnvironmentVariable("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));

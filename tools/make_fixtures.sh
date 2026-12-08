@@ -43,7 +43,9 @@ ICONV="${ICONV:-iconv}"
 
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
-work="$(mktemp -d)"
+# Scratch space inside $out: same file system, so the final `mv` is an atomic rename and an interrupted run never
+# leaves a partial file under its final name (which the "exists" rule would then keep forever).
+work="$(mktemp -d "$out/.work.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 have_ffmpeg=1

@@ -33,16 +33,23 @@ void LogCapture::handle(QtMsgType type, const QMessageLogContext &context, const
     QtMessageHandler forward = nullptr;
     {
         const QMutexLocker lock(&s_mutex);
-        if (s_active == nullptr) {
-            return;
-        }
-        s_active->m_messages.append(Message{
-            .type = type,
-            .category = QString::fromUtf8(context.category ? context.category : "default"),
-            .text = text,
-        });
-        if (s_active->m_passThrough == PassThrough::Yes) {
-            forward = s_active->m_previous;
+        // The innermost capture records the message. With PassThrough::Yes it is also handed to the previous handler;
+        // when that handler is an enclosing LogCapture (i.e. this very function), the message is delivered to that
+        // capture directly instead of calling handle() again, which would record it into s_active forever.
+        for (LogCapture *capture = s_active; capture != nullptr; capture = capture->m_outer) {
+            capture->m_messages.append(Message{
+                .type = type,
+                .category = QString::fromUtf8(context.category ? context.category : "default"),
+                .text = text,
+            });
+            if (capture->m_passThrough == PassThrough::No) {
+                break;
+            }
+            if (capture->m_previous != &LogCapture::handle) {
+                forward = capture->m_previous;
+                break;
+            }
+            // The previous handler is the enclosing capture (m_outer): continue the loop with it.
         }
     }
     if (forward != nullptr) {
