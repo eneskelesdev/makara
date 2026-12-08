@@ -48,3 +48,4 @@ disk farklı yola bağlansa da yinelenen öğe oluşmamalı.
 
 - (T-006 review) `MediaFileRepository::upsertBatch` yeni satırı her zaman `pending` ekliyor (`MediaFileRepository.cpp:115`). Ayrıştırma başarısızsa `unmatched` + `parse_failed` gerektiği için upsert'e başlangıç durumu parametresi eklenmeli.
 - (T-006 varsayımı) Yeniden taramada ayrıştırılan alanlar değişirse ve eşleşme elle yapılmamışsa eşleşme `pending`'e sıfırlanıyor. `series_group_key` değişimi bu koşula dahil değil; T-012'de gözden geçir.
+- (T-007 review) Dosyaları yalnızca `Online` klasörlerde "bulunamadı" işaretle; taramaya başlamadan hemen önce klasör durumunu yeniden çöz.

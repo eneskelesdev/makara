@@ -4,6 +4,7 @@
 #include "DiagRun.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "platform/LinuxVolumeSource.h"
 #include "player/HwdecConfig.h"
 #include "ui/LaunchContext.h"
 
@@ -54,6 +55,10 @@ int main(int argc, char *argv[])
         options->positional.isEmpty() ? QString() : QFileInfo(options->positional.constFirst()).absoluteFilePath();
     LaunchContext launch(initialFile);
     LaunchContext::setCurrent(&launch);
+
+    // Mounted disks (ADR-006): watched from the start, changes are logged under makara.volume. FolderService (T-009)
+    // takes it over for folder states.
+    const LinuxVolumeSource volumes;
 
     // --diag-run=<s>: plays in the normal window, prints one line of diagnostics JSON and exits (T-005).
     std::unique_ptr<DiagRun> diagRun;

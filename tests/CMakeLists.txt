@@ -405,3 +405,43 @@ makara_add_test(NAME tst_direct_run_isolation
     DEFINES MAKARA_SMOKE_EXECUTABLE="$<TARGET_FILE:tst_smoke>"
 )
 add_dependencies(tst_direct_run_isolation tst_smoke)
+
+# ---------------------------------------------------------------------------------------------------- T-007 (volumes)
+target_sources(makara_test_fakes PRIVATE support/FakeVolumeSource.cpp support/FakeVolumeSource.h)
+makara_add_test(NAME tst_mountinfo_parser
+    SOURCES unit/tst_mountinfo_parser.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_MOUNTINFO_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/mountinfo"
+)
+makara_add_test(NAME tst_fake_volume_source SOURCES unit/tst_fake_volume_source.cpp LABELS unit LIBS makara_test_fakes)
+# makara_qml: the embedded translations (":/i18n") for the "system_disk" name.
+makara_add_test(NAME tst_folder_locator
+    SOURCES unit/tst_folder_locator.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_linux_volume_source_refresh
+    SOURCES unit/tst_linux_volume_source_refresh.cpp
+    LABELS unit
+    LIBS makara_services
+)
+# Real /proc/self/mountinfo + libudev; skips where "/" is not a block device (containers). The POLLPRI case runs
+# itself again in a private user + mount namespace (unshare -rm) and skips where those are not allowed.
+makara_add_test(NAME tst_linux_volume_source
+    SOURCES integration/tst_linux_volume_source.cpp
+    LABELS integration
+    LIBS makara_services
+    DEFINES MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" MAKARA_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+# QA (T-007): extra US-033 rule checks and a read-only comparison of the real volume list with lsblk.
+makara_add_test(NAME tst_folder_locator_qa
+    SOURCES unit/tst_folder_locator_qa.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_linux_volume_source_qa
+    SOURCES integration/tst_linux_volume_source_qa.cpp
+    LABELS integration
+    LIBS makara_services
+)

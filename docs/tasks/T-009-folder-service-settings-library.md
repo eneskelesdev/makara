@@ -48,3 +48,11 @@ disk kimliği + göreli yolla kaydedilir (US-033). Tarama bu görevde yok (T-012
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-007 review) `main.cpp`'deki geçici, yalnızca loglayan `LinuxVolumeSource` kaldırılmalı; tek örnek AppContext'te oluşturulmalı.
+- (T-007 QA 1 / review) Path modunda bağlı olmayan ağ paylaşımının boş bağlama dizini Online sayılıyor; tarama her şeyi "Bulunamadı" yapabilir (US-021). Kural `FolderLocator::resolve` içinde: path modunda klasör yalnızca yol okunabilir **ve** onu kapsayan en uzun mount'un UUID'si yoksa Online; aksi halde Offline. Kabul kriteri + birim testi ekle.
+- (T-007 QA 2 / review) `FolderService::addFolder`, `identifyPath`'e ve yinelenen klasör kontrolüne (`err_folder_dup`) `QFileInfo::canonicalFilePath()` vermeli (sembolik bağ üzerinden eklenen klasör kök diskin UUID'sini almasın). `FolderLocator.h:62-64` yorumuna bu ön koşulu yaz.
+- (T-007 QA 3, opsiyonel) Klasör yolunun içine/üstüne başka bir disk bağlanırsa Offline (`FolderLocator.cpp:25-34`, `isHidden`). `tst_folder_locator_qa`'daki XFAIL düzeltilince XPASS verir, işareti kaldır.
+- (T-007, opsiyonel) tmpfs gibi geçici konumlar için "desteklenmeyen konum" kontrolünü değerlendir; UUID karşılaştırmasını harfe duyarsız yapmak ucuz bir sağlamlaştırma.

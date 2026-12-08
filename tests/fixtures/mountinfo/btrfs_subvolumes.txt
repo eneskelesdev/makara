@@ -1,0 +1,4 @@
+26 1 0:24 /@ / rw,noatime,compress=zstd:3,ssd,space_cache=v2,subvolid=256,subvol=/@ shared:1 - btrfs /dev/nvme0n1p3 rw,compress=zstd:3,ssd,space_cache=v2,subvolid=256,subvol=/@
+63 26 0:24 /@home /home rw,noatime,compress=zstd:3,ssd,space_cache=v2,subvolid=257,subvol=/@home shared:33 - btrfs /dev/nvme0n1p3 rw,compress=zstd:3,ssd,space_cache=v2,subvolid=257,subvol=/@home
+66 26 259:1 / /boot/efi rw,relatime shared:35 - vfat /dev/nvme0n1p1 rw,fmask=0077,dmask=0077
+70 63 0:24 /@home/u/Videolar /srv/videolar rw,noatime shared:33 - btrfs /dev/nvme0n1p3 rw,compress=zstd:3,subvolid=257,subvol=/@home

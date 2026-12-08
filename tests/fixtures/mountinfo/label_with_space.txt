@@ -1,0 +1,3 @@
+24 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+520 24 8:33 / /media/u/Film\040Arşivi rw,nosuid,nodev,relatime shared:501 - exfat /dev/sdc1 rw,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro
+521 24 8:49 /Yedek\040Klas\303\266r /mnt/back\134slash\011tab rw,relatime shared:502 - ntfs3 /dev/sdd1 rw,uid=1000,gid=1000

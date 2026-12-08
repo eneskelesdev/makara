@@ -6,6 +6,8 @@ add_library(makara_core STATIC
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
+    core/MountInfoParser.cpp
+    core/MountInfoParser.h
 )
 target_include_directories(makara_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(makara_core PUBLIC Qt6::Core)
@@ -41,16 +43,28 @@ qt_add_resources(makara_data "makara_migrations"
         data/migrations/0001_initial.sql
 )
 
+# libudev: file system UUID and label of block devices (ADR-006).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET GLOBAL libudev)
+
 # services: library/, player/, net/, platform/, ui/ (view-models and list models).
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
 # ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
     platform/AppPaths.cpp
     platform/AppPaths.h
+    platform/FileSystemProbe.h
     platform/Fmt.cpp
     platform/Fmt.h
+    platform/FolderLocator.cpp
+    platform/FolderLocator.h
     platform/LanguageManager.cpp
     platform/LanguageManager.h
+    platform/LinuxVolumeSource.cpp
+    platform/LinuxVolumeSource.h
+    platform/VolumeLog.cpp
+    platform/VolumeLog.h
+    platform/VolumeSource.h
     player/HwdecConfig.cpp
     player/HwdecConfig.h
     player/MpvEngine.cpp
@@ -77,6 +91,7 @@ target_link_libraries(makara_services PUBLIC
     Qt6::Quick
     Qt6::Svg
     MpvQt::MpvQt
+    PkgConfig::UDEV
 )
 # Metatypes (moc JSON) of the services, so makara_qml can register them with QML_FOREIGN. MpvQt ships no metatypes:
 # moc's JSON for MpvAbstractItem is generated here so QML knows VideoSurface's base classes (QQuickItem properties).

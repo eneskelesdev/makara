@@ -1,0 +1,5 @@
+24 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+610 24 0:60 / /mnt/nas rw,relatime shared:600 - nfs4 nas.local:/export/video rw,vers=4.2,rsize=1048576,wsize=1048576,hard,proto=tcp
+611 24 0:61 / /mnt/smb rw,relatime shared:601 - cifs //nas/Filmler rw,vers=3.1.1,cache=strict,uid=1000
+612 24 0:62 / /home/u/uzak rw,nosuid,nodev,relatime shared:602 - fuse.sshfs u@sunucu:/data rw,user_id=1000,group_id=1000
+613 24 0:63 / /mnt/eski rw,relatime shared:603 - nfs eski:/srv rw,vers=3

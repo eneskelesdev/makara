@@ -1,0 +1,26 @@
+24 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+42 24 7:0 / /snap/bare/5 ro,nodev,relatime shared:123 - squashfs /dev/loop0 ro,errors=continue,threads=single
+57 24 7:1 / /snap/firefox/8763 ro,nodev,relatime shared:127 - squashfs /dev/loop1 ro,errors=continue,threads=single
+46 24 0:26 / /sys rw,nosuid,nodev,noexec,relatime shared:5 - sysfs sysfs rw
+47 46 0:8 / /sys/kernel/security rw,nosuid,nodev,noexec,relatime shared:6 - securityfs securityfs rw
+48 46 0:30 / /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime shared:7 - cgroup2 cgroup2 rw,nsdelegate
+49 46 0:31 / /sys/fs/pstore rw,nosuid,nodev,noexec,relatime shared:8 - pstore none rw
+50 46 0:32 / /sys/firmware/efi/efivars rw,nosuid,nodev,noexec,relatime shared:9 - efivarfs efivarfs rw
+51 46 0:33 / /sys/fs/bpf rw,nosuid,nodev,noexec,relatime shared:10 - bpf bpf rw,mode=700
+52 46 0:21 / /sys/kernel/config rw,nosuid,nodev,noexec,relatime shared:11 - configfs configfs rw
+53 24 0:25 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw
+28 53 0:34 / /proc/sys/fs/binfmt_misc rw,relatime shared:14 - autofs systemd-1 rw,fd=41,pgrp=1,timeout=0
+29 53 0:51 / /proc/sys/fs/binfmt_misc rw,nosuid,nodev,noexec,relatime shared:400 - binfmt_misc binfmt_misc rw
+31 24 0:23 / /dev/mqueue rw,nosuid,nodev,noexec,relatime shared:16 - mqueue mqueue rw
+32 46 0:9 / /sys/kernel/debug rw,nosuid,nodev,noexec,relatime shared:17 - debugfs debugfs rw
+35 46 0:14 / /sys/kernel/tracing rw,nosuid,nodev,noexec,relatime shared:18 - tracefs tracefs rw
+36 24 0:36 / /dev/hugepages rw,nosuid,nodev,relatime shared:19 - hugetlbfs hugetlbfs rw,pagesize=2M
+37 46 0:37 / /sys/fs/fuse/connections rw,nosuid,nodev,noexec,relatime shared:20 - fusectl fusectl rw
+38 24 0:38 / /run/snapd/ns rw,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw
+39 38 0:4 mnt:[4026532500] /run/snapd/ns/firefox.mnt rw - nsfs nsfs rw
+40 24 0:39 / /var/lib/docker/overlay2/abc/merged rw,relatime - overlay overlay rw,lowerdir=/a,upperdir=/b,workdir=/c
+41 24 0:40 / /mnt/ram rw,relatime - ramfs ramfs rw
+43 24 0:41 / /dev rw,nosuid shared:2 - devtmpfs devtmpfs rw,size=14072904k
+44 43 0:42 / /dev/pts rw,nosuid,noexec,relatime shared:4 - devpts devpts rw,gid=5,mode=600
+45 24 0:43 / /sys/fs/cgroup/v1 rw - cgroup cgroup rw,memory
+54 24 8:65 / /media/u/USB rw,nosuid,nodev,relatime shared:700 - vfat /dev/sde1 rw,uid=1000
