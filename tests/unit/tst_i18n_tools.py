@@ -195,7 +195,9 @@ class Lupdate(unittest.TestCase):
             self.assertTrue(all(kind is None for key, (_, _, kind) in msgs.items() if key != "brand_new_id"))
 
 
-class Check(unittest.TestCase):
+class CheckFixture(unittest.TestCase):
+    """Scratch root with a copy of the real .ts files and empty qml/ and src/ trees (no tests of its own)."""
+
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         shutil.copytree(SOURCE_DIR / "i18n", self.root / "i18n")
@@ -211,6 +213,8 @@ class Check(unittest.TestCase):
     def qml(self, body):
         (self.root / "qml" / "Probe.qml").write_text("import QtQuick\nItem {\n" + body + "\n}\n", encoding="utf-8")
 
+
+class Check(CheckFixture):
     def test_real_repository_passes(self):
         result = run(PYTHON, TOOLS / "i18n_check.py", "--root", SOURCE_DIR)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -282,6 +286,202 @@ class Check(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("numerus message 'ep_count' has 1 forms, expected 2", result.stdout)
+
+
+class CheckPatterns(CheckFixture):
+    """T-046: patterns the T-003 check missed; every pattern has a failing (red) and a passing (green) case."""
+
+    def assert_fails(self, needle, count=1):
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count(needle), count, result.stdout)
+        return result
+
+    def assert_passes(self):
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def cpp(self, body):
+        (self.root / "src" / "Probe.cpp").write_text(body, encoding="utf-8")
+
+    def test_ternary_literals_fail(self):
+        self.qml('    Text { text: busy ? "Loading" : "Done" }\n'
+                 '    Text { text: busy ? qsTrId("nav_home") : "Done" }\n'
+                 '    Text { text: name || "Unknown" }\n'
+                 '    Text { text: name ?? "Unknown" }\n'
+                 '    Text { text: count + " files" }')
+        result = self.assert_fails("untranslated literal", 6)
+        self.assertIn("Probe.qml:3: untranslated literal for text: \"Loading\"", result.stdout)
+        self.assertIn("Probe.qml:3: untranslated literal for text: \"Done\"", result.stdout)
+
+    def test_ternary_translated_passes(self):
+        self.qml('    Text { text: busy ? qsTrId("nav_home") : qsTrId("nav_movies") }\n'
+                 '    Text { text: kind === "movie" ? qsTrId("nav_movies") : "" }\n'
+                 '    Text { text: "movie" === kind ? qsTrId("nav_movies") : "…" }\n'
+                 '    Text { text: qsTrId("season_ep_title").arg("1").arg(Fmt.count(2)) }\n'
+                 '    Text { text: map["key"] }')
+        self.assert_passes()
+
+    def test_template_literal_fails(self):
+        self.qml("    Text { text: `Hello ${name}` }\n    Text { title: cond ? `A` : qsTrId(\"nav_home\") }")
+        result = self.assert_fails("template literal", 2)
+        self.assertIn("Probe.qml:3: template literal for text", result.stdout)
+        self.assertIn("Probe.qml:4: template literal for title", result.stdout)
+
+    def test_template_literal_outside_text_properties_passes(self):
+        self.qml("    property string iconSource: `qrc:/icons/${name}.svg`\n"
+                 "    function f() { return `${a}/${b}`; }")
+        self.assert_passes()
+
+    def test_text_based_translation_calls_fail(self):
+        self.qml('    Text { text: qsTr("Home") }\n    Text { text: qsTranslate("Ctx", "Home") }\n'
+                 '    property var t: QT_TR_NOOP("Home")')
+        (self.root / "qml" / "helper.js").write_text('function f() { return qsTr("Home"); }\n', encoding="utf-8")
+        self.cpp('auto a = tr("Home");\nauto b = QObject::tr("Home");\nauto c = QT_TRANSLATE_NOOP("Ctx", "Home");\n'
+                 'auto d = QCoreApplication::translate("Ctx", "Home");\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count("text-based translation"), 8, result.stdout)
+        for name in ("qsTr()", "qsTranslate()", "QT_TR_NOOP()", "QObject::tr()", "QT_TRANSLATE_NOOP()",
+                     "QCoreApplication::translate()"):
+            self.assertIn(name, result.stdout)
+        self.assertIn("helper.js:1", result.stdout)
+        self.assertIn("Probe.cpp:1: text-based translation tr()", result.stdout)
+
+    def test_id_based_calls_and_lookalikes_pass(self):
+        self.qml('    Text { text: qsTrId("nav_home") }\n    property string s: str(1) + ctr(2) + attr(3)\n'
+                 '    // qsTr("commented out")')
+        self.cpp('auto a = qtTrId("app_name");\nauto b = s.str(1);\n// tr("commented out")\n')
+        self.assert_passes()
+
+    def test_qt_trid_noop_unknown_or_unfinished_fails(self):
+        self.cpp('const char *ids[] = {QT_TRID_NOOP("deferred_missing_id"), QT_TRID_NOOP("nav_home")};\n')
+        tr = self.root / "i18n" / "makara_tr.ts"
+        tr.write_text(tr.read_text(encoding="utf-8").replace(
+            "<translation>Ana sayfa</translation>", '<translation type="unfinished">Ana sayfa</translation>'),
+            encoding="utf-8")
+        self.qml('    property var ids: [QT_TRID_NOOP("qml_missing_id")]')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("'deferred_missing_id' missing from makara_tr.ts", result.stdout)
+        self.assertIn("'deferred_missing_id' missing from makara_en.ts", result.stdout)
+        self.assertIn("'qml_missing_id' missing from makara_en.ts", result.stdout)
+        self.assertIn("'nav_home' not finished in makara_tr.ts", result.stdout)
+
+    def test_qt_trid_noop_known_passes(self):
+        self.cpp('const char *ids[] = {QT_TRID_NOOP("nav_home"), QT_TRID_N_NOOP("ep_count")};\n')
+        self.assert_passes()
+
+    def test_accessible_name_and_label_literals_fail(self):
+        for prop in ("Accessible.name", "Accessible.description", "label", "subtitle", "description", "caption"):
+            with self.subTest(prop=prop):
+                self.qml(f'    Item {{ {prop}: "Play" }}')
+                result = self.assert_fails("untranslated literal")
+                self.assertIn(f"Probe.qml:3: untranslated literal for {prop}", result.stdout)
+
+    def test_literals_in_any_position_fail(self):
+        self.qml('    Button { id: b; Accessible.name: "Play"; width: 10 }\n'
+                 '    readonly property string caption: "Movies"\n'
+                 '    property var rows: [{ label: "Codec", value: x }, { label: "Size", value: y }]')
+        result = self.assert_fails("untranslated literal", 4)
+        self.assertIn("Probe.qml:3: untranslated literal for Accessible.name", result.stdout)
+        self.assertIn("Probe.qml:4: untranslated literal for caption", result.stdout)
+        self.assertEqual(result.stdout.count("Probe.qml:5: untranslated literal for label"), 2, result.stdout)
+
+    def test_accessible_name_and_label_translated_pass(self):
+        self.qml('    Button { Accessible.name: qsTrId("nav_home"); label: qsTrId("nav_movies") }\n'
+                 '    property var rows: [{ label: qsTrId("nav_series"), value: x }]\n'
+                 '    Item { Accessible.name: "Data by TMDB" } // i18n-allow: TMDB attribution\n'
+                 '    Item { objectName: "free"; Accessible.ignored: true; icon.name: "play" }')
+        self.assert_passes()
+
+    def test_source_comment_contradicting_en_ts_fails(self):
+        self.qml('    //% "Homepage"\n    Text { text: qsTrId("nav_home") }')
+        self.cpp('//% "%1 h" " %2 minutes"\nauto s = qtTrId("fmt_duration_hm");\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Probe.qml:4: //% source text for 'nav_home' is \"Homepage\" but makara_en.ts has \"Home\"",
+                      result.stdout)
+        self.assertIn("Probe.cpp:2: //% source text for 'fmt_duration_hm'", result.stdout)
+
+    def test_source_comment_matching_en_ts_passes(self):
+        self.qml('    //% "Home"\n    Text { text: qsTrId("nav_home") }\n    Text { text: qsTrId("nav_movies") }')
+        self.cpp('//% "%1 h"\n//% " %2 min"\nauto s = qtTrId("fmt_duration_hm");\n')
+        self.assert_passes()
+
+
+class QaT046Patterns(CheckFixture):
+    """QA (T-046): independent red/green cases next to the developer's CheckPatterns."""
+
+    def lines_of(self, result, needle):
+        return [line for line in result.stdout.splitlines() if needle in line]
+
+    def test_single_quoted_ternary_and_other_text_properties_fail(self):
+        self.qml("    Text { text: busy ? 'Load' : 'Done' }\n"
+                 '    Item { ToolTip.text: "Tip" }\n'
+                 '    TextField { placeholderText: "Search" }\n'
+                 '    Dialog { title: "Settings" }\n'
+                 '    Text { text: "A\\"B" }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(len(self.lines_of(result, "untranslated literal")), 6, result.stdout)
+        for prop in ("ToolTip.text", "placeholderText", "title"):
+            self.assertIn(f"untranslated literal for {prop}", result.stdout)
+
+    def test_literal_concatenated_to_translation_fails(self):
+        self.qml('    Text { text: qsTrId("nav_home") + " - " + value }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('untranslated literal for text: " - "', result.stdout)
+
+    def test_non_text_literals_pass(self):
+        # Comparisons, function/method arguments and non-text properties are not user-visible text.
+        self.qml('    Text { text: cond !== "x" ? qsTrId("nav_home") : "" }\n'
+                 '    Text { text: value.replace("a", "b") }\n'
+                 '    Text { color: "red"; text: model.name; font.family: "Inter" }\n'
+                 '    property url source: "qrc:/icons/play.svg"\n'
+                 '    property string description: model.overview\n'
+                 '    Image { source: `qrc:/icons/${name}.svg` }')
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_text_based_calls_in_comments_pass(self):
+        self.qml('    // qsTr("old")\n    Text { text: qsTrId("nav_home") } // tr("x")')
+        self.cpp_file('// QObject::tr("old")\nauto s = qtTrId("app_name"); // qsTr("x")\n')
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_source_comment_does_not_leak_to_later_file(self):
+        # A dangling //% at the end of one file must not be compared with an ID of the next file.
+        (self.root / "qml" / "A.qml").write_text('import QtQuick\nItem {\n    //% "Dangling"\n}\n', encoding="utf-8")
+        (self.root / "qml" / "B.qml").write_text('import QtQuick\nText { text: qsTrId("nav_home") }\n',
+                                                  encoding="utf-8")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_qt_trid_noop_source_comment_contradiction_fails(self):
+        self.cpp_file('//% "Homepage"\nconst char *id = QT_TRID_NOOP("nav_home");\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("//% source text for 'nav_home' is \"Homepage\"", result.stdout)
+
+    def test_real_qml_tree_is_clean_and_scanned(self):
+        # No false positives on the shipped QML, and the QML files really are scanned (IDs are found).
+        shutil.rmtree(self.root / "qml")
+        shutil.copytree(SOURCE_DIR / "qml", self.root / "qml")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        used = int(re.search(r"ok \((\d+) IDs", result.stdout).group(1))
+        self.assertGreater(used, 0)
+
+    @unittest.expectedFailure
+    def test_known_gap_multiline_ternary(self):
+        # Known limitation (developer note): the check is line based, so a ternary split over lines (as qmlformat may
+        # produce for long expressions) is not caught. Remove expectedFailure when the check becomes multi-line.
+        self.qml('    Text {\n        text: busy\n              ? "Loading"\n              : "Done"\n    }')
+        self.assertEqual(self.check().returncode, 1)
+
+    def cpp_file(self, body):
+        (self.root / "src" / "Probe.cpp").write_text(body, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
-#include <QtQmlIntegration/qqmlintegration.h>
 
 #include <memory>
 
@@ -18,14 +17,12 @@ class QTranslator;
 // selected, so a missing Turkish ID falls back to English) and retranslates the attached QML engines without a
 // restart. The choice is stored in QSettings under ui/language ("system", "tr" or "en").
 //
-// QML: `LanguageManager.language`, `.effectiveLanguage`, `.locale`, `.revision`, `LanguageManager.setLanguage("en")`.
-// Bindings that format text in C++ (Fmt) depend on `revision`, which grows on every change of `language` or
-// `effectiveLanguage`.
+// QML (singleton registered by qml/registration/PlatformRegistration.h): `LanguageManager.language`,
+// `.effectiveLanguage`, `.locale`, `.revision`, `LanguageManager.setLanguage("en")`. Bindings that format text in C++
+// (Fmt) depend on `revision`, which grows on every change of `language` or `effectiveLanguage`.
 class LanguageManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged FINAL)
     Q_PROPERTY(QString effectiveLanguage READ effectiveLanguage NOTIFY effectiveLanguageChanged FINAL)
@@ -70,6 +67,8 @@ public:
     [[nodiscard]] static LanguageManager *current();
     static void setCurrent(LanguageManager *manager);
 
+    // QML singleton factory (PlatformRegistration.h): current(), or a fallback instance with the default settings
+    // file when none is installed; attaches the engine for retranslation.
     static LanguageManager *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
 signals:

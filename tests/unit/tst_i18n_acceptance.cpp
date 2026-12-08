@@ -4,9 +4,9 @@
 //   language choice is persisted there (never in the real ~/.config: XDG_CONFIG_HOME points at a temporary dir);
 // - plural forms of every numerus ID follow the language rules for several n (NFR-13 f);
 // - Turkish falls back to English when the Turkish catalog cannot be loaded at all (NFR-13 b).
-#include "AppPaths.h"
-#include "LanguageManager.h"
 #include "TempDataDir.h"
+#include "platform/AppPaths.h"
+#include "platform/LanguageManager.h"
 
 #include <QCoreApplication>
 #include <QDir>

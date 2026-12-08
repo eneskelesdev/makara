@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // T-003: Fmt (US-034, ADR-008): language-aware numbers and durations follow LanguageManager.
-#include "Fmt.h"
-#include "LanguageManager.h"
 #include "TempDataDir.h"
+#include "platform/Fmt.h"
+#include "platform/LanguageManager.h"
 
 #include <QQmlEngine>
 #include <QSignalSpy>

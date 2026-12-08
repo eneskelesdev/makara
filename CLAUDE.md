@@ -86,7 +86,8 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - `src/core/` yalnızca Qt Core'a bağlıdır; ağ, DB, dosya sistemi, mpv yok → saf ve birim testli.
 - Dış dünyaya dokunan her şey arayüz arkasında: `PlayerEngine`, `VolumeSource`, `SecretStore`, `SleepInhibitor`, `Clock`,
   HTTP taban URL'leri. Testler `tests/support/` sahtelerini kullanır.
-- QML'e açma: `QML_NAMED_ELEMENT` + `QML_SINGLETON` + `static create()` → `AppContext::current()`. Context property kullanma.
+- QML'e açma (ADR-010 T-046 notu): sınıf `makara_services`'te kalır, `QML_*` makrosu taşımaz; `makara_qml`'de `qml/registration/*Registration.h`
+  içine `QML_FOREIGN(X)` + `QML_NAMED_ELEMENT(X)` + `QML_SINGLETON` + `static create()` → `AppContext::current()` kayıt struct'ı yazılır. Context property kullanma.
 - DB yalnızca ana thread'de; worker thread'ler DB'ye ve QObject'lere dokunmaz, değer tipi döner.
 - Süre kuralları (10 sn kayıt, 3 sn gizleme, 5 sn algılama) parametre/`Clock` ile enjekte edilir; testler kısaltır.
 
@@ -107,6 +108,8 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Kullanıcıya görünen **her** metin `qsTrId("anahtar")` (QML) / `qtTrId("anahtar")` (C++) ile; üstüne `//% "English text"` yorumu.
 - Anahtarlar `docs/design/prototype/assets/i18n.js` ile aynıdır; önce orada var mı bak. Yeni metin → hem `i18n/makara_tr.ts` hem `makara_en.ts`'e bitmiş çeviri olarak ekle.
 - Çoğul: `qsTrId("ep_count", n)` + `.ts`'te numerus. Sayı/süre biçimi yalnızca `Fmt` singleton'ı ile (TR virgül, EN nokta).
+- `Fmt` çağıran bağlama dil değişimini `revision` ile izler: `text: { Fmt.revision; return Fmt.speed(x); }` (virgül ifadesi değil; ADR-008).
+- Artık kullanılmayan bir kimliği silmek için iki `.ts` dosyasından elle kaldır (lupdate kataloğu kimlikleri kendiliğinden silmez).
 - Rozetlerde büyük harf dönüşümü yok (`font.capitalization` kullanma).
 - İstisna: TMDB atıf cümlesi İngilizce sabit kalır (US-025).
 

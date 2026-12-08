@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "TestAppContext.h"
 
-#include "LanguageManager.h"
+#include "platform/LanguageManager.h"
 
 namespace {
 TestAppContext *s_current = nullptr;

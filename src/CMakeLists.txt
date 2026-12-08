@@ -16,11 +16,15 @@ target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data"
 target_link_libraries(makara_data PUBLIC makara_core Qt6::Sql)
 
 # services: library/, player/, net/, platform/, ui/ (view-models and list models).
-# QML-exposed classes are registered by thin QML_FOREIGN structs in makara_qml (qml/registration, T-046 pattern; the
-# older platform/LanguageManager and platform/Fmt are still compiled into makara_qml until T-046 moves them).
+# QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
+# ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
     platform/AppPaths.cpp
     platform/AppPaths.h
+    platform/Fmt.cpp
+    platform/Fmt.h
+    platform/LanguageManager.cpp
+    platform/LanguageManager.h
     player/HwdecConfig.cpp
     player/HwdecConfig.h
     player/MpvEngine.cpp

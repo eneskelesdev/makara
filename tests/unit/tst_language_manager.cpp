@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // T-003: LanguageManager (US-034, ADR-008): system language rule, persisted choice (explicit INI path), --lang
 // session override, translator stacking (English base + Turkish overlay) and the English fallback.
-#include "LanguageManager.h"
 #include "TempDataDir.h"
+#include "platform/LanguageManager.h"
 
 #include <QFile>
 #include <QQmlComponent>

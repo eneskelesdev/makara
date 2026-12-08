@@ -316,6 +316,23 @@ makara_add_test(NAME tst_player_page_gpu
     TIMEOUT 60
 )
 
+# ---------------------------------------------------------------------------------------------------- T-046 (QML_FOREIGN)
+# QML-exposed classes live in makara_services; makara_qml only holds QML_FOREIGN registration structs (ADR-010
+# update). makara_services must never depend on the QML module, or services could not use each other without a cycle.
+get_target_property(makara_services_links makara_services LINK_LIBRARIES)
+foreach(qml_target IN ITEMS makara_qml makara_qmlplugin)
+    if(qml_target IN_LIST makara_services_links)
+        message(FATAL_ERROR "makara_services must not link ${qml_target} (ADR-010: QML_FOREIGN registration pattern)")
+    endif()
+endforeach()
+makara_add_test(NAME tst_services_layering SOURCES unit/tst_services_layering.cpp LABELS unit LIBS makara_services)
+# QA (T-046): LanguageManager / Fmt are still QML singletons of the Makara module (QML_FOREIGN registration).
+makara_add_test(NAME tst_qml_platform_singletons
+    SOURCES integration/tst_qml_platform_singletons.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml Qt6::Qml
+)
+
 # ---------------------------------------------------------------------------------------------------- gpu / live
 # Excluded from the default run (ctest --preset dev = -LE "gpu|live"); run by hand, e.g.
 #   ctest --test-dir build/dev -L gpu --output-on-failure

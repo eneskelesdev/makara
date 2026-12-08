@@ -4,7 +4,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
-#include <QtQmlIntegration/qqmlintegration.h>
 
 class LanguageManager;
 class QJSEngine;
@@ -22,8 +21,6 @@ class QQmlEngine;
 class Fmt : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged FINAL)
 
@@ -45,6 +42,7 @@ public:
     // Fixed decimals, no group separator: (23.976, 2) -> "23,98" / "23.98" (diagnostics: frame rate).
     Q_INVOKABLE QString decimal(double value, int decimals) const;
 
+    // QML singleton factory (qml/registration/PlatformRegistration.h): a new, engine-owned instance.
     static Fmt *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
 signals:

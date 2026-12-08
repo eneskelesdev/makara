@@ -48,3 +48,23 @@ ve ağ arayüzü dondurmamalı (NFR-03: hiçbir etkileşim 100 ms'den uzun yanı
 
 ## Güncelleme (2026-12-05, T-001)
 QML modülü `Makara`, yürütülebilir dosyaya değil `makara_qml` statik kütüphanesine (+ `makara_qmlplugin`) bağlandı; `main.cpp` `Q_IMPORT_QML_PLUGIN(MakaraPlugin)` kullanır. Gerekçe: testlerin aynı modülü yükleyebilmesi. Sonuç: QML'e açılan tüm C++ sınıfları `makara_qml` hedefine eklenir.
+
+## Güncelleme (2026-12-08, T-046): QML_FOREIGN kayıt deseni
+Yukarıdaki T-001 notunun sonucu ("QML'e açılan tüm C++ sınıfları `makara_qml` hedefine") **geçersizdir**. Servislerin
+birbirine (ör. `MatchService` → `LanguageManager`) hedef döngüsü olmadan bağlanabilmesi için:
+- QML'e açılan sınıflar (servisler, view-model'ler, `LanguageManager`, `Fmt`) katmanlarına ait hedefte kalır
+  (`makara_services`; sınıfın kendisinde `QML_*` makrosu yoktur). `makara_services` moc metatiplerini
+  `qt_extract_metatypes` ile dışa verir.
+- `makara_qml` yalnızca ince kayıt struct'ları içerir (`qml/registration/*Registration.h`):
+  `Q_GADGET` + `QML_FOREIGN(X)` + `QML_NAMED_ELEMENT(X)` (+ `QML_SINGLETON` ve `static X *create(QQmlEngine*, QJSEngine*)`,
+  ya da `QML_UNCREATABLE`, `QML_VALUE_TYPE`, `QML_ANONYMOUS`). Uygulama ömürlü servis singleton'larında `create()` nesneyi
+  `X::current()` / `AppContext::current()`'ten döndürür ve `CppOwnership` uygular. İstisna: motor başına durumsuz yardımcılar
+  (ör. `Fmt`) her motor için yeni örnek oluşturur ve sahipliği motora bırakır (`src/platform/Fmt.cpp`).
+- Bağımlılık yönü: `makara_qml` → `makara_services` → `makara_data` → `makara_core`. `makara_services` asla
+  `makara_qml`/`makara_qmlplugin`'e bağlanmaz (tests/CMakeLists.txt'te configure zamanı kontrolü; `tst_services_layering`
+  yalnızca `makara_services` ile derlenir).
+- Başlıklar tek yoldan dahil edilir: `#include "platform/LanguageManager.h"` (kök `src/`).
+- **Fmt'nin yeri `src/platform/`** (madde 5'teki `src/core` listesi hatalı): Fmt çeviriye (`qtTrId`) ve `LanguageManager`'a
+  bağlı olduğundan saf `core` değildir.
+- **`makara_app` hedefi** (T-005): `src/app/` altındaki `CommandLine` ve `DiagRun` statik kütüphanesi; `main.cpp`
+  yürütülebilirin tek kaynağıdır. `makara_app` → `makara_services`. `AppContext` de buraya eklenecektir.
