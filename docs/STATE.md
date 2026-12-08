@@ -2,9 +2,9 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: approved          # in_progress | awaiting_approval | needs_revision | approved
+status: in_progress       # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 1         # build aşamasında: 1, 2, ...
+current_batch: 2         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -20,7 +20,8 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
-| 1 | T-001–T-005 | approved (5/5 done) | batch-01 | docs/reviews/batch-01.md |
+| 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
+| 2 | T-046, T-006–T-010 | in_progress | batch-02 | - |
 
 ## Açık sorular (kullanıcı için)
 
@@ -71,3 +72,4 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 - 2026-12-08: Proje ~/Projects/makara'ya taşındı; git geçmişi (.git) eski scratch kopyasından geri kopyalandı (batch-01, d99dde7).
 - 2026-12-08: G5 Batch 1 onaylandı. Kullanıcı elle doğrulamanın 5 adımını yaptı, hepsi geçti (4K akıcılık, NVIDIA yolu, dosya seçici, tam ekran, bozuk dosya). Varsayılan GPU yolu spike önerisi gibi kalır: Intel + auto-safe (vaapi). T-046 Batch 2'ye eklenmesi onaylandı.
 - 2026-12-08: MpvQt sızıntısı şimdilik bırakıldı, upstream'e bildirilmeyecek; v1.0 sonrası optimizasyon hedefi olarak "v1.0 sonrası hedefler" bölümüne yazıldı.
+- 2026-12-08: batch-01 main'e --no-ff merge edildi. Batch 2 başladı (batch-02 dalı); sıra: T-046 → T-006 → T-007 → T-008 → T-009 → T-010.
