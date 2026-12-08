@@ -5,7 +5,7 @@
 #
 # MpvQt 1.1.1 (libMpvQt.so.2, Ubuntu libmpvqt-dev): converting QVariant arguments to mpv_node (qstrdup'ed strings and
 # node lists) in MpvController's command/property calls never frees them, so every async command or property set leaks
-# a few dozen bytes. Seen in T-004 (QA finding 2); to be reported upstream (KDE invent, libraries/mpvqt).
+# a few dozen bytes. Seen in T-004 (QA finding 2); deferred as a post-v1.0 optimisation target (docs/STATE.md).
 leak:MpvController::commandAsync
 leak:MpvController::setPropertyAsync
 leak:MpvController::setProperty
