@@ -1,0 +1,68 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 28, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            }
+        },
+        {
+            "name": "dev",
+            "displayName": "Development (Debug, -Werror)",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "MAKARA_WERROR": "ON"
+            }
+        },
+        {
+            "name": "asan",
+            "displayName": "Debug with AddressSanitizer + UndefinedBehaviorSanitizer",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "MAKARA_WERROR": "ON",
+                "MAKARA_SANITIZE": "ON"
+            }
+        },
+        {
+            "name": "release",
+            "displayName": "Release",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "dev", "configurePreset": "dev" },
+        { "name": "asan", "configurePreset": "asan" },
+        { "name": "release", "configurePreset": "release" }
+    ],
+    "testPresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "output": { "outputOnFailure": true },
+            "filter": { "exclude": { "label": "gpu|live" } },
+            "execution": { "noTestsAction": "default" }
+        },
+        { "name": "dev", "inherits": "base", "configurePreset": "dev" },
+        {
+            "name": "asan",
+            "inherits": "base",
+            "configurePreset": "asan",
+            "environment": {
+                "ASAN_OPTIONS": "detect_leaks=1:abort_on_error=1",
+                "LSAN_OPTIONS": "suppressions=${sourceDir}/tools/lsan.supp:print_suppressions=0",
+                "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+            }
+        },
+        { "name": "release", "inherits": "base", "configurePreset": "release" }
+    ]
+}

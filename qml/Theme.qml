@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+
+import QtQuick
+
+// Design tokens: one-to-one mirror of docs/design/tokens.css (v1).
+// Naming: --color-bg-base -> colorBgBase, --space-4 -> space4. Translucent colors use #AARRGGBB.
+// Rule: QML files take every color, size and duration from here; no magic values elsewhere.
+QtObject {
+    // ------------------------------------------------------------------ Color: background
+    readonly property color colorBgBase: "#0B0D12"
+    readonly property color colorBgSurface: "#151922"
+    readonly property color colorBgSurface2: "#1D222D"
+    readonly property color colorBgSurface3: "#272D3A"
+    readonly property color colorBgPlayer: "#000000"
+
+    readonly property color colorBorder: "#2E3442"
+    readonly property color colorBorderStrong: "#454D5E"
+
+    // ------------------------------------------------------------------ Color: text
+    readonly property color colorTextPrimary: "#F1F2F4"
+    readonly property color colorTextSecondary: "#AEB5C2"
+    readonly property color colorTextTertiary: "#969EAE"
+    readonly property color colorTextOnAccent: "#1A1206"
+
+    // ------------------------------------------------------------------ Color: accent ("lamp amber")
+    readonly property color colorAccent: "#F4B860"
+    readonly property color colorAccentHover: "#FFCB85"
+    readonly property color colorAccentPressed: "#DDA04A"
+    readonly property color colorAccentSubtle: "#24F4B860"
+
+    // ------------------------------------------------------------------ Color: status
+    readonly property color colorSuccess: "#5FD08F"
+    readonly property color colorDanger: "#FF7A6E"
+    readonly property color colorDangerSubtle: "#24FF7A6E"
+    readonly property color colorInfo: "#8FB1E8"
+    readonly property color colorInfoSubtle: "#248FB1E8"
+    readonly property color colorOffline: "#A3ACBD"
+    readonly property color colorOfflineBg: "#2A303C"
+
+    // ------------------------------------------------------------------ Color: flat translucent layers
+    readonly property color colorScrimModal: "#B8050609"
+    readonly property color colorOfflineVeil: "#9E0B0D12"
+    readonly property color colorPlayerChrome: "#8C000000"
+    readonly property color colorOsdBg: "#DB101218"
+    readonly property color colorTopbarSolid: "#F50B0D12"
+
+    // ------------------------------------------------------------------ Backdrop scrims (linear gradients)
+    // Use as `Rectangle { gradient: Theme.scrimLeft }`. QML gradient position 0 is the left/top edge, so the
+    // CSS "0deg" (bottom-to-top) gradients are mirrored: their 0% stop sits at position 1.
+    // --scrim-left: 90deg, #0B0D12 0%, 0.92 28%, 0.55 55%, 0 80%
+    readonly property Gradient scrimLeft: Gradient {
+        orientation: Gradient.Horizontal
+        GradientStop {
+            position: 0.0
+            color: "#FF0B0D12"
+        }
+        GradientStop {
+            position: 0.28
+            color: "#EB0B0D12"
+        }
+        GradientStop {
+            position: 0.55
+            color: "#8C0B0D12"
+        }
+        GradientStop {
+            position: 0.80
+            color: "#000B0D12"
+        }
+    }
+    // --scrim-bottom: 0deg, #0B0D12 0%, 0.75 22%, 0 55% (measured from the bottom edge)
+    readonly property Gradient scrimBottom: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.45
+            color: "#000B0D12"
+        }
+        GradientStop {
+            position: 0.78
+            color: "#BF0B0D12"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#FF0B0D12"
+        }
+    }
+    // --scrim-player-top: 180deg, black 0.70 -> 0
+    readonly property Gradient scrimPlayerTop: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.0
+            color: "#B3000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#00000000"
+        }
+    }
+    // --scrim-player-bottom: 0deg, black 0.80 -> 0 (measured from the bottom edge)
+    readonly property Gradient scrimPlayerBottom: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.0
+            color: "#00000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#CC000000"
+        }
+    }
+
+    // ------------------------------------------------------------------ Typography
+    // Families are taken from the system (not embedded); fontconfig falls back further if needed.
+    readonly property string fontFamilyUi: "Ubuntu Sans"
+    readonly property string fontFamilyUiFallback: "Noto Sans"
+    readonly property string fontFamilyMono: "Ubuntu Sans Mono"
+    readonly property string fontFamilyMonoFallback: "Ubuntu Mono"
+
+    readonly property int fontWeightRegular: Font.Normal
+    readonly property int fontWeightMedium: Font.Medium
+    readonly property int fontWeightSemibold: Font.DemiBold
+    readonly property int fontWeightBold: Font.Bold
+    readonly property int fontWeightBlack: Font.ExtraBold
+
+    // size / line height (px). Badges never use capitalization (Turkish İ/ı).
+    readonly property int typeHeroSize: 56
+    readonly property int typeHeroLine: 60
+    readonly property int typeHeroSizeSm: 40
+    readonly property int typeHeroLineSm: 44
+    readonly property int typeH1Size: 32
+    readonly property int typeH1Line: 40
+    readonly property int typeH2Size: 22
+    readonly property int typeH2Line: 28
+    readonly property int typeH3Size: 17
+    readonly property int typeH3Line: 24
+    readonly property int typeBodySize: 15
+    readonly property int typeBodyLine: 22
+    readonly property int typeLabelSize: 14
+    readonly property int typeLabelLine: 20
+    readonly property int typeCaptionSize: 13
+    readonly property int typeCaptionLine: 18
+    readonly property int typeBadgeSize: 11
+    readonly property int typeBadgeLine: 16
+    readonly property int typeOsdSize: 22
+    readonly property int typeOsdLine: 28
+    readonly property int typeSubtitleSize: 40
+    readonly property real letterSpacingTight: -0.5
+
+    // ------------------------------------------------------------------ Spacing (4 px base)
+    readonly property int space0: 0
+    readonly property int space1: 4
+    readonly property int space2: 8
+    readonly property int space3: 12
+    readonly property int space4: 16
+    readonly property int space5: 20
+    readonly property int space6: 24
+    readonly property int space8: 32
+    readonly property int space10: 40
+    readonly property int space12: 48
+    readonly property int space16: 64
+
+    // Page gutter: window width < 1440 -> Sm, otherwise Lg.
+    readonly property int pageGutterSm: 32
+    readonly property int pageGutterLg: 56
+
+    // ------------------------------------------------------------------ Sizes
+    readonly property int topbarHeight: 64
+    readonly property int bannerHeight: 44
+    readonly property int posterWidthSm: 148
+    readonly property int posterWidthLg: 184
+    readonly property real posterRatio: 1.5
+    readonly property int posterGap: 16
+    readonly property int landscapeCardWidth: 300
+    readonly property int episodeThumbWidth: 208
+    readonly property int controlHeight: 40
+    readonly property int controlHeightSm: 32
+    readonly property int iconButtonSize: 40
+    readonly property int playerIconButtonSize: 44
+    readonly property int dialogWidth: 480
+    readonly property int dialogWidthLg: 720
+    readonly property int sidePanelWidth: 400
+    readonly property int settingsNavWidth: 220
+    readonly property int windowMinWidth: 1024
+    readonly property int windowMinHeight: 640
+
+    // ------------------------------------------------------------------ Corner radius
+    readonly property int radiusXs: 4
+    readonly property int radiusSm: 6
+    readonly property int radiusMd: 10
+    readonly property int radiusLg: 14
+    // Pills: prefer height / 2 in QML; this value mirrors the CSS token.
+    readonly property int radiusPill: 999
+
+    // ------------------------------------------------------------------ Shadow (MultiEffect, single layer)
+    // --shadow-1: 0 2px 8px rgba(0,0,0,0.40), hovered poster
+    readonly property color shadow1Color: "#66000000"
+    readonly property real shadow1Blur: 0.3
+    readonly property int shadow1VerticalOffset: 2
+    // --shadow-2: 0 12px 32px rgba(0,0,0,0.55), menu / dialog / panel
+    readonly property color shadow2Color: "#8C000000"
+    readonly property real shadow2Blur: 0.8
+    readonly property int shadow2VerticalOffset: 12
+
+    // ------------------------------------------------------------------ Focus
+    readonly property int focusRingWidth: 2
+    readonly property int focusRingOffset: 2
+    readonly property color focusRingColor: colorAccent
+
+    // ------------------------------------------------------------------ Motion (ms)
+    readonly property int motionFast: 120
+    readonly property int motionBase: 200
+    readonly property int motionSlow: 320
+    readonly property int motionSkeleton: 1200
+    readonly property int easeOut: Easing.OutCubic
+    readonly property int easeInOut: Easing.InOutCubic
+    readonly property real posterHoverScale: 1.05
+    readonly property int controlsHideDelay: 3000
+    readonly property int osdDuration: 1500
+
+    // ------------------------------------------------------------------ QML-only (no CSS token; prototype values)
+    // Player seek bar (s06-player .seek): 20 px hit area, 4 px track (white 25 %), 14 px knob.
+    readonly property int seekBarHeight: 20
+    readonly property int seekTrackHeight: 4
+    readonly property int seekKnobSize: 14
+    readonly property color colorSeekTrack: "#40FFFFFF"
+    // Player bottom bar: scrim starts this far above the controls (.p-bottom padding-top 60 px).
+    readonly property int playerBarScrimHeight: 60
+    // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
+    readonly property int diagnosticsPanelWidth: 360
+    readonly property int diagnosticsLabelWidth: 136
+}

@@ -3,7 +3,7 @@
 - **Durum:** todo   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 2
 - **Story:** US-002, US-016, US-033, NFR-09 (altyapı; ADR-003)
-- **Bağımlılık:** T-002
+- **Bağımlılık:** T-002, T-046
 
 ## Hedef
 Tüm kalıcı verinin tutulacağı SQLite veritabanını, göç altyapısını ve SQL'i kapsülleyen repository sınıflarını kur.
@@ -20,6 +20,12 @@ Tüm kalıcı verinin tutulacağı SQLite veritabanını, göç altyapısını v
 - [ ] Çökme dayanıklılığı: playback_state'e yazılan değer, bağlantı `close()` edilmeden süreç sonlandırılsa bile (test: alt süreçte yaz + `std::_Exit`) yeniden açılışta okunur (NFR-09).
 
 ## Teknik notlar
+
+> **T-002 review notu (orkestratör):** Bu görev profile (DB/QSettings) yazan ilk kodu getiriyor. Önce test izolasyonunu tamamla: test main, `MAKARA_TEST_ISOLATED` yoksa kendi `TempDataDir` + XDG/TMPDIR dizinlerini kurmalı; aksi hâlde `./build/dev/tests/<test>` doğrudan çalıştırıldığında gerçek `~/.local/share/makara`'ya yazar. Aynı görevde: `makara_add_test()` içinde `TIMEOUT_SIGNAL_NAME SIGTERM` + `TIMEOUT_SIGNAL_GRACE_PERIOD`, `run_isolated.sh` çocuğu `setsid` ile başlatıp grubu öldürsün; `LogCapture` iç içe PassThrough özyineleme hatası (segfault) düzeltilip test edilsin; `make_fixtures.sh` çalışma dizini `$out/.work.XXXXXX` olsun. Ayrıntı: T-002 görev dosyası Review sonucu.
+
+
+> **T-001 review notu (orkestratör):** `organizationName` bilinçli olarak boş. QSettings varsayılan kurucusu `~/.config/makara.local/` altına yazar; QSettings her yerde AppPaths'ten gelen açık yol + `QSettings::IniFormat` ile kurulmalı (ADR-003: `~/.config/makara/makara.conf`). ~~QML'e açılan C++ sınıfları `makara_qml` hedefine eklenmeli~~ **(T-003 review ile değişti)**: sınıflar `makara_services`'te kalır; `makara_qml`'de yalnızca ince `QML_FOREIGN` + `QML_SINGLETON` + `create()` kayıt struct'ları olur. Bkz. T-046.
+
 - ADR-003. Qt SQL: `QSqlDatabase::addDatabase("QSQLITE", connectionName)`; tek bağlantı ana thread'de. Göç dosyaları Qt resource (`:/migrations/`).
 - `QSqlQuery` hazırlıklı ifadeler; string birleştirme ile SQL yok.
 - Zaman damgaları `QDateTime::currentSecsSinceEpoch()` — testte enjekte edilebilir `Clock` kullan (`src/core/Clock.h`).

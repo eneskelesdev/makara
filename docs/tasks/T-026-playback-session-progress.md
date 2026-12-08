@@ -22,6 +22,9 @@ konum kaydı, 30 sn altı/%90 üstü kuralları, kayıtlı ses/altyazı izi ve g
 - [ ] `last_played_at` her kayıtta güncellenir (İzlemeye devam et sıralaması için).
 
 ## Teknik notlar
+
+> **T-004 review notu (orkestratör):** Kesik dosya tespiti bir sezgi (`MpvEngine::isPrematureEof`, `m_furthestPosition`). Ortadan kesilmiş bir filmde kullanıcı %90 ve sonrasına sararsa ya da sona yakından devam ederse motor `Eof` raporlar (hata yerine normal bitiş). Bu durumda film yanlışlıkla "izlendi" sayılabilir; ayrıca kesik filmde hata ancak kesik noktaya gelince gelir. İlerleme/izlendi kuralı bu iki durumu hesaba katmalı (ör. `Eof` anındaki gerçek oynatılan konum %90'ın altındaysa izlendi işaretleme).
+
 - ADR-010: süreler enjekte (`saveIntervalMs`). Kayıt DB yazımı ana thread'de, hafif (tek satır UPSERT).
 - `PlayRequest { fileId, mode: Resume | Start | Ask }` → `Ask` modunda UI seçim diyaloğu (T-021/T-028).
 - `hidden_from_continue` yeni bir izlemede 0'a çekilir (T-028 kuralı).

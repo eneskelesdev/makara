@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Layered static libraries (ADR-010). Dependency direction: services -> data -> core.
+
+# core: pure logic, Qt Core only (no network, database, file system or mpv).
+add_library(makara_core STATIC
+    core/CorePlaceholder.cpp
+)
+target_include_directories(makara_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core")
+target_link_libraries(makara_core PUBLIC Qt6::Core)
+
+# data: Database, migrations, repositories (Qt SQL).
+add_library(makara_data STATIC
+    data/DataPlaceholder.cpp
+)
+target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_link_libraries(makara_data PUBLIC makara_core Qt6::Sql)
+
+# services: library/, player/, net/, platform/, ui/ (view-models and list models).
+# QML-exposed classes are registered by thin QML_FOREIGN structs in makara_qml (qml/registration, T-046 pattern; the
+# older platform/LanguageManager and platform/Fmt are still compiled into makara_qml until T-046 moves them).
+add_library(makara_services STATIC
+    platform/AppPaths.cpp
+    platform/AppPaths.h
+    player/HwdecConfig.cpp
+    player/HwdecConfig.h
+    player/MpvEngine.cpp
+    player/MpvEngine.h
+    player/MpvVideoItem.cpp
+    player/MpvVideoItem.h
+    player/PlayerEngine.cpp
+    player/PlayerEngine.h
+    player/PlayerLog.cpp
+    player/PlayerLog.h
+    ui/LaunchContext.cpp
+    ui/LaunchContext.h
+    ui/PlayerPageModel.cpp
+    ui/PlayerPageModel.h
+)
+target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(makara_services PUBLIC
+    makara_core
+    makara_data
+    Qt6::Gui
+    Qt6::Network
+    Qt6::DBus
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::Svg
+    MpvQt::MpvQt
+)
+# Metatypes (moc JSON) of the services, so makara_qml can register them with QML_FOREIGN. MpvQt ships no metatypes:
+# moc's JSON for MpvAbstractItem is generated here so QML knows VideoSurface's base classes (QQuickItem properties).
+get_target_property(mpvqt_include_dirs MpvQt::MpvQt INTERFACE_INCLUDE_DIRECTORIES)
+find_file(MAKARA_MPVQT_ITEM_HEADER mpvabstractitem.h PATHS ${mpvqt_include_dirs} NO_DEFAULT_PATH REQUIRED)
+set(mpvqt_item_moc "${CMAKE_CURRENT_BINARY_DIR}/mpvqt_metatypes/moc_mpvabstractitem.cpp")
+add_custom_command(
+    OUTPUT "${mpvqt_item_moc}.json"
+    COMMAND Qt6::moc --output-json -o "${mpvqt_item_moc}" "${MAKARA_MPVQT_ITEM_HEADER}"
+    DEPENDS "${MAKARA_MPVQT_ITEM_HEADER}"
+    COMMENT "Generating QML metatypes for MpvQt's MpvAbstractItem"
+    VERBATIM
+)
+qt_extract_metatypes(makara_services MANUAL_MOC_JSON_FILES "${mpvqt_item_moc}.json")
+
+# app: command line parsing, --diag-run (main.cpp itself is the executable's only source).
+add_library(makara_app STATIC
+    app/CommandLine.cpp
+    app/CommandLine.h
+    app/DiagRun.cpp
+    app/DiagRun.h
+)
+target_include_directories(makara_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
+target_link_libraries(makara_app PUBLIC Qt6::Core makara_services)

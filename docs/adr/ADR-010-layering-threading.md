@@ -45,3 +45,6 @@ ve ağ arayüzü dondurmamalı (NFR-03: hiçbir etkileşim 100 ms'den uzun yanı
 ## Sonuçlar (artı/eksi)
 - Artı: Saf mantık %100 birim test edilebilir; QML testleri sahte servislerle deterministik.
 - Eksi: `AppContext` büyüyebilir; servis sayısı artınca alt bileşenlere bölünür.
+
+## Güncelleme (2026-12-05, T-001)
+QML modülü `Makara`, yürütülebilir dosyaya değil `makara_qml` statik kütüphanesine (+ `makara_qmlplugin`) bağlandı; `main.cpp` `Q_IMPORT_QML_PLUGIN(MakaraPlugin)` kullanır. Gerekçe: testlerin aynı modülü yükleyebilmesi. Sonuç: QML'e açılan tüm C++ sınıfları `makara_qml` hedefine eklenir.

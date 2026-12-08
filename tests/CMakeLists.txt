@@ -1,0 +1,345 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Test infrastructure (ADR-005). Every test is its own executable (or script) registered with CTest through
+# makara_add_test() / makara_add_qml_test(); see the helper documentation below.
+
+find_package(Qt6 REQUIRED COMPONENTS QuickTest)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# Generated media fixtures (tools/make_fixtures.sh) live here, never in the source tree.
+set(MAKARA_MEDIA_FIXTURES_DIR "${CMAKE_BINARY_DIR}/fixtures")
+set(MAKARA_ALLOWED_TEST_LABELS unit integration qml perf gpu live)
+set(MAKARA_RUN_ISOLATED "${CMAKE_CURRENT_SOURCE_DIR}/support/run_isolated.sh")
+
+# ---------------------------------------------------------------------------------------------------- support code
+# Core-only helpers usable from every C++ test: TempDataDir, LogCapture, MediaFixtures.
+add_library(makara_test_support STATIC
+    support/LogCapture.cpp
+    support/LogCapture.h
+    support/MediaFixtures.cpp
+    support/MediaFixtures.h
+    support/TempDataDir.cpp
+    support/TempDataDir.h
+)
+target_include_directories(makara_test_support PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/support")
+target_link_libraries(makara_test_support PUBLIC Qt6::Core Qt6::Test)
+target_compile_definitions(makara_test_support PRIVATE MAKARA_MEDIA_FIXTURES_DIR="${MAKARA_MEDIA_FIXTURES_DIR}")
+
+# QML test hook: TestAppContext (isolated profile + LanguageManager; fake services once AppContext exists).
+add_library(makara_qml_test_support STATIC
+    support/TestAppContext.cpp
+    support/TestAppContext.h
+)
+target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_qml Qt6::Qml)
+
+# Scriptable fakes of the service interfaces (FakePlayerEngine, ...); they need the service headers.
+add_library(makara_test_fakes STATIC
+    support/FakePlayerEngine.cpp
+    support/FakePlayerEngine.h
+)
+target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
+
+# ---------------------------------------------------------------------------------------------------- helpers
+# makara_add_test(NAME tst_x
+#                 SOURCES a.cpp ...        | COMMAND <program> [args...]   (exactly one of the two)
+#                 LABELS unit|integration|qml|perf|gpu|live ...
+#                 [LIBS targets...] [DEFINES NAME=value ...] [ENV NAME=value ...]
+#                 [FIXTURES fixtures_media ...] [TIMEOUT seconds])
+#
+# SOURCES builds build/<preset>/tests/<NAME> (linked with makara_test_support + Qt6::Test + LIBS); COMMAND registers
+# a script test (Python, shell). Every test runs through support/run_isolated.sh: a fresh temporary directory per
+# run provides MAKARA_DATA_DIR, MAKARA_CONFIG_DIR, XDG_*_HOME and TMPDIR, and is deleted afterwards. Tests run with
+# QT_QPA_PLATFORM=offscreen and QT_QUICK_BACKEND=software, except `gpu` tests which use the real session.
+# FIXTURES adds FIXTURES_REQUIRED (e.g. fixtures_media: generated media in build/<preset>/fixtures).
+# A QSKIP in initTestCase() marks the whole test as "Skipped" in CTest (not passed, not failed).
+function(makara_add_test)
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "NAME;TIMEOUT" "SOURCES;COMMAND;LABELS;LIBS;DEFINES;ENV;FIXTURES")
+    if(arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "makara_add_test: unknown arguments: ${arg_UNPARSED_ARGUMENTS}")
+    endif()
+    if(NOT arg_NAME MATCHES "^tst_")
+        message(FATAL_ERROR "makara_add_test: NAME must start with tst_ (got '${arg_NAME}')")
+    endif()
+    if((arg_SOURCES AND arg_COMMAND) OR (NOT arg_SOURCES AND NOT arg_COMMAND))
+        message(FATAL_ERROR "makara_add_test(${arg_NAME}): give exactly one of SOURCES or COMMAND")
+    endif()
+    if(NOT arg_LABELS)
+        message(FATAL_ERROR "makara_add_test(${arg_NAME}): LABELS is required (${MAKARA_ALLOWED_TEST_LABELS})")
+    endif()
+    foreach(label IN LISTS arg_LABELS)
+        if(NOT label IN_LIST MAKARA_ALLOWED_TEST_LABELS)
+            message(FATAL_ERROR "makara_add_test(${arg_NAME}): unknown label '${label}' (${MAKARA_ALLOWED_TEST_LABELS})")
+        endif()
+    endforeach()
+
+    if(arg_SOURCES)
+        qt_add_executable(${arg_NAME} ${arg_SOURCES})
+        # Shared distro Qt: QML imports resolve at run time; skip the static-Qt import scan (see CMakeLists.txt).
+        set_target_properties(${arg_NAME} PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+        target_link_libraries(${arg_NAME} PRIVATE makara_test_support Qt6::Test ${arg_LIBS})
+        if(arg_DEFINES)
+            target_compile_definitions(${arg_NAME} PRIVATE ${arg_DEFINES})
+        endif()
+        set(command "$<TARGET_FILE:${arg_NAME}>")
+    else()
+        set(command ${arg_COMMAND})
+    endif()
+
+    add_test(NAME ${arg_NAME} COMMAND bash "${MAKARA_RUN_ISOLATED}" ${arg_NAME} ${command})
+
+    set(env ${arg_ENV})
+    if(NOT "gpu" IN_LIST arg_LABELS)
+        list(PREPEND env "QT_QPA_PLATFORM=offscreen" "QT_QUICK_BACKEND=software")
+    endif()
+    if(NOT arg_TIMEOUT)
+        set(arg_TIMEOUT 300)
+    endif()
+    set_tests_properties(${arg_NAME} PROPERTIES
+        LABELS "${arg_LABELS}"
+        ENVIRONMENT "${env}"
+        TIMEOUT ${arg_TIMEOUT}
+        SKIP_REGULAR_EXPRESSION "SKIP   : [^\n]*::initTestCase\\(\\)"
+    )
+    if(arg_FIXTURES)
+        set_tests_properties(${arg_NAME} PROPERTIES FIXTURES_REQUIRED "${arg_FIXTURES}")
+    endif()
+endfunction()
+
+# makara_add_qml_test(NAME tst_X QML_FILE qml/tst_X.qml [LABELS ...] [LIBS ...] [FIXTURES ...] [TIMEOUT s])
+# Builds a Qt Quick Test executable from qml/qml_test_main.cpp that runs exactly one QML file, with the Makara
+# QML module (statically linked) and the TestAppContext hook. Label `qml` is always added.
+function(makara_add_qml_test)
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "NAME;QML_FILE;TIMEOUT" "LABELS;LIBS;FIXTURES;ENV")
+    if(arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "makara_add_qml_test: unknown arguments: ${arg_UNPARSED_ARGUMENTS}")
+    endif()
+    cmake_path(ABSOLUTE_PATH arg_QML_FILE BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE qml_file)
+    if(NOT EXISTS "${qml_file}")
+        message(FATAL_ERROR "makara_add_qml_test(${arg_NAME}): QML file not found: ${qml_file}")
+    endif()
+    set(labels qml ${arg_LABELS})
+    list(REMOVE_DUPLICATES labels)
+    set(extra)
+    if(arg_TIMEOUT)
+        list(APPEND extra TIMEOUT ${arg_TIMEOUT})
+    endif()
+    makara_add_test(NAME ${arg_NAME}
+        SOURCES qml/qml_test_main.cpp
+        LABELS ${labels}
+        LIBS makara_qml_test_support makara_qmlplugin Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickTest ${arg_LIBS}
+        DEFINES
+            QUICK_TEST_SOURCE_DIR="${qml_file}"
+            MAKARA_QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/qml"
+        ENV ${arg_ENV}
+        FIXTURES ${arg_FIXTURES}
+        ${extra}
+    )
+endfunction()
+
+# ---------------------------------------------------------------------------------------------------- fixtures
+# Media fixtures are generated once per build tree before any test that declares FIXTURES fixtures_media.
+# Without ffmpeg this prints a warning and passes; the dependent tests then QSKIP("ffmpeg yok").
+add_test(NAME fixtures_media
+    COMMAND bash "${PROJECT_SOURCE_DIR}/tools/make_fixtures.sh" "${MAKARA_MEDIA_FIXTURES_DIR}")
+set_tests_properties(fixtures_media PROPERTIES
+    FIXTURES_SETUP fixtures_media
+    LABELS "fixtures"
+    TIMEOUT 300
+)
+
+# ---------------------------------------------------------------------------------------------------- unit
+makara_add_test(NAME tst_smoke SOURCES unit/tst_smoke.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_temp_data_dir SOURCES unit/tst_temp_data_dir.cpp LABELS unit)
+makara_add_test(NAME tst_log_capture SOURCES unit/tst_log_capture.cpp LABELS unit)
+
+# AppInfo: name and version come from one place (CMake project(VERSION)).
+makara_add_test(NAME tst_app_info
+    SOURCES unit/tst_app_info.cpp
+    LABELS unit
+    LIBS makara_app_info
+    DEFINES MAKARA_EXPECTED_VERSION="${PROJECT_VERSION}"
+)
+
+# ---------------------------------------------------------------------------------------------------- integration
+# Main window + Theme singleton, loaded from the statically linked Makara QML module.
+foreach(test_name IN ITEMS tst_main_window tst_theme_tokens)
+    makara_add_test(NAME ${test_name}
+        SOURCES integration/${test_name}.cpp
+        LABELS integration
+        LIBS makara_qmlplugin makara_qml Qt6::Gui Qt6::Qml Qt6::Quick
+        DEFINES MAKARA_TOKENS_CSS="${PROJECT_SOURCE_DIR}/docs/design/tokens.css"
+    )
+endforeach()
+
+# tools/make_fixtures.sh output: stream layout, broken/empty/text files, CP1254, idempotence and determinism.
+makara_add_test(NAME tst_media_fixtures
+    SOURCES integration/tst_media_fixtures.cpp
+    LABELS integration
+    FIXTURES fixtures_media
+    DEFINES MAKARA_MAKE_FIXTURES_SCRIPT="${PROJECT_SOURCE_DIR}/tools/make_fixtures.sh"
+)
+
+# QA (T-001): scrim gradient stops, shadow blur, font fallbacks/weights (composite Theme tokens).
+makara_add_test(NAME tst_theme_scrims
+    SOURCES integration/tst_theme_scrims.cpp
+    LABELS integration
+    LIBS makara_qmlplugin Qt6::Gui Qt6::Qml Qt6::Quick
+)
+
+# QA (T-001): presets, target layering, main.cpp order, LICENSE / THIRD_PARTY / .gitignore / SPDX (static checks).
+makara_add_test(NAME tst_project_config
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/integration/tst_project_config.py"
+        "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}"
+    LABELS integration
+)
+
+# QA (T-001): tools/lint.sh fails on deliberate format / qmllint / SPDX errors, tools/format.sh fixes formatting
+# (scratch copy).
+makara_add_test(NAME tst_lint_tools
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/integration/tst_lint_tools.sh" "${PROJECT_SOURCE_DIR}"
+    LABELS integration
+    TIMEOUT 600
+)
+
+# ---------------------------------------------------------------------------------------------------- qml
+makara_add_qml_test(NAME tst_Theme QML_FILE qml/tst_Theme.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-003 (i18n)
+# Test-only translation catalogs (tests/fixtures/i18n): an ID that exists only in English proves the TR -> EN fallback.
+set(MAKARA_TEST_I18N_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n_fixture")
+qt_add_lrelease(
+    TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/makara_en.ts" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/makara_tr.ts"
+    QM_OUTPUT_DIRECTORY "${MAKARA_TEST_I18N_DIR}"
+    LRELEASE_TARGET tst_i18n_fixture_qm
+    NO_GLOBAL_TARGET
+)
+
+makara_add_test(NAME tst_language_manager
+    SOURCES unit/tst_language_manager.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    DEFINES
+        MAKARA_TEST_I18N_DIR="${MAKARA_TEST_I18N_DIR}"
+        MAKARA_EN_TS="${PROJECT_SOURCE_DIR}/i18n/makara_en.ts"
+        MAKARA_TR_TS="${PROJECT_SOURCE_DIR}/i18n/makara_tr.ts"
+)
+add_dependencies(tst_language_manager tst_i18n_fixture_qm)
+
+# QA (T-003): default settings path, persistence, plural forms of every numerus ID, missing Turkish catalog.
+makara_add_test(NAME tst_i18n_acceptance
+    SOURCES unit/tst_i18n_acceptance.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    DEFINES
+        MAKARA_TEST_I18N_DIR="${MAKARA_TEST_I18N_DIR}"
+        MAKARA_EN_TS="${PROJECT_SOURCE_DIR}/i18n/makara_en.ts"
+        MAKARA_TR_TS="${PROJECT_SOURCE_DIR}/i18n/makara_tr.ts"
+)
+add_dependencies(tst_i18n_acceptance tst_i18n_fixture_qm)
+
+makara_add_test(NAME tst_fmt SOURCES unit/tst_fmt.cpp LABELS unit LIBS makara_qml Qt6::Qml)
+makara_add_test(NAME tst_command_line SOURCES unit/tst_command_line.cpp LABELS unit LIBS makara_app)
+
+# Translation consistency over the real sources (ADR-008); also run by tools/lint.sh.
+makara_add_test(NAME tst_i18n_check
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/i18n_check.py" --root "${PROJECT_SOURCE_DIR}"
+    LABELS unit
+)
+
+# i18n_import.py (conversion, plurals, idempotence) and i18n_check.py (failure cases) on scratch copies.
+makara_add_test(NAME tst_i18n_tools
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/unit/tst_i18n_tools.py" "${PROJECT_SOURCE_DIR}"
+    LABELS unit
+)
+
+makara_add_qml_test(NAME tst_Retranslate QML_FILE qml/tst_Retranslate.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-004 (player engine)
+makara_add_test(NAME tst_hwdec_config SOURCES unit/tst_hwdec_config.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_mpv_engine_mapping SOURCES unit/tst_mpv_engine_mapping.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_fake_player_engine SOURCES unit/tst_fake_player_engine.cpp LABELS unit LIBS makara_test_fakes)
+
+# Real libmpv (MpvController thread, vo=null, ao=null) on the generated media.
+makara_add_test(NAME tst_mpv_engine_headless
+    SOURCES integration/tst_mpv_engine_headless.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+)
+
+# QA (T-004): normal EOF vs Error edge cases, unplayable inputs, hwdec fallback, teardown under ASan.
+makara_add_test(NAME tst_mpv_engine_qa
+    SOURCES integration/tst_mpv_engine_qa.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+    TIMEOUT 120
+)
+
+# QA (T-004): QML VideoSurface (MpvVideoItem) destroyed while playing / during an error end-file (no hang, no crash).
+makara_add_test(NAME tst_video_surface_teardown
+    SOURCES integration/tst_video_surface_teardown.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
+# VideoSurface from the Makara QML module (registration, engine property, startup options, hwdec priority).
+makara_add_test(NAME tst_video_surface
+    SOURCES integration/tst_video_surface.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+)
+
+# ---------------------------------------------------------------------------------------------------- T-005 (spike player)
+makara_add_test(NAME tst_player_page_model SOURCES unit/tst_player_page_model.cpp LABELS unit LIBS makara_test_fakes)
+makara_add_test(NAME tst_diag_run SOURCES unit/tst_diag_run.cpp LABELS unit LIBS makara_app makara_test_fakes)
+makara_add_qml_test(NAME tst_PlayerPageBasic QML_FILE qml/tst_PlayerPageBasic.qml)
+
+# --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
+makara_add_test(NAME tst_diag_run_gpu
+    SOURCES integration/tst_diag_run_gpu.cpp
+    LABELS gpu
+    LIBS Qt6::Gui
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+add_dependencies(tst_diag_run_gpu makara)
+
+# QA: load() before the MpvQt render context is ready plays audio only; PlayerPage waits for `ready`.
+makara_add_test(NAME tst_player_page_gpu
+    SOURCES integration/tst_player_page_gpu.cpp
+    LABELS gpu
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
+# ---------------------------------------------------------------------------------------------------- gpu / live
+# Excluded from the default run (ctest --preset dev = -LE "gpu|live"); run by hand, e.g.
+#   ctest --test-dir build/dev -L gpu --output-on-failure
+makara_add_test(NAME tst_gpu_opengl_context SOURCES integration/tst_gpu_opengl_context.cpp LABELS gpu LIBS Qt6::Gui)
+makara_add_test(NAME tst_live_example SOURCES integration/tst_live_example.cpp LABELS live)
+
+# ---------------------------------------------------------------------------------------------------- QA (T-002)
+# QML test hook: TestAppContext current/engine/profile lifecycle.
+makara_add_test(NAME tst_test_app_context
+    SOURCES unit/tst_test_app_context.cpp
+    LABELS unit
+    LIBS makara_qml_test_support Qt6::Qml
+)
+
+# run_isolated.sh: per-run temporary profile, cleanup on success/failure/SIGTERM, exit status, KEEP flag.
+makara_add_test(NAME tst_run_isolated
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/integration/tst_run_isolated.sh" "${PROJECT_SOURCE_DIR}"
+    LABELS integration
+)
+
+# CTest registry follows the makara_add_test() contract; bad helper calls fail at configure time.
+makara_add_test(NAME tst_test_registry
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/integration/tst_test_registry.py"
+        "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}"
+    LABELS integration
+    TIMEOUT 600
+)
