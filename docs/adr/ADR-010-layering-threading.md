@@ -68,3 +68,17 @@ birbirine (ör. `MatchService` → `LanguageManager`) hedef döngüsü olmadan b
   bağlı olduğundan saf `core` değildir.
 - **`makara_app` hedefi** (T-005): `src/app/` altındaki `CommandLine` ve `DiagRun` statik kütüphanesi; `main.cpp`
   yürütülebilirin tek kaynağıdır. `makara_app` → `makara_services`. `AppContext` de buraya eklenecektir.
+
+## Güncelleme (2026-12-09, T-009 ve Batch 1–2 uyumu)
+- **`AppContext` yazıldı** (`src/app/AppContext.{h,cpp}`, `makara_app`): `Database`, `VolumeSource`, `Router`,
+  `WindowGeometry`, `FolderService`'in sahibidir; `createDefault()` gerçek grafiği kurar, `current()`/`setCurrent()`
+  QML kayıt struct'larının kaynağıdır. `LanguageManager` ve `LaunchContext` AppContext'e ait değildir; `main.cpp` onları
+  önce kurar (profil açılamazsa da çeviriler hazırdır).
+- **Bağımlılık yönü (T-046 notundaki zincirin tamamı):** `makara_qml` → `makara_app` → `makara_services` →
+  `makara_data` → `makara_core`. `makara_qml`, kayıt struct'larının `AppContext::current()`'i çağırabilmesi için
+  `makara_app`'e bağlanır; `makara_app` QML modülüne bağlanmaz.
+- **Katman listesi düzeltmesi:** Yukarıdaki "Karar" bölümünde `Fmt`'nin `src/core` altında sayılması hatalıdır (T-046);
+  ayrıca `src/ui` `makara_services` içindedir ve `src/app` servislerin **üstündedir** (composition root), madde 3'teki
+  sıra bağımlılık yönünü değil sorumluluk listesini gösterir.
+- **Loglama:** kategori listesine `makara.ui` (`src/ui/UiLog`, T-008) eklendi. `makara.scan` ve `makara.net` henüz yok.
+- **`errorMessageId(ErrorCode)`** henüz yazılmadı; kullanıcıya hata gösteren ilk görev (T-047) ekler.

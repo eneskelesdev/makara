@@ -62,3 +62,22 @@ Seçenekler:
 - Eksi: Linux'a özgü (MVP hedefi zaten Linux). Diğer platformlar için ayrı `VolumeSource` gerekir.
 - Eksi: mountinfo POLLPRI davranışı çekirdeğe bağlı; periyodik yoklama güvenlik ağı olarak kalır.
 - Gerçek disk tak/çıkar senaryoları elle doğrulanır (ADR-005).
+
+## Güncelleme (2026-12-09, Batch 2 uyumu; T-007/T-009)
+Karar değişmedi; uygulamada netleşen kurallar (sözleşme: `src/platform/FolderLocator.h`; özet: `docs/04-architecture.md`
+"Disk ve klasör çözümleme"):
+- Çözümleme serbest fonksiyon değil `FolderLocator::resolve(folder, volumes, probe, lastSeen = nullopt)` (statik, saf).
+  `lastSeen` (`volumes` satırı) yalnız çevrimdışı diskin adını verir. `FolderResolution`'a `mountPoint` ve `label`
+  eklendi; madde 3'teki `remountedFrom` adı `remounted` + `previousPath` oldu. Yol güncellemesini `FolderLocator` değil
+  `FolderService` yapar (`last_abs_path`, `previous_abs_path`, `volumes`).
+- **UUID karşılaştırması harfe duyarsızdır** (NTFS/vfat UUID'leri büyük, ext4 küçük harf gelir).
+- **İç içe mount:** diskten sonra klasör yoluna ya da bağlama noktası ile klasör arasına bağlanan başka bir mount
+  klasörü gizler → `Offline`. Dosya sistemi bağlı ama klasörü içeren alt birim/bind bağlı değilse → `Offline`
+  (`MissingOnDisk` değil).
+- **Path modu (madde 3'teki "yol erişilebilirse Online" kuralının daraltılması):** klasör yalnızca okunabilir **ve**
+  onu tutan en uzun önekli mount'un UUID'i yoksa (ya da hiçbir mount tutmuyorsa) `Online`. Bağlı olmayan paylaşımın
+  sistem diskinde bıraktığı boş bağlama noktası dizini böylece `Offline` sayılır (US-021).
+- **Ekleme ön koşulu:** `identifyPath` kanonik yol ister; `FolderService::addFolder` sembolik bağları çözer
+  (`canonicalFilePath`) ve yinelenme kontrolünü de kanonik yolla yapar.
+- **Bilinen sınırlar:** tmpfs listelenmediği için `/tmp` altı ve gvfs (`/run/user/*/gvfs`) paylaşımları sistem diskinin
+  UUID'iyle kaydolur; paylaşım gidince `MissingOnDisk` olur (kayıtlar korunur).
