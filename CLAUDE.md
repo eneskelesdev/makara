@@ -110,6 +110,7 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Çoğul: `qsTrId("ep_count", n)` + `.ts`'te numerus. Sayı/süre biçimi yalnızca `Fmt` singleton'ı ile (TR virgül, EN nokta).
 - `Fmt` çağıran bağlama dil değişimini `revision` ile izler: `text: { Fmt.revision; return Fmt.speed(x); }` (virgül ifadesi değil; ADR-008).
 - Artık kullanılmayan bir kimliği silmek için iki `.ts` dosyasından elle kaldır (lupdate kataloğu kimlikleri kendiliğinden silmez).
+- `i18n_check` handler içi atamaları (`text = "x"`), `Binding { value: ... }` ve metin adı taşımayan özellikleri taramaz; bunlar review'da elle kontrol edilir. `i18n-allow` gerekçeli olmalı ve mümkünse literal'in kendi satırında durmalı.
 - Rozetlerde büyük harf dönüşümü yok (`font.capitalization` kullanma).
 - İstisna: TMDB atıf cümlesi İngilizce sabit kalır (US-025).
 

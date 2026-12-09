@@ -46,3 +46,4 @@ Must'ların sonunda iki dilin eksiksiz olduğunu, sayı/süre/çoğul biçimleri
 - (T-009 review) `dlg_remove_text` çoğul biçimde değil (EN: "The 1 items"); numerus'a taşı. Ayrıca satırlardaki Ayrıntılar/Kaldır butonlarının `Accessible.name`'i her satırda aynı; klasör adını ekle.
 - (T-010 QA/review) Radyo grubunda ok tuşu yok (Genel > Dil). WAI-ARIA radiogroup deseni: grup tek Tab durağı, Yukarı/Aşağı seçimi taşır. Ortak bir `RadioGroup` bileşeni öner.
 - (T-010 review, nit) `qml/components/RadioRow.qml:83-90`: açıklama tek satır ve kırpılıyor; uzun metinde `wrapMode` gerekir.
+- (T-048 review, kabul kriteri olarak ekle) i18n_check'in taramadığı kalıplar elle denetlenir: handler içinde atama (`text = "x"`, `t.text = "X"`), `Binding { value: "..." }`, metin adı taşımayan özellikler (`property string heading: "..."`), değişkende/arama tablosunda tutulup döndürülen literal'ler. Bulunanlar `qsTrId`'ye taşınır. Ayrıca her `i18n-allow` gerekçeli mi bakılır.

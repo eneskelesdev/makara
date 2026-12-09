@@ -35,7 +35,7 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
 
 - **Durum:** Batch 3 başladı (2026-12-09, kullanıcı onayı). Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 →
-  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi commit edildi. Sürüyordu: T-048 developer.
+  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi ve T-048 commit edildi. Sürüyordu: T-011 developer.
 - **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi) + T-048 (i18n_check ifade bazlı). Başında architect ile `docs/04-architecture.md`
   güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
