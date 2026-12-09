@@ -29,12 +29,12 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-09. Batch 2 bitti, `batch-02` dalı, çalışma ağacı temiz.
+Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
 
-- **Durum:** G5 (Batch 2) kullanıcı onayı bekleniyor. Rapor: `docs/reviews/batch-02.md` (kullanıcıya sorulan 4 karar
-  ve elle test adımları orada).
-- **Onay gelince:** karar günlüğüne yaz → `batch-02`'yi main'e `--no-ff` merge et → `batch-03` dalı aç → Batch 3
-  (T-011–T-016). Batch 3 başında architect ile `docs/04-architecture.md` güncellemesi önerildi (raporda madde 6).
+- **Durum:** Batch 2 onaylandı ve main'e merge edildi (e91096a). `batch-03` dalı açık, henüz görev başlamadı.
+  Kullanıcıdan bekleniyor: i18n_check takip görevi kararı ve Batch 3'e başlama onayı.
+- **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi). Başında architect ile `docs/04-architecture.md`
+  güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
   commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder. Her commit
   sonrası bu not güncellenir.
