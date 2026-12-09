@@ -44,6 +44,43 @@ QString fsRootOf(const MountedVolume &volume)
     return volume.fsRoot.isEmpty() ? QStringLiteral("/") : QDir::cleanPath(volume.fsRoot);
 }
 
+// The mount that holds `path`: the longest mount point containing it; on the same mount point the later mount (on
+// top) wins.
+std::optional<qsizetype> containingMount(const QString &path, const QList<MountedVolume> &volumes)
+{
+    std::optional<qsizetype> best;
+    for (qsizetype i = 0; i < volumes.size(); ++i) {
+        const QString mountPoint = QDir::cleanPath(volumes[i].mountPoint);
+        if (!FolderLocator::isPathWithin(path, mountPoint)) {
+            continue;
+        }
+        if (!best || mountPoint.size() >= QDir::cleanPath(volumes[*best].mountPoint).size()) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+// True if a mount made after `index` sits on `path` or on a directory between the mount point of `index` and `path`:
+// the folder then shows that other file system's contents (QA T-007, US-033).
+bool isCoveredByLaterMount(const QList<MountedVolume> &volumes, qsizetype index, const QString &path)
+{
+    const QString base = QDir::cleanPath(volumes[index].mountPoint);
+    for (qsizetype i = index + 1; i < volumes.size(); ++i) {
+        const QString mountPoint = QDir::cleanPath(volumes[i].mountPoint);
+        if (mountPoint.size() > base.size() && FolderLocator::isPathWithin(mountPoint, base) &&
+            FolderLocator::isPathWithin(path, mountPoint)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool sameUuid(const QString &a, const QString &b)
+{
+    return !a.isEmpty() && a.compare(b, Qt::CaseInsensitive) == 0;
+}
+
 } // namespace
 
 bool FolderLocator::isPathWithin(const QString &path, const QString &base)
@@ -84,14 +121,23 @@ FolderResolution FolderLocator::resolve(const FolderRecord &folder, const QList<
     if (folder.identityMode == FolderIdentityMode::Path) {
         result.absPath = folder.relPath;
         result.diskName = diskName(FolderIdentityMode::Path, {}, {}, folder.relPath);
-        result.status = probe.isReadableDir(folder.relPath) ? FolderStatus::Online : FolderStatus::Offline;
+        // The share's mount point is an empty directory on the disk below while the share is not mounted: the path
+        // counts only if the mount holding it has no UUID (the share itself), or if no mount is listed at all.
+        const QString path = QDir::cleanPath(folder.relPath);
+        const std::optional<qsizetype> holder = containingMount(path, volumes);
+        if (holder) {
+            result.mountPoint = volumes[*holder].mountPoint;
+        }
+        const bool heldByShare = !holder || volumes[*holder].uuid.isEmpty();
+        result.status =
+            heldByShare && probe.isReadableDir(folder.relPath) ? FolderStatus::Online : FolderStatus::Offline;
         return result;
     }
 
     QList<qsizetype> matches;
     QSet<QString> devices;
     for (qsizetype i = 0; i < volumes.size(); ++i) {
-        if (!folder.volumeUuid.isEmpty() && volumes[i].uuid == folder.volumeUuid) {
+        if (sameUuid(volumes[i].uuid, folder.volumeUuid)) {
             matches.append(i);
             devices.insert(deviceKey(volumes[i]));
         }
@@ -150,6 +196,10 @@ FolderResolution FolderLocator::resolve(const FolderRecord &folder, const QList<
         result.remounted = true;
         result.previousPath = folder.lastAbsPath;
     }
+    if (isCoveredByLaterMount(volumes, *best, bestPath)) {
+        result.status = FolderStatus::Offline;
+        return result;
+    }
     result.status = probe.isReadableDir(bestPath) ? FolderStatus::Online : FolderStatus::MissingOnDisk;
     return result;
 }
@@ -160,18 +210,7 @@ PathIdentity FolderLocator::identifyPath(const QString &absPath, const QList<Mou
     identity.absPath = QDir::cleanPath(absPath);
     identity.relPath = identity.absPath;
 
-    std::optional<qsizetype> best;
-    for (qsizetype i = 0; i < volumes.size(); ++i) {
-        const QString mountPoint = QDir::cleanPath(volumes[i].mountPoint);
-        if (!isPathWithin(identity.absPath, mountPoint)) {
-            continue;
-        }
-        // Longest mount point wins; on the same mount point the later mount (on top) wins.
-        if (!best || mountPoint.size() >= QDir::cleanPath(volumes[*best].mountPoint).size()) {
-            best = i;
-        }
-    }
-
+    const std::optional<qsizetype> best = containingMount(identity.absPath, volumes);
     if (best) {
         const MountedVolume &volume = volumes[*best];
         identity.mountPoint = volume.mountPoint;

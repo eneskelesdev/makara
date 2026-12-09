@@ -41,12 +41,14 @@ qt_add_qml_module(makara_qml
         pages/PlayerScreen.qml
         pages/SeriesDetailPage.qml
         pages/SettingsPage.qml
+        pages/settings/LibrarySection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/PlayerButton.qml
         player/PlayerPage.qml
     # Only thin QML_FOREIGN registration structs (ADR-010 update, T-046); the classes live in makara_services.
     SOURCES
+        registration/LibraryRegistration.h
         registration/PlatformRegistration.h
         registration/PlayerRegistration.h
         registration/UiRegistration.h
@@ -62,10 +64,14 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder-plus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/globe.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/hard-drive.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/trash-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
@@ -73,4 +79,4 @@ qt_add_resources(makara_qml "makara_icons"
 
 # qmltyperegistrar includes registration headers by file name.
 target_include_directories(makara_qml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/registration")
-target_link_libraries(makara_qml PUBLIC makara_services Qt6::Qml PRIVATE Qt6::Quick)
+target_link_libraries(makara_qml PUBLIC makara_app makara_services Qt6::Qml PRIVATE Qt6::Quick)

@@ -347,6 +347,14 @@
         <source>Folder can’t be read</source>
         <translation>Klasör okunamıyor</translation>
     </message>
+    <message id="err_library_db">
+        <source>Couldn’t update the library</source>
+        <translation>Kütüphane güncellenemedi</translation>
+    </message>
+    <message id="never_scanned">
+        <source>Not scanned yet</source>
+        <translation>Henüz taranmadı</translation>
+    </message>
     <message id="sort">
         <source>Sort:</source>
         <translation>Sırala:</translation>

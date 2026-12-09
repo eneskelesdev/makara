@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "AppContext.h"
+
+#include "Clock.h"
+#include "Database.h"
+#include "library/FolderService.h"
+#include "platform/AppPaths.h"
+#include "platform/FileSystemProbe.h"
+#include "platform/LinuxVolumeSource.h"
+#include "ui/Router.h"
+#include "ui/WindowGeometry.h"
+
+#include <utility>
+
+namespace {
+AppContext *s_current = nullptr;
+} // namespace
+
+AppContext::AppContext(Parts parts)
+    : m_parts(std::move(parts))
+{
+    Q_ASSERT(m_parts.database);
+    Q_ASSERT(m_parts.volumes);
+    if (!m_parts.clock) {
+        m_parts.clock = &SystemClock::instance();
+    }
+    if (!m_parts.probe) {
+        m_parts.probe = &RealFileSystemProbe::instance();
+    }
+    m_router = std::make_unique<Router>();
+    m_windowGeometry = std::make_unique<WindowGeometry>(m_parts.settingsFile);
+    // Resolves every folder against the first volume list right away (start-up order, step 2).
+    m_folders = std::make_unique<FolderService>(*m_parts.database, *m_parts.volumes, *m_parts.clock, *m_parts.probe,
+                                                FolderService::Options{.subtitlesDir = m_parts.subtitlesDir});
+}
+
+AppContext::~AppContext()
+{
+    if (s_current == this) {
+        s_current = nullptr;
+    }
+    // Services go before the database and the volume source they use.
+    m_folders.reset();
+    m_windowGeometry.reset();
+    m_router.reset();
+}
+
+std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
+{
+    if (auto dirs = AppPaths::ensureDataDirs(); !dirs) {
+        return std::unexpected(dirs.error());
+    }
+    auto database = Database::open(AppPaths::databaseFile());
+    if (!database) {
+        return std::unexpected(database.error());
+    }
+    return std::make_unique<AppContext>(Parts{
+        .database = std::move(*database),
+        .volumes = std::make_unique<LinuxVolumeSource>(),
+        .clock = nullptr,
+        .probe = nullptr,
+        .settingsFile = AppPaths::settingsFile(),
+        .subtitlesDir = AppPaths::subtitlesDir(),
+    });
+}
+
+Database &AppContext::database() const
+{
+    return *m_parts.database;
+}
+
+VolumeSource &AppContext::volumes() const
+{
+    return *m_parts.volumes;
+}
+
+Router &AppContext::router() const
+{
+    return *m_router;
+}
+
+WindowGeometry &AppContext::windowGeometry() const
+{
+    return *m_windowGeometry;
+}
+
+FolderService &AppContext::folders() const
+{
+    return *m_folders;
+}
+
+AppContext *AppContext::current()
+{
+    return s_current;
+}
+
+void AppContext::setCurrent(AppContext *context)
+{
+    s_current = context;
+}

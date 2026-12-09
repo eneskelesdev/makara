@@ -291,6 +291,11 @@ QtObject {
     readonly property color colorSeekTrack: "#40FFFFFF"
     // Player bottom bar: scrim starts this far above the controls (.p-bottom padding-top 60 px).
     readonly property int playerBarScrimHeight: 60
+    // Settings (s08-settings .s-main, .row-icon, .status::before, .kv): content column, list row icon tile, status dot.
+    readonly property int settingsContentMaxWidth: 900
+    readonly property int listRowIconSize: 40
+    readonly property int statusDotSize: 8
+    readonly property int settingsDetailLabelWidth: 160
     // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
     readonly property int diagnosticsPanelWidth: 360
     readonly property int diagnosticsLabelWidth: 136

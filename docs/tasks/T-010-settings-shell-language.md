@@ -42,3 +42,4 @@ Ayarlar sayfasını (sol gezinme: Genel · Kütüphane · TMDB · Altyazılar ·
 
 - (T-008 review, minor) `qml/components/Toast.qml:27,56`: işaretçi zaten toast üzerindeyken `show()` çağrılırsa sayaç yine başlıyor; yalnızca `!hover.hovered` iken başlat ve test ekle.
 - (T-008 review, minor) `qml/Theme.qml:278,282`: `topbarFade` gradient'i `colorTopbarFade` değerini literal hex olarak tekrarlıyor; özelliğe bağla.
+- (T-009 review) Kütüphane bölümünü (`qml/pages/settings/LibrarySection.qml`; T-009'da SettingsPage geçici olarak yalnız onu gösteriyor) ayarlar iskeletine bağla; `tst_Router.qml` ve `tst_ShellQa.qml` beklentilerini güncelle.

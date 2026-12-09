@@ -81,6 +81,8 @@ public:
     [[nodiscard]] std::expected<void, Error> setMatch(qint64 fileId, const MatchUpdate &match);
 
     [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listByFolder(qint64 folderId) const; // by rel_path
+    // Number of rows of the folder (present and missing).
+    [[nodiscard]] std::expected<int, Error> countByFolder(qint64 folderId) const;
     [[nodiscard]] std::expected<std::optional<MediaFileRecord>, Error> find(qint64 fileId) const;
     [[nodiscard]] std::expected<std::optional<MediaFileRecord>, Error> findByPath(qint64 folderId,
                                                                                   const QString &relPath) const;

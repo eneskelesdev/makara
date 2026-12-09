@@ -40,3 +40,7 @@ Must'ların sonunda iki dilin eksiksiz olduğunu, sayı/süre/çoğul biçimleri
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-009 review) `dlg_remove_text` çoğul biçimde değil (EN: "The 1 items"); numerus'a taşı. Ayrıca satırlardaki Ayrıntılar/Kaldır butonlarının `Accessible.name`'i her satırda aynı; klasör adını ekle.

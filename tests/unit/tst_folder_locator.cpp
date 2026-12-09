@@ -297,6 +297,60 @@ private slots:
         QCOMPARE(offline.absPath, QStringLiteral("/mnt/nas/Filmler"));
     }
 
+    // T-009 (review T-007): path mode counts only if the mount holding the path has no UUID. An unmounted share leaves
+    // its (readable, empty) mount point directory on the system disk: Offline, never "an empty folder" (US-021).
+    void pathModeUnmountedShareOnSystemDiskIsOffline()
+    {
+        const FolderRecord folder = pathFolder(QStringLiteral("/mnt/nas/Filmler"));
+        const FakeFileSystemProbe probe{QStringLiteral("/mnt/nas/Filmler")};
+        const MountedVolume root = FakeVolumeSource::volume(kUuid, QStringLiteral("/"));
+        const MountedVolume share = FakeVolumeSource::share(QStringLiteral("nas:/export"), QStringLiteral("/mnt/nas"));
+
+        QCOMPARE(FolderLocator::resolve(folder, {root, share}, probe).status, FolderStatus::Online);
+        QCOMPARE(FolderLocator::resolve(folder, {root, share}, probe).mountPoint, QStringLiteral("/mnt/nas"));
+        QCOMPARE(FolderLocator::resolve(folder, {root}, probe).status, FolderStatus::Offline);
+        // No listed mount holds the path at all (e.g. no mount table): the path alone decides.
+        QCOMPARE(FolderLocator::resolve(folder, {}, probe).status, FolderStatus::Online);
+        // A UUID-less root file system (libudev gave none): the folder was identified by path on it; still Online.
+        MountedVolume bareRoot = root;
+        bareRoot.uuid.clear();
+        QCOMPARE(FolderLocator::resolve(folder, {bareRoot}, probe).status, FolderStatus::Online);
+    }
+
+    // T-009: UUIDs are compared case-insensitively (tools differ in how they print FAT/NTFS serials).
+    void uuidMatchIgnoresCase()
+    {
+        const QList<MountedVolume> volumes{FakeVolumeSource::volume(QStringLiteral("ABCD-1234"), "/media/u/Arsiv")};
+        const FolderResolution r =
+            FolderLocator::resolve(uuidFolder(QStringLiteral("abcd-1234"), QStringLiteral("/Filmler"),
+                                              QStringLiteral("/media/u/Arsiv/Filmler")),
+                                   volumes, FakeFileSystemProbe{QStringLiteral("/media/u/Arsiv/Filmler")});
+        QCOMPARE(r.status, FolderStatus::Online);
+    }
+
+    // T-009 (QA T-007): another disk mounted later on the folder path or between the disk's mount point and the
+    // folder hides it (Offline). A mount inside the folder, or one made before the disk (so hidden by it), does not.
+    void laterMountOnTheFolderPathHidesIt()
+    {
+        const FakeFileSystemProbe probe{QStringLiteral("/media/u/Arsiv/Filmler")};
+        const FolderRecord folder =
+            uuidFolder(kUuid, QStringLiteral("/Filmler"), QStringLiteral("/media/u/Arsiv/Filmler"));
+        const MountedVolume disk = FakeVolumeSource::volume(kUuid, QStringLiteral("/media/u/Arsiv"));
+        const auto other = [](const QString &at) { return FakeVolumeSource::volume(kOtherUuid, at); };
+
+        QCOMPARE(FolderLocator::resolve(folder, {disk, other(QStringLiteral("/media/u/Arsiv/Filmler"))}, probe).status,
+                 FolderStatus::Offline);
+        QCOMPARE(FolderLocator::resolve(folder, {disk, other(QStringLiteral("/media/u/Arsiv"))}, probe).status,
+                 FolderStatus::Offline); // overmounted (hidden)
+        QCOMPARE(FolderLocator::resolve(folder, {disk, other(QStringLiteral("/media/u/Arsiv/Filmler/Ekstra"))}, probe)
+                     .status,
+                 FolderStatus::Online);
+        QCOMPARE(FolderLocator::resolve(folder, {other(QStringLiteral("/media/u/Arsiv/Filmler")), disk}, probe).status,
+                 FolderStatus::Online);
+        QCOMPARE(FolderLocator::resolve(folder, {disk, other(QStringLiteral("/media/u/Arsiv2"))}, probe).status,
+                 FolderStatus::Online); // "/media/u/Arsiv2" is not within "/media/u/Arsiv"
+    }
+
     // State follows the volume list of a FakeVolumeSource through plug / unplug / remount.
     void followsVolumeChanges()
     {

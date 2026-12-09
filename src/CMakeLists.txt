@@ -53,6 +53,9 @@ pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET GLOBAL libudev)
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
 # ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
+    library/FolderInfo.h
+    library/FolderService.cpp
+    library/FolderService.h
     platform/AppPaths.cpp
     platform/AppPaths.h
     platform/FileSystemProbe.h
@@ -77,6 +80,8 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    ui/FolderListModel.cpp
+    ui/FolderListModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
     ui/PlayerPageModel.cpp
@@ -115,8 +120,11 @@ add_custom_command(
 )
 qt_extract_metatypes(makara_services MANUAL_MOC_JSON_FILES "${mpvqt_item_moc}.json")
 
-# app: command line parsing, --diag-run (main.cpp itself is the executable's only source).
+# app: composition root (AppContext), command line parsing, --diag-run (main.cpp itself is the executable's only
+# source). The QML module links it: the singletons' create() functions return AppContext::current()'s objects.
 add_library(makara_app STATIC
+    app/AppContext.cpp
+    app/AppContext.h
     app/CommandLine.cpp
     app/CommandLine.h
     app/DiagRun.cpp

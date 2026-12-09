@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "Error.h"
+
+#include <QString>
+
+#include <expected>
+#include <memory>
+
+class Clock;
+class Database;
+class FileSystemProbe;
+class FolderService;
+class Router;
+class VolumeSource;
+class WindowGeometry;
+
+// Composition root (ADR-010, architecture "Başlangıç sırası"): owns the database connection, the volume source and the
+// services built on them, and is what the QML singletons' create() functions return objects from
+// (qml/registration/*Registration.h -> AppContext::current()). main.cpp builds the real graph with createDefault();
+// tests build one from fakes (TestAppContext: temporary database, FakeVolumeSource).
+//
+// Must outlive every QML engine that uses it (the singletons are C++-owned).
+class AppContext
+{
+public:
+    struct Parts
+    {
+        std::unique_ptr<Database> database; // open and migrated
+        std::unique_ptr<VolumeSource> volumes;
+        const Clock *clock = nullptr;           // nullptr: SystemClock
+        const FileSystemProbe *probe = nullptr; // nullptr: RealFileSystemProbe
+        QString settingsFile;                   // QSettings INI file (WindowGeometry)
+        QString subtitlesDir;                   // subtitle copies (FolderService removes a folder's copies)
+    };
+
+    explicit AppContext(Parts parts);
+    ~AppContext();
+
+    AppContext(const AppContext &) = delete;
+    AppContext &operator=(const AppContext &) = delete;
+    AppContext(AppContext &&) = delete;
+    AppContext &operator=(AppContext &&) = delete;
+
+    // The application's graph: AppPaths data directories, Database at AppPaths::databaseFile() (migrated),
+    // LinuxVolumeSource, system clock and file system. IoError / Database* errors if the profile cannot be opened.
+    [[nodiscard]] static std::expected<std::unique_ptr<AppContext>, Error> createDefault();
+
+    [[nodiscard]] Database &database() const;
+    [[nodiscard]] VolumeSource &volumes() const;
+    [[nodiscard]] Router &router() const;
+    [[nodiscard]] WindowGeometry &windowGeometry() const;
+    [[nodiscard]] FolderService &folders() const;
+
+    // The instance the QML singletons use; nullptr until one is installed.
+    [[nodiscard]] static AppContext *current();
+    static void setCurrent(AppContext *context);
+
+private:
+    Parts m_parts;
+    std::unique_ptr<Router> m_router;
+    std::unique_ptr<WindowGeometry> m_windowGeometry;
+    std::unique_ptr<FolderService> m_folders;
+};

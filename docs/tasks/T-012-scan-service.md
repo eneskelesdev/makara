@@ -49,3 +49,5 @@ disk farklı yola bağlansa da yinelenen öğe oluşmamalı.
 - (T-006 review) `MediaFileRepository::upsertBatch` yeni satırı her zaman `pending` ekliyor (`MediaFileRepository.cpp:115`). Ayrıştırma başarısızsa `unmatched` + `parse_failed` gerektiği için upsert'e başlangıç durumu parametresi eklenmeli.
 - (T-006 varsayımı) Yeniden taramada ayrıştırılan alanlar değişirse ve eşleşme elle yapılmamışsa eşleşme `pending`'e sıfırlanıyor. `series_group_key` değişimi bu koşula dahil değil; T-012'de gözden geçir.
 - (T-007 review) Dosyaları yalnızca `Online` klasörlerde "bulunamadı" işaretle; taramaya başlamadan hemen önce klasör durumunu yeniden çöz.
+- (T-009 review) `Folders.scanRequested` ve `statusChanged` sinyallerine bağlan. Dosya varlığını yalnız `Online` klasörde değerlendir; `MissingOnDisk` sayılmaz (gvfs SMB yolları sistem diski kimliğiyle kaydolur, paylaşım gidince MissingOnDisk olur).
+- (T-009 review, minor) `src/platform/FolderLocator.cpp:128-129`: path modunda `mountPoint` yalnız `heldByShare` iken set edilmeli; aksi halde bağlı olmayan paylaşımın ayrıntısında "Bağlama noktası: /" görünüyor.

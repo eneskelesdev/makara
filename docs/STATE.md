@@ -21,7 +21,7 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
-| 2 | T-046, T-006–T-010 | in_progress (4/6 done: T-046, T-006, T-007, T-008) | batch-02 | - |
+| 2 | T-046, T-006–T-010 | in_progress (5/6 done: T-046, T-006, T-007, T-008, T-009) | batch-02 | - |
 
 ## Açık sorular (kullanıcı için)
 
@@ -31,8 +31,8 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 
 Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
 
-- **Bitti ve commit edildi** (developer → qa → reviewer, hepsi PASS/APPROVE): T-046 `9ae022a`, T-006 `0e60d8b`, T-007 `b142ccf`, T-008 (1 düzeltme turu; commit mesajı `T-008: ...`).
-- **Sürüyordu:** T-009 developer aşamasında (commit edilmemiş). Yarıda kalırsa: `git status` + görev dosyasındaki Developer notlarına bak.
+- **Bitti ve commit edildi** (developer → qa → reviewer, hepsi PASS/APPROVE): T-046 `9ae022a`, T-006 `0e60d8b`, T-007 `b142ccf`, T-008 `678932d` (1 düzeltme turu), T-009 (1 düzeltme turu).
+- **Sürüyordu:** yok. Sıradaki: T-010, sonra batch raporu.
   Devam ederken: `git status` ile bak. Görev dosyasında Developer notları doluysa T-008'i QA'dan başlat; değilse
   çalışma ağacındaki T-008 değişikliklerini gözden geçir, developer'ı "kaldığın yerden tamamla" diye yeniden çalıştır.
 - **Sırada:** T-009 (T-006/T-007/T-008'e bağlı), T-010 (T-008'e bağlı), sonra `docs/reviews/batch-02.md` raporu ve G5.
@@ -43,6 +43,7 @@ Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
   "bulunamadı"), T-015/T-030 (manual_match ezilmesin). Bunlar ilgili görev dosyalarının sonundaki
   "Önceki görevlerden aktarılan notlar" bölümünde.
 - **Batch 2 raporuna girecekler (T-008):** designer onayı (tokens.css'e 52 token + `--tooltip-delay: 600ms`); ürün kararı: sekme bölümü yığını [Home, bölüm], Esc hep Home; `Router.openPlayer` küçük kapsam eki; reduced-motion yok; elle testler: prototiple görsel karşılaştırma (200% ölçek), pencere boyutu/büyütülmüş durum geri gelir mi, tam ekrandan çıkınca ilk tuş çalışır mı, Orca.
+- **Batch 2 raporuna girecekler (T-009):** kullanıcı kararı: profil/DB açılamazsa yalnız stderr + exit 1, masaüstünden açan hiçbir şey görmez → hata penceresi eklensin mi?; /tmp (tmpfs) ve gvfs ile bağlanan ağ paylaşımları sistem diski kimliğiyle kaydolur (NAS için fstab/mount.cifs önerisi); `tst_database_perf` paralel ctest (-j8) altında bir kez düştü (zamanlama eşiği); `docs/04-architecture.md:249` Folders API'si güncellenmeli; elle test: gerçek diskte klasör ekle → Bağlı, çıkar → ≤5 sn Bağlı değil, tak → Bağlı, GNOME Disks ile farklı yola bağla → yeni yol + önceki yol notu.
 - **Batch 2 raporuna girecekler:** i18n_check satır bazlı (çok satırlı ifadeler için takip görevi önerisi);
   `tst_lint_tools` bir kez nedensiz düştü (izleniyor); `docs/04-architecture.md` güncellemesi gerekiyor (şemaya 3 ek,
   `qt_add_resources`, FolderLocator imzası, T-004/T-005 arayüz ekleri); kullanıcı için elle test: Elements diskini

@@ -218,6 +218,7 @@ private slots:
 
     // QA (T-007), US-033 scenario 5 variant: another disk mounted ON the folder's path (or one of its parents
     // below the mount point) hides the folder; its files must not be taken as this folder's. Expected: not Online.
+    // (Fixed in T-009: FolderLocator::resolve reports Offline.)
     void foreignMountInsideFolderPathIsNotOnline()
     {
         const QList<MountedVolume> volumes{
@@ -228,10 +229,6 @@ private slots:
         const FolderResolution r = FolderLocator::resolve(
             uuidFolder(kArsiv, QStringLiteral("/Filmler"), QStringLiteral("/media/u/Arsiv/Filmler")), volumes,
             EverythingExistsProbe{});
-        QEXPECT_FAIL("",
-                     "QA finding (minor): a foreign mount on/above the folder path below the disk's mount point "
-                     "is not detected; the folder resolves Online and shows the other disk's files",
-                     Continue);
         QVERIFY(r.status != FolderStatus::Online);
     }
 

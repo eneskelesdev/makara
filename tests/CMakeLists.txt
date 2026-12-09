@@ -28,8 +28,11 @@ target_compile_definitions(makara_test_support PRIVATE MAKARA_MEDIA_FIXTURES_DIR
 # linked into every SOURCES test, so a direct run never touches the real profile (support/DirectRunIsolation.cpp).
 add_library(makara_test_isolation OBJECT support/DirectRunIsolation.cpp)
 
-# QML test hook: TestAppContext (isolated profile + LanguageManager; fake services once AppContext exists).
+# QML test hook: TestAppContext (isolated profile, LanguageManager, AppContext from fakes) and QmlTestEnvironment
+# (`import MakaraTest` -> TestEnv: scripts FakeVolumeSource and scratch directories).
 add_library(makara_qml_test_support STATIC
+    support/QmlTestEnvironment.cpp
+    support/QmlTestEnvironment.h
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
@@ -466,3 +469,29 @@ makara_add_qml_test(NAME tst_WindowGeometry QML_FILE qml/tst_WindowGeometry.qml)
 # QA (T-008): shell acceptance (a11y names, Tab chain + focus ring on every page, 1024x640 fit TR/EN, elide, Esc in
 # dialogs, mouse back button, toast hover restart).
 makara_add_qml_test(NAME tst_ShellQa QML_FILE qml/tst_ShellQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-009 (folders)
+makara_add_test(NAME tst_folder_service
+    SOURCES integration/tst_folder_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+target_compile_options(tst_folder_service PRIVATE -Wno-missing-field-initializers)
+makara_add_test(NAME tst_app_context
+    SOURCES integration/tst_app_context.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+)
+makara_add_qml_test(NAME tst_LibrarySection QML_FILE qml/tst_LibrarySection.qml)
+# QA (T-009): offline folders keep every record, prompt state change, remount chains, duplicate edge cases, NFR-08
+# (read-only archive, metadata unchanged), subtitle copies of other folders kept, restart with a moved disk.
+makara_add_test(NAME tst_folder_service_qa
+    SOURCES integration/tst_folder_service_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+    DEFINES MAKARA_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+target_compile_options(tst_folder_service_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-009): Library section in the shell at 1024x640: Tab order + scroll into view, keyboard activation, a11y names,
+# long name / label / path, Turkish and English texts of every state.
+makara_add_qml_test(NAME tst_LibrarySectionQa QML_FILE qml/tst_LibrarySectionQa.qml)

@@ -39,6 +39,8 @@ public:
     Q_INVOKABLE QString durationMinutes(int minutes) const;
     // Integer with the locale's group separator: 1380 -> "1.380" / "1,380".
     Q_INVOKABLE QString count(qint64 value) const;
+    // Local date and time in the locale's short format: "9.12.2026 14:32" / "12/9/26 2:32 PM" (last scan).
+    Q_INVOKABLE QString dateTime(qint64 epochSecs) const;
     // Fixed decimals, no group separator: (23.976, 2) -> "23,98" / "23.98" (diagnostics: frame rate).
     Q_INVOKABLE QString decimal(double value, int decimals) const;
 

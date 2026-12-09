@@ -52,8 +52,13 @@ public:
     //    system (btrfs subvolumes, bind mounts). None -> Offline (even if another disk sits on the old mount point);
     //    two or more devices -> DuplicateUuid; one -> absPath = mountPoint + (relPath - fsRoot), Online if that is a
     //    readable directory, else MissingOnDisk. A different path than lastAbsPath sets remounted/previousPath.
-    //    If no mount of the device exposes relPath (another btrfs subvolume), the folder is Offline.
-    //  - Path mode: Online if relPath is a readable directory, else Offline.
+    //    If no mount of the device exposes relPath (another btrfs subvolume), the folder is Offline. A later mount on
+    //    the folder path, or on a directory between the disk's mount point and the folder, hides the folder: Offline.
+    //    UUIDs are compared case-insensitively.
+    //  - Path mode: Online only if relPath is a readable directory AND the mount holding it (longest mount point
+    //    prefix) has no UUID, or no mount holds it at all. An unmounted network share leaves an empty, readable mount
+    //    point directory on the system disk; that one is Offline, so a scan never takes it as an empty folder
+    //    (US-021).
     // `lastSeen` (volumes table) only names the disk of an offline folder.
     [[nodiscard]] static FolderResolution resolve(const FolderRecord &folder, const QList<MountedVolume> &volumes,
                                                   const FileSystemProbe &probe,
@@ -61,6 +66,9 @@ public:
 
     // Identity of a folder chosen by the user: the mount with the longest mount point prefix holds it;
     // relPath = fsRoot + (absPath - mountPoint). A file system without UUID (or no listed mount) gives path mode.
+    // Precondition: `absPath` is canonical (QFileInfo::canonicalFilePath(): symbolic links resolved). Otherwise a
+    // folder reached through a link would get the UUID of the disk holding the link, not of the one holding the
+    // folder; FolderService::addFolder() canonicalises before calling this and before its duplicate check.
     [[nodiscard]] static PathIdentity identifyPath(const QString &absPath, const QList<MountedVolume> &volumes);
 
     // Disk name shown to the user: the label if any; else the last component of the mount point; "System disk"

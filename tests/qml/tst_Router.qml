@@ -170,7 +170,11 @@ Item {
                 const title = findChild(page, "pageTitle");
                 verify(title !== null && title.text !== "", page.objectName + " has no title");
                 compare(title.text, page.title);
-                compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
+                // Settings hosts the Library section (T-009) until T-010 builds its navigation.
+                if (page.objectName === "settingsPage")
+                    verify(findChild(page, "librarySection") !== null);
+                else
+                    compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
             }
         }
 

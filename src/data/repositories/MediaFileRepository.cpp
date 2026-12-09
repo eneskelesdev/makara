@@ -252,6 +252,19 @@ std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listByFolder(q
     return files;
 }
 
+std::expected<int, Error> MediaFileRepository::countByFolder(qint64 folderId) const
+{
+    auto query = m_database.prepare(u"SELECT COUNT(*) FROM media_files WHERE folder_id = ?"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(folderId);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    return query->next() ? query->value(0).toInt() : 0;
+}
+
 std::expected<std::optional<MediaFileRecord>, Error> MediaFileRepository::find(qint64 fileId) const
 {
     auto query = m_database.prepare(kSelectColumns + u"WHERE id = ?"_s);
