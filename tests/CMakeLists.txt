@@ -250,6 +250,14 @@ makara_add_test(NAME tst_i18n_acceptance
 )
 add_dependencies(tst_i18n_acceptance tst_i18n_fixture_qm)
 
+# T-010: Settings > General language choice with a German system locale (main() sets LANG=de_DE.UTF-8 itself).
+makara_add_test(NAME tst_settings_language
+    SOURCES unit/tst_settings_language.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    ENV LANG=de_DE.UTF-8
+)
+
 makara_add_test(NAME tst_fmt SOURCES unit/tst_fmt.cpp LABELS unit LIBS makara_qml Qt6::Qml)
 makara_add_test(NAME tst_command_line SOURCES unit/tst_command_line.cpp LABELS unit LIBS makara_app)
 
@@ -495,3 +503,16 @@ target_compile_options(tst_folder_service_qa PRIVATE -Wno-missing-field-initiali
 # QA (T-009): Library section in the shell at 1024x640: Tab order + scroll into view, keyboard activation, a11y names,
 # long name / label / path, Turkish and English texts of every state.
 makara_add_qml_test(NAME tst_LibrarySectionQa QML_FILE qml/tst_LibrarySectionQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-010 (settings)
+makara_add_qml_test(NAME tst_SettingsLanguage QML_FILE qml/tst_SettingsLanguage.qml)
+
+# QA (T-010): settings in the shell at 1024x640: back navigation after section switches, language switch follows Library
+# rows / open dialog / Fmt / toast with page, focus and scroll kept, nothing cut off in TR and EN, language rows by keyboard.
+makara_add_qml_test(NAME tst_SettingsQa QML_FILE qml/tst_SettingsQa.qml)
+# QA (T-010): "system" choice re-resolved from the system locale on every start; stored choice wins; Fmt follows.
+makara_add_test(NAME tst_settings_language_qa
+    SOURCES unit/tst_settings_language_qa.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+)

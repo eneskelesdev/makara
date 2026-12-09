@@ -7,6 +7,8 @@ import QtQuick
 // Naming: --color-bg-base -> colorBgBase, --space-4 -> space4. Translucent colors use #AARRGGBB.
 // Rule: QML files take every color, size and duration from here; no magic values elsewhere.
 QtObject {
+    id: theme
+
     // ------------------------------------------------------------------ Color: background
     readonly property color colorBgBase: "#0B0D12"
     readonly property color colorBgSurface: "#151922"
@@ -275,11 +277,11 @@ QtObject {
         orientation: Gradient.Vertical
         GradientStop {
             position: 0.0
-            color: "#D90B0D12"
+            color: theme.colorTopbarFade
         }
         GradientStop {
             position: 1.0
-            color: "#000B0D12"
+            color: Qt.rgba(theme.colorTopbarFade.r, theme.colorTopbarFade.g, theme.colorTopbarFade.b, 0)
         }
     }
 
@@ -296,6 +298,16 @@ QtObject {
     readonly property int listRowIconSize: 40
     readonly property int statusDotSize: 8
     readonly property int settingsDetailLabelWidth: 160
+    // Settings navigation (proto.css .s-nav a): 40 px items, 10 px icon-label gap, 3 px accent bar on the current
+    // one.
+    readonly property int settingsNavItemHeight: 40
+    readonly property int settingsNavIndicatorWidth: 3
+    readonly property int settingsNavIconGap: 10
+    // Radio row (proto.css .radio-row): 14 px side padding, 18 px circle with a 2 px ring, 8 px dot.
+    readonly property int radioRowPaddingH: 14
+    readonly property int radioSize: 18
+    readonly property int radioBorderWidth: 2
+    readonly property int radioDotSize: 8
     // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
     readonly property int diagnosticsPanelWidth: 360
     readonly property int diagnosticsLabelWidth: 136

@@ -70,12 +70,13 @@ Column {
     Accessible.name: qsTrId("set_library")
 
     AppText {
+        objectName: "sectionTitle"
         width: section.width
         //% "Library"
         text: qsTrId("set_library")
-        font.pixelSize: Theme.typeH2Size
+        font.pixelSize: Theme.typeH1Size
         font.weight: Theme.fontWeightBold
-        lineHeight: Theme.typeH2Line
+        lineHeight: Theme.typeH1Line
         lineHeightMode: Text.FixedHeight
     }
 

@@ -337,6 +337,26 @@ Item {
             tryCompare(toast, "visible", false, 2000);
         }
 
+        // T-010 (T-008 review): a new message while the pointer rests on the toast does not start the countdown.
+        function test_toastShownAgainWhileHoveredKeepsWaiting() {
+            const toast = createTemporaryObject(toastComponent, root, {
+                                                    duration: 150
+                                                });
+            //% "Close"
+            toast.show(qsTrId("close"), "error");
+            mouseMove(toast, toast.width / 2, toast.height / 2);
+            tryCompare(toast, "countingDown", false);
+            //% "OK"
+            toast.show(qsTrId("ok"), "success");
+            verify(!toast.countingDown, "countdown started under the pointer");
+            wait(400);
+            verify(toast.visible, "closed while hovered");
+            compare(toast.text, qsTrId("ok"));
+            mouseMove(root, 5, 5);
+            tryCompare(toast, "countingDown", true);
+            tryCompare(toast, "visible", false, 2000);
+        }
+
         // ------------------------------------------------------------------ AppDialog
         function openDialog(properties) {
             const dialog = createTemporaryObject(dialogComponent, root, properties || {});

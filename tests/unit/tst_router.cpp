@@ -250,6 +250,41 @@ private slots:
         QCOMPARE(router.depth(), 2);
     }
 
+    // T-010: with Settings on top, openSettings(section) switches the section of the open page (no pop / push).
+    void settingsSectionChangesInPlace()
+    {
+        Router router;
+        router.start();
+        router.openSettings(QStringLiteral("general"));
+        QSignalSpy pushed(&router, &Router::pushRequested);
+        QSignalSpy popped(&router, &Router::popRequested);
+        QSignalSpy section(&router, &Router::settingsSectionChanged);
+        QSignalSpy changed(&router, &Router::currentChanged);
+
+        router.openSettings(QStringLiteral("library"));
+        QCOMPARE(pushed.size(), 0);
+        QCOMPARE(popped.size(), 0);
+        QCOMPARE(section.size(), 1);
+        QCOMPARE(section.at(0).at(0).toString(), QStringLiteral("library"));
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(router.currentProperties().value(QStringLiteral("section")).toString(), QStringLiteral("library"));
+        QCOMPARE(router.depth(), 2);
+        QCOMPARE(router.activeTab(), QStringLiteral("settings"));
+
+        router.openSettings(QStringLiteral("library")); // same section: nothing
+        QCOMPARE(section.size(), 1);
+        QCOMPARE(changed.size(), 1);
+
+        // From a page above Settings (e.g. the player, "Go to Settings") the stack is rebuilt as before.
+        router.openPlayer(QStringLiteral("/tmp/a.mkv"));
+        router.openSettings(QStringLiteral("subtitles"));
+        QCOMPARE(router.currentPage(), Page::Settings);
+        QCOMPARE(router.currentProperties().value(QStringLiteral("section")).toString(), QStringLiteral("subtitles"));
+        QCOMPARE(router.depth(), 2);
+        QCOMPARE(section.size(), 1);
+        QVERIFY(pushed.size() >= 1);
+    }
+
     void pageUrlsPointIntoTheModule()
     {
         for (const Page page :

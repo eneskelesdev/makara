@@ -251,8 +251,9 @@ Item {
                 const r = testCase.rectIn(title, shell);
                 verify(r.left >= 0 && r.right <= shell.width, data.tag + ": " + page.objectName + " title overflows");
                 verify(!title.truncated, data.tag + ": " + page.objectName + " title truncated at 1024");
-                // Settings shows the Library section (T-009) instead of a placeholder until T-010.
-                const content = findChild(page, "emptyTitle") || findChild(page, "librarySection");
+                // Settings (T-010) opens on its General section, next to the section navigation.
+                const isSettings = page.objectName === "settingsPage";
+                const content = isSettings ? page.generalSection : findChild(page, "emptyTitle");
                 const e = testCase.rectIn(content, shell);
                 verify(e.left >= 0 && e.right <= shell.width, data.tag + ": page content overflows");
             }

@@ -11,6 +11,8 @@ FocusScope {
     id: page
 
     property string title: ""
+    // false: the page draws its own heading (Settings: inside its section navigation); `title` still names the page.
+    property bool titleVisible: true
     // true: content starts under a transparent top bar (hero backdrop); the bar turns solid once scrolled.
     property bool transparentTopBar: false
     readonly property bool scrolled: flick.contentY > Theme.topbarSolidThreshold
@@ -78,7 +80,7 @@ FocusScope {
                 objectName: "pageTitle"
                 width: column.width
                 text: page.title
-                visible: page.title !== ""
+                visible: page.titleVisible && page.title !== ""
                 font.pixelSize: Theme.typeH1Size
                 font.weight: Theme.fontWeightBold
                 font.letterSpacing: Theme.letterSpacingTight

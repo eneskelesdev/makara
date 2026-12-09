@@ -31,6 +31,7 @@ qt_add_qml_module(makara_qml
         components/IconButton.qml
         components/NavTab.qml
         components/ProgressLine.qml
+        components/RadioRow.qml
         components/Skeleton.qml
         components/Spinner.qml
         components/Toast.qml
@@ -41,6 +42,7 @@ qt_add_qml_module(makara_qml
         pages/PlayerScreen.qml
         pages/SeriesDetailPage.qml
         pages/SettingsPage.qml
+        pages/settings/GeneralSection.qml
         pages/settings/LibrarySection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
@@ -59,16 +61,19 @@ qt_add_resources(makara_qml "makara_icons"
     PREFIX "/icons"
     BASE "${PROJECT_SOURCE_DIR}/assets/icons"
     FILES
+        ${PROJECT_SOURCE_DIR}/assets/icons/captions.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-plus.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/globe.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/hard-drive.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/key.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/trash-2.svg

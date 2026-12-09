@@ -79,6 +79,22 @@ QString LanguageManager::effectiveLanguage() const
     return m_effective;
 }
 
+QString LanguageManager::systemLanguage() const
+{
+    return languageForLocale(m_options.systemLocale);
+}
+
+QString LanguageManager::nativeLanguageName(const QString &language) const
+{
+    if (language == kTurkish) {
+        return QStringLiteral("Türkçe");
+    }
+    if (language == kEnglish) {
+        return QStringLiteral("English");
+    }
+    return {};
+}
+
 QLocale LanguageManager::locale() const
 {
     return m_locale;
@@ -162,7 +178,7 @@ QString LanguageManager::resolveEffective() const
     if (isSupportedLanguage(m_language)) {
         return m_language;
     }
-    return languageForLocale(m_options.systemLocale);
+    return systemLanguage();
 }
 
 void LanguageManager::apply()

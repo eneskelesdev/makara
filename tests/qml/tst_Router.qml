@@ -170,11 +170,15 @@ Item {
                 const title = findChild(page, "pageTitle");
                 verify(title !== null && title.text !== "", page.objectName + " has no title");
                 compare(title.text, page.title);
-                // Settings hosts the Library section (T-009) until T-010 builds its navigation.
-                if (page.objectName === "settingsPage")
-                    verify(findChild(page, "librarySection") !== null);
-                else
+                // Settings (T-010): its own heading in the section navigation; Router.openSettings("") = General.
+                if (page.objectName === "settingsPage") {
+                    compare(page.section, "general");
+                    verify(page.generalSection.visible);
+                    verify(!page.librarySection.visible);
+                    compare(findChild(page, "settingsHeading").text, page.title);
+                } else {
                     compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
+                }
             }
         }
 

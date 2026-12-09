@@ -66,7 +66,8 @@ public:
     Q_INVOKABLE void openMovie(qint64 id);
     Q_INVOKABLE void openSeries(qint64 id);
     Q_INVOKABLE void openUnmatched();
-    // Unknown or empty section = "general".
+    // Unknown or empty section = "general". With the settings page on top only its section changes (no new page):
+    // settingsSectionChanged(section) tells the page to switch.
     Q_INVOKABLE void openSettings(const QString &section = {});
     // Batch 1 spike: plays a local file (T-005); Router.play(request) replaces it with PlaybackSession (T-022).
     Q_INVOKABLE void openPlayer(const QString &filePath);
@@ -89,6 +90,8 @@ signals:
     void popRequested(int depth);
     void pushRequested(const QUrl &url, const QVariantMap &properties);
     void currentChanged();
+    // The open settings page switches to `section` (openSettings while Settings is the current page).
+    void settingsSectionChanged(const QString &section);
 
 private:
     void setStack(const QList<Entry> &target);

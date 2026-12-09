@@ -102,6 +102,16 @@ void Router::openUnmatched()
 void Router::openSettings(const QString &section)
 {
     const QString effective = kSettingsSections.contains(section) ? section : kSettingsSections.constFirst();
+    if (currentPage() == Page::Settings) {
+        // Section navigation inside the open settings page: the page stays (no push), only its section changes.
+        const QString key = QStringLiteral("section");
+        if (m_stack.last().properties.value(key).toString() != effective) {
+            m_stack.last().properties.insert(key, effective);
+            emit settingsSectionChanged(effective);
+            emit currentChanged();
+        }
+        return;
+    }
     setStack({homeEntry(), {.page = Page::Settings, .properties = {{QStringLiteral("section"), effective}}}});
 }
 

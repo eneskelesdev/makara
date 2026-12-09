@@ -24,7 +24,12 @@ Item {
         if (toastKind !== "")
             toast.kind = toastKind;
         toast.visible = true;
-        timer.restart();
+        // A new message restarts the countdown, unless the pointer already rests on the toast: then it starts
+        // when the pointer leaves (the `running` binding).
+        if (hover.hovered)
+            timer.stop();
+        else
+            timer.restart();
     }
 
     function close() {
