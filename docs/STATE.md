@@ -2,9 +2,9 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: approved          # in_progress | awaiting_approval | needs_revision | approved
+status: in_progress       # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 2         # build aşamasında: 1, 2, ...
+current_batch: 3         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -22,6 +22,7 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
+| 3 | T-048, T-011–T-016, T-047 | in_progress | batch-03 | - |
 
 ## Açık sorular (kullanıcı için)
 
@@ -31,9 +32,9 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 
 Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
 
-- **Durum:** Batch 2 onaylandı ve main'e merge edildi (e91096a). `batch-03` dalı açık, henüz görev başlamadı.
-  Kullanıcıdan bekleniyor: i18n_check takip görevi kararı ve Batch 3'e başlama onayı.
-- **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi). Başında architect ile `docs/04-architecture.md`
+- **Durum:** Batch 3 başladı (2026-12-09, kullanıcı onayı). Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 →
+  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Sürüyordu: architect + T-048 developer.
+- **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi) + T-048 (i18n_check ifade bazlı). Başında architect ile `docs/04-architecture.md`
   güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
   commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder. Her commit
@@ -96,4 +97,5 @@ Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
   - Başlangıç hata penceresi eklenecek → yeni görev T-047, Batch 3'e eklendi (T-009, T-010'a bağlı).
   - Geri tuşu davranışı (her sekme bölümünden Esc/geri doğrudan Ana sayfaya) şimdilik böyle kalır.
   - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
-  - i18n_check takip görevi: kullanıcı açıklama istedi, karar bekliyor.
+  - i18n_check takip görevi: açıklama sonrası kullanıcı onayladı → T-048, Batch 3'ün başına.
+- 2026-12-09: Batch 3 başladı (batch-03). T-048 eklendi. Başta architect `docs/04-architecture.md`'yi Batch 1–2 gerçekleriyle günceller.

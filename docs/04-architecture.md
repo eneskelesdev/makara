@@ -355,6 +355,7 @@ Görev ayrıntıları `docs/tasks/T-NNN-*.md`. Sıra: Must → Should → Could.
 | T-014 | SecretStore + TMDB anahtarı ayarı + ortam değişkeni + uyarı şeridi | US-001, NFR-07 | T-010, T-013 |
 | T-015 | MatchService: TmdbMatcher, metadata kaydı, ImageCache, bekleyenleri yeniden deneme | US-004 | T-012, T-013, T-014 |
 | T-016 | Ana sayfa v1: kurulum/boş durum, tarama ilerlemesi, öne çıkan alan, Son eklenenler | US-005, US-002, US-003 | T-009, T-015 |
+| T-048 | i18n_check ifade bazlı tarama (çok satırlı ifadeler; G5 Batch 2 kararı, orkestratör ekledi) | US-034, NFR-13 | T-046 |
 | T-047 | Başlangıç hata penceresi (profil/DB açılamazsa; G5 Batch 2 kararı, orkestratör ekledi) | NFR-11, US-034 | T-009, T-010 |
 
 ### Batch 4: Göz atma — *sonunda:* Filmler/Diziler ızgaraları sıralamayla, film ve dizi detay sayfaları (sezon seçici, bölüm listesi) gezilir; klavyeyle dolaşılır; detaydan "Oynat" videoyu açar
