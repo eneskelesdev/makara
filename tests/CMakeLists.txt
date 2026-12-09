@@ -327,6 +327,16 @@ makara_add_test(NAME tst_player_page_gpu
     TIMEOUT 60
 )
 
+# QA (T-008): Main.qml shell with a command-line file plays in the player; Esc / Alt+Left / mouse back return to Home
+# (also from full screen, which must be left).
+makara_add_test(NAME tst_shell_player_gpu
+    SOURCES integration/tst_shell_player_gpu.cpp
+    LABELS gpu
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 90
+)
+
 # ---------------------------------------------------------------------------------------------------- T-046 (QML_FOREIGN)
 # QML-exposed classes live in makara_services; makara_qml only holds QML_FOREIGN registration structs (ADR-010
 # update). makara_services must never depend on the QML module, or services could not use each other without a cycle.
@@ -445,3 +455,14 @@ makara_add_test(NAME tst_linux_volume_source_qa
     LABELS integration
     LIBS makara_services
 )
+
+# ---------------------------------------------------------------------------------------------------- T-008 (app shell)
+makara_add_test(NAME tst_router SOURCES unit/tst_router.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_window_geometry SOURCES unit/tst_window_geometry.cpp LABELS unit LIBS makara_services)
+target_compile_options(tst_window_geometry PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_Components QML_FILE qml/tst_Components.qml)
+makara_add_qml_test(NAME tst_Router QML_FILE qml/tst_Router.qml)
+makara_add_qml_test(NAME tst_WindowGeometry QML_FILE qml/tst_WindowGeometry.qml)
+# QA (T-008): shell acceptance (a11y names, Tab chain + focus ring on every page, 1024x640 fit TR/EN, elide, Esc in
+# dialogs, mouse back button, toast hover restart).
+makara_add_qml_test(NAME tst_ShellQa QML_FILE qml/tst_ShellQa.qml)

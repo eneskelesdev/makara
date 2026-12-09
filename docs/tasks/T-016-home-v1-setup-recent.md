@@ -49,3 +49,7 @@ ve rozet durumları T-018'de tamamlanır.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-008 review) `AppIcon` her ikon için bir `MultiEffect` kullanıyor; poster ızgarasında yüzlerce örnekte maliyetli olabilir, ölç.

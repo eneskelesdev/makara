@@ -47,3 +47,8 @@ QML bu sınıfı yalnızca çağırır ve gösterir.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-008 review) `Router.openPlayer(filePath)` geçici; `play(request)` ile değiştir.
+- (T-008 review) `pushDetail` oynatıcının üstüne detay sayfası itebiliyor; StackView alttaki sayfaları canlı tuttuğu için oynatıcı altta çalmaya devam eder. Engelle ya da oynatıcıyı kapat.

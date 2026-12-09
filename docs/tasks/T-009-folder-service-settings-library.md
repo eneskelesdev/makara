@@ -56,3 +56,4 @@ disk kimliği + göreli yolla kaydedilir (US-033). Tarama bu görevde yok (T-012
 - (T-007 QA 2 / review) `FolderService::addFolder`, `identifyPath`'e ve yinelenen klasör kontrolüne (`err_folder_dup`) `QFileInfo::canonicalFilePath()` vermeli (sembolik bağ üzerinden eklenen klasör kök diskin UUID'sini almasın). `FolderLocator.h:62-64` yorumuna bu ön koşulu yaz.
 - (T-007 QA 3, opsiyonel) Klasör yolunun içine/üstüne başka bir disk bağlanırsa Offline (`FolderLocator.cpp:25-34`, `isHidden`). `tst_folder_locator_qa`'daki XFAIL düzeltilince XPASS verir, işareti kaldır.
 - (T-007, opsiyonel) tmpfs gibi geçici konumlar için "desteklenmeyen konum" kontrolünü değerlendir; UUID karşılaştırmasını harfe duyarsız yapmak ucuz bir sağlamlaştırma.
+- (T-008 review) `RouterRegistration` ve `WindowGeometryRegistration` içindeki `create()` fonksiyonlarını AppContext oluşturulunca `AppContext::current()`'e taşı.

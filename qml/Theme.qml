@@ -217,6 +217,72 @@ QtObject {
     readonly property int controlsHideDelay: 3000
     readonly property int osdDuration: 1500
 
+    // ------------------------------------------------------------------ Component values (T-008, proto.css values)
+    readonly property int compactBreakpoint: 1440
+    readonly property color colorHoverOverlay: "#14FFFFFF"
+    readonly property color colorNavHover: "#0FFFFFFF"
+    readonly property color colorControlSecondary: "#E0272D3A"
+    readonly property color colorControlSecondaryHover: "#333A4A"
+    readonly property color colorDangerBorder: "#66FF7A6E"
+    readonly property color colorDangerHover: "#38FF7A6E"
+    readonly property color colorToastErrorBorder: "#73FF7A6E"
+    readonly property color colorSuccessSubtle: "#295FD08F"
+    readonly property color colorProgressTrack: "#2EFFFFFF"
+    readonly property color colorSearchBg: "#D91D222D"
+    readonly property color colorTopbarFade: "#D90B0D12"
+    readonly property int borderWidth: 1
+    readonly property real opacityDisabled: 0.4
+    readonly property real pressScale: 0.97
+    readonly property real skeletonOpacityMin: 0.5
+    readonly property int controlHeightLg: 48
+    readonly property int buttonPaddingSm: 14
+    readonly property int buttonPaddingMd: 20
+    readonly property int buttonPaddingLg: 28
+    readonly property int typeButtonLgSize: 16
+    readonly property int iconSizeXs: 12
+    readonly property int iconSizeSm: 16
+    readonly property int iconSizeMd: 20
+    readonly property int iconSizeLg: 24
+    readonly property int iconSizeXl: 48
+    readonly property int iconButtonSizeSm: 32
+    readonly property int badgeHeight: 20
+    readonly property int countBadgePadding: 6
+    readonly property int navItemHeight: 36
+    readonly property int navIndicatorHeight: 2
+    readonly property int searchWidth: 240
+    readonly property int searchWidthSm: 200
+    readonly property int searchHeight: 36
+    readonly property int wordmarkSize: 20
+    readonly property int wordmarkMarkSize: 26
+    readonly property int wordmarkMarkStroke: 3
+    readonly property int wordmarkMarkInset: 5
+    readonly property real letterSpacingWordmark: -0.3
+    readonly property int topbarSolidThreshold: 24
+    readonly property int toastMaxWidth: 520
+    readonly property int toastBottomOffset: 32
+    readonly property int toastDuration: 5000
+    readonly property int tooltipDelay: 600
+    readonly property int spinnerSize: 16
+    readonly property int spinnerSizeLg: 32
+    readonly property int spinnerStroke: 2
+    readonly property int spinnerStrokeLg: 3
+    readonly property int motionSpinner: 900
+    readonly property int progressHeight: 4
+    readonly property int dialogIconSize: 48
+
+    // Transparent top bar (proto.css .topbar): colorTopbarFade at the top -> transparent at the bottom.
+    readonly property Gradient topbarFade: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.0
+            color: "#D90B0D12"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#000B0D12"
+        }
+    }
+
     // ------------------------------------------------------------------ QML-only (no CSS token; prototype values)
     // Player seek bar (s06-player .seek): 20 px hit area, 4 px track (white 25 %), 14 px knob.
     readonly property int seekBarHeight: 20

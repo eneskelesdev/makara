@@ -1193,5 +1193,17 @@
         <source>Ctrl+Shift+D hides this panel</source>
         <translation>Ctrl+Shift+D bu paneli gizler</translation>
     </message>
+    <message id="placeholder_title">
+        <source>Coming soon</source>
+        <translation>Yakında</translation>
+    </message>
+    <message id="placeholder_text">
+        <source>This page is not ready yet; a later version of Makara fills it in.</source>
+        <translation>Bu sayfa henüz hazır değil; Makara’nın sonraki bir sürümünde gelecek.</translation>
+    </message>
+    <message id="search_shortcut_hint">
+        <source>Ctrl F</source>
+        <translation>Ctrl F</translation>
+    </message>
 </context>
 </TS>

@@ -60,3 +60,8 @@ tamamı, OSD, kalıcı çipler, tam ekran, oynatılamayan dosya ekranı, dosya s
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-008 review) `qml/player/PlayerPage.qml:106-107`: arama çubuğu klavye odağındayken Alt+Sol kabuğun geri eylemine ulaşmıyor, −5 sn sarıyor. Düzelt.
+- (T-008 review) `PlayerButton`'ı `IconButton`/`AppButton` bileşenlerine taşı.

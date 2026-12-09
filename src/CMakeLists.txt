@@ -8,6 +8,8 @@ add_library(makara_core STATIC
     core/Error.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/WindowGeometryPolicy.cpp
+    core/WindowGeometryPolicy.h
 )
 target_include_directories(makara_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(makara_core PUBLIC Qt6::Core)
@@ -79,6 +81,12 @@ add_library(makara_services STATIC
     ui/LaunchContext.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
+    ui/Router.cpp
+    ui/Router.h
+    ui/UiLog.cpp
+    ui/UiLog.h
+    ui/WindowGeometry.cpp
+    ui/WindowGeometry.h
 )
 target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(makara_services PUBLIC

@@ -79,7 +79,7 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
   QML dosyaları `PascalCase.qml`, id'ler `camelCase`.
 - Uyarılar hata gibi ele alınır (`-Wall -Wextra -Wpedantic`; dev preset'te `-Werror`).
 - İş akışında istisna fırlatma yok; başarısız olabilen işlemler `std::expected<T, Error>` döner (ADR-010).
-- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`).
+- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`, `.ui`).
 
 ### Mimari kuralları (ADR-010)
 - QML'de iş kuralı yazma. QML yalnızca C++ view-model/singleton'ları çağırır ve gösterir.

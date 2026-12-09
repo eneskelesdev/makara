@@ -12,8 +12,36 @@ qt_add_qml_module(makara_qml
     PLUGIN_TARGET makara_qmlplugin
     CLASS_NAME MakaraPlugin
     QML_FILES
+        AppShell.qml
         Main.qml
         Theme.qml
+        components/AppButton.qml
+        components/AppDialog.qml
+        components/AppIcon.qml
+        components/AppPage.qml
+        components/AppScrollBar.qml
+        components/AppText.qml
+        components/AppToolTip.qml
+        components/Badge.qml
+        components/Banner.qml
+        components/ControlBase.qml
+        components/ElevationShadow.qml
+        components/EmptyState.qml
+        components/FocusRing.qml
+        components/IconButton.qml
+        components/NavTab.qml
+        components/ProgressLine.qml
+        components/Skeleton.qml
+        components/Spinner.qml
+        components/Toast.qml
+        components/TopBar.qml
+        pages/BrowsePage.qml
+        pages/HomePage.qml
+        pages/MovieDetailPage.qml
+        pages/PlayerScreen.qml
+        pages/SeriesDetailPage.qml
+        pages/SettingsPage.qml
+        pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/PlayerButton.qml
         player/PlayerPage.qml
@@ -22,6 +50,25 @@ qt_add_qml_module(makara_qml
         registration/PlatformRegistration.h
         registration/PlayerRegistration.h
         registration/UiRegistration.h
+)
+
+# Lucide icons (assets/icons, ISC): qrc:/icons/<name>.svg, used by components/AppIcon.qml.
+qt_add_resources(makara_qml "makara_icons"
+    PREFIX "/icons"
+    BASE "${PROJECT_SOURCE_DIR}/assets/icons"
+    FILES
+        ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
 )
 
 # qmltyperegistrar includes registration headers by file name.
