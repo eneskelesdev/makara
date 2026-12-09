@@ -37,3 +37,7 @@ Otomatik eşleşemeyen dosyalar tek bir listede görünsün; üst gezinmede say�
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-011 review) Unknown dosyada düzeltme diyaloğunun başlık alanını `cleanMediaTitle(stem)` ile ön doldur. Ekstralar Eşleşmeyenler'de ayrı, katlanmış "Ekstralar (N)" grubunda; rozet sayısına girmez (kullanıcı kararına bağlı).

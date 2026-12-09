@@ -6,8 +6,12 @@ add_library(makara_core STATIC
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
+    core/MediaNameParser.cpp
+    core/MediaNameParser.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/TextNormalize.cpp
+    core/TextNormalize.h
     core/WindowGeometryPolicy.cpp
     core/WindowGeometryPolicy.h
 )

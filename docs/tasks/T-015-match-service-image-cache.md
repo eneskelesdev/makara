@@ -48,3 +48,5 @@ yanlış eşleştirmek yerine Eşleşmeyenler'e düşür; ağ/anahtar yokken ö�
 ## Önceki görevlerden aktarılan notlar
 
 - (T-006 review) `MediaFileRepository::setMatch(manual=false)` elle yapılmış eşleşmenin `manual_match` bayrağını sessizce siliyor (`MediaFileRepository.cpp:306-317`). Otomatik eşleştirme kullanıcının düzeltmesini ezmemeli (US-027): koşullu bir metot ya da açık sözleşme gerekli.
+- (T-011) `seasonAssumed` olan bölümlerde (sezon klasörü/sözcüğü olmadan sezon 1 varsayıldı; Türk dizilerinde düz numaralandırma: `Ezel/Ezel 45. Bölüm`) mutlak bölüm numarasını TMDB'nin sezon listesiyle (sezon, bölüm)'e çevir; çevrilemezse diziyi eşleştir ama bölüm metadatasını boş bırak.
+- (T-011 review) Yılsız filmlerde ve kök klasör adından gelen dizilerde katlanmış başlıkta tam eşleşme + eşik iste; `Blade Runner 2049.mkv` gibi yıl sanılan sayılarda yıl uyuşmazsa Eşleşmeyenler. Kalite etiketinde kesilmiş yılsız başlıklara dikkat (`Filmler/Ultra 4K (2019)/Ultra 4K (2019).mkv` → yılsız "Ultra"): yanlış eşleştirme yerine Eşleşmeyenler.

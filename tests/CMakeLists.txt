@@ -516,3 +516,9 @@ makara_add_test(NAME tst_settings_language_qa
     LABELS unit
     LIBS makara_qml Qt6::Qml
 )
+
+# ---------------------------------------------------------------------------------------------------- T-011 (name parser)
+makara_add_test(NAME tst_text_normalize SOURCES unit/tst_text_normalize.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser SOURCES unit/tst_media_name_parser.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser_perf SOURCES unit/tst_media_name_parser_perf.cpp LABELS perf LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser_qa SOURCES unit/tst_media_name_parser_qa.cpp LABELS unit LIBS makara_core)

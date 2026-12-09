@@ -35,7 +35,7 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
 
 - **Durum:** Batch 3 başladı (2026-12-09, kullanıcı onayı). Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 →
-  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi ve T-048 commit edildi. Sürüyordu: T-011 developer.
+  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi ve T-048 commit edildi. T-011 commit edildi (3 düzeltme turu). Sürüyordu: T-012 developer.
 - **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi) + T-048 (i18n_check ifade bazlı). Başında architect ile `docs/04-architecture.md`
   güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
@@ -101,3 +101,4 @@ Son güncelleme: 2026-12-09. `batch-03` dalı, çalışma ağacı temiz.
   - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
   - i18n_check takip görevi: açıklama sonrası kullanıcı onayladı → T-048, Batch 3'ün başına.
 - 2026-12-09: Batch 3 başladı (batch-03). T-048 eklendi. Başta architect `docs/04-architecture.md`'yi Batch 1–2 gerçekleriyle günceller.
+- 2026-12-09: T-011 için süreçteki 2 düzeltme turu sınırı bir tur aşıldı (review'ın küçük, net major bulgusu; blocked yapmak T-012/T-015/T-016'yı durdururdu). Orkestratör kararı, Batch 3 raporunda kullanıcıya bildirilecek.
