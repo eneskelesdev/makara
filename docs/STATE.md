@@ -32,7 +32,7 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
 
 - **Bitti ve commit edildi** (developer → qa → reviewer, hepsi PASS/APPROVE): T-046 `9ae022a`, T-006 `0e60d8b`, T-007 `b142ccf`, T-008 `678932d` (1 düzeltme turu), T-009 (1 düzeltme turu).
-- **Sürüyordu:** yok. Sıradaki: T-010, sonra batch raporu.
+- **Sürüyordu:** T-010 developer aşamasında (commit edilmemiş). Sonra QA, review, commit, ardından batch raporu.
   Devam ederken: `git status` ile bak. Görev dosyasında Developer notları doluysa T-008'i QA'dan başlat; değilse
   çalışma ağacındaki T-008 değişikliklerini gözden geçir, developer'ı "kaldığın yerden tamamla" diye yeniden çalıştır.
 - **Sırada:** T-009 (T-006/T-007/T-008'e bağlı), T-010 (T-008'e bağlı), sonra `docs/reviews/batch-02.md` raporu ve G5.
