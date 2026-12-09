@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress       # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 2         # build aşamasında: 1, 2, ...
 ```
@@ -21,7 +21,7 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
-| 2 | T-046, T-006–T-010 | in_progress (5/6 done: T-046, T-006, T-007, T-008, T-009) | batch-02 | - |
+| 2 | T-046, T-006–T-010 | awaiting_approval (6/6 done) | batch-02 | docs/reviews/batch-02.md |
 
 ## Açık sorular (kullanıcı için)
 
@@ -29,25 +29,20 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
+Son güncelleme: 2026-12-09. Batch 2 bitti, `batch-02` dalı, çalışma ağacı temiz.
 
-- **Bitti ve commit edildi** (developer → qa → reviewer, hepsi PASS/APPROVE): T-046 `9ae022a`, T-006 `0e60d8b`, T-007 `b142ccf`, T-008 `678932d` (1 düzeltme turu), T-009 (1 düzeltme turu).
-- **Sürüyordu:** T-010 QA PASS (63/63), review aşamasında (commit edilmemiş). Sonra, commit, ardından batch raporu.
-  Devam ederken: `git status` ile bak. Görev dosyasında Developer notları doluysa T-008'i QA'dan başlat; değilse
-  çalışma ağacındaki T-008 değişikliklerini gözden geçir, developer'ı "kaldığın yerden tamamla" diye yeniden çalıştır.
-- **Sırada:** T-009 (T-006/T-007/T-008'e bağlı), T-010 (T-008'e bağlı), sonra `docs/reviews/batch-02.md` raporu ve G5.
+- **Durum:** G5 (Batch 2) kullanıcı onayı bekleniyor. Rapor: `docs/reviews/batch-02.md` (kullanıcıya sorulan 4 karar
+  ve elle test adımları orada).
+- **Onay gelince:** karar günlüğüne yaz → `batch-02`'yi main'e `--no-ff` merge et → `batch-03` dalı aç → Batch 3
+  (T-011–T-016). Batch 3 başında architect ile `docs/04-architecture.md` güncellemesi önerildi (raporda madde 6).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
-  commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder.
-- **Görev dosyalarına aktarılmış review notları:** T-009 (AppContext'te tek LinuxVolumeSource, path modunda bağlı olmayan
-  ağ paylaşımı Offline, canonical path, iç içe mount), T-012 (unmatched başlangıç durumu, yalnızca Online klasörde
-  "bulunamadı"), T-015/T-030 (manual_match ezilmesin). Bunlar ilgili görev dosyalarının sonundaki
-  "Önceki görevlerden aktarılan notlar" bölümünde.
-- **Batch 2 raporuna girecekler (T-008):** designer onayı (tokens.css'e 52 token + `--tooltip-delay: 600ms`); ürün kararı: sekme bölümü yığını [Home, bölüm], Esc hep Home; `Router.openPlayer` küçük kapsam eki; reduced-motion yok; elle testler: prototiple görsel karşılaştırma (200% ölçek), pencere boyutu/büyütülmüş durum geri gelir mi, tam ekrandan çıkınca ilk tuş çalışır mı, Orca.
-- **Batch 2 raporuna girecekler (T-009):** kullanıcı kararı: profil/DB açılamazsa yalnız stderr + exit 1, masaüstünden açan hiçbir şey görmez → hata penceresi eklensin mi?; /tmp (tmpfs) ve gvfs ile bağlanan ağ paylaşımları sistem diski kimliğiyle kaydolur (NAS için fstab/mount.cifs önerisi); `tst_database_perf` paralel ctest (-j8) altında bir kez düştü (zamanlama eşiği); `docs/04-architecture.md:249` Folders API'si güncellenmeli; elle test: gerçek diskte klasör ekle → Bağlı, çıkar → ≤5 sn Bağlı değil, tak → Bağlı, GNOME Disks ile farklı yola bağla → yeni yol + önceki yol notu.
-- **Batch 2 raporuna girecekler:** i18n_check satır bazlı (çok satırlı ifadeler için takip görevi önerisi);
-  `tst_lint_tools` bir kez nedensiz düştü (izleniyor); `docs/04-architecture.md` güncellemesi gerekiyor (şemaya 3 ek,
-  `qt_add_resources`, FolderLocator imzası, T-004/T-005 arayüz ekleri); kullanıcı için elle test: Elements diskini
-  çıkar/tak → logda ≤5 sn'de "volume gone"/"volume mounted" (`QT_LOGGING_RULES="makara.volume.debug=true" ./build/dev/makara`).
+  commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder. Her commit
+  sonrası bu not güncellenir.
+- **Görev dosyalarına aktarılmış notlar:** T-012, T-015, T-016, T-019, T-022, T-023, T-030, T-034, T-036 (dosya
+  sonlarındaki "Önceki görevlerden aktarılan notlar").
+- **Yeni ikon eklenirse:** yereldeki Lucide 1.8.0 paketinden üret
+  (`~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/lucide/dist/esm/icons/<ad>.js`);
+  ezberden yazdırma.
 
 ## v1.0 sonrası hedefler
 
@@ -95,3 +90,5 @@ Son güncelleme: 2026-12-08. Batch 2, `batch-02` dalı.
 - 2026-12-08: G5 Batch 1 onaylandı. Kullanıcı elle doğrulamanın 5 adımını yaptı, hepsi geçti (4K akıcılık, NVIDIA yolu, dosya seçici, tam ekran, bozuk dosya). Varsayılan GPU yolu spike önerisi gibi kalır: Intel + auto-safe (vaapi). T-046 Batch 2'ye eklenmesi onaylandı.
 - 2026-12-08: MpvQt sızıntısı şimdilik bırakıldı, upstream'e bildirilmeyecek; v1.0 sonrası optimizasyon hedefi olarak "v1.0 sonrası hedefler" bölümüne yazıldı.
 - 2026-12-08: batch-01 main'e --no-ff merge edildi. Batch 2 başladı (batch-02 dalı); sıra: T-046 → T-006 → T-007 → T-008 → T-009 → T-010.
+- 2026-12-08: Kullanım limiti T-008 düzeltme turunda doldu; 2026-12-09'da Devam notundan kayıpsız devam edildi.
+- 2026-12-09: Batch 2 tamamlandı (6/6; T-008 ve T-009 birer düzeltme turu). Batch raporu yazıldı, G5 onayı bekleniyor.
