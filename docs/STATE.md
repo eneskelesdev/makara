@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+status: approved          # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 2         # build aşamasında: 1, 2, ...
 ```
@@ -21,7 +21,7 @@ current_batch: 2         # build aşamasında: 1, 2, ...
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
-| 2 | T-046, T-006–T-010 | awaiting_approval (6/6 done) | batch-02 | docs/reviews/batch-02.md |
+| 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 
 ## Açık sorular (kullanıcı için)
 
@@ -92,3 +92,8 @@ Son güncelleme: 2026-12-09. Batch 2 bitti, `batch-02` dalı, çalışma ağacı
 - 2026-12-08: batch-01 main'e --no-ff merge edildi. Batch 2 başladı (batch-02 dalı); sıra: T-046 → T-006 → T-007 → T-008 → T-009 → T-010.
 - 2026-12-08: Kullanım limiti T-008 düzeltme turunda doldu; 2026-12-09'da Devam notundan kayıpsız devam edildi.
 - 2026-12-09: Batch 2 tamamlandı (6/6; T-008 ve T-009 birer düzeltme turu). Batch raporu yazıldı, G5 onayı bekleniyor.
+- 2026-12-09: G5 Batch 2 onaylandı. Kullanıcı elle testlerin hepsini yaptı, hepsi geçti (dil, gerçek diskte klasör ekle/çıkar/tak, pencere boyutu, tam ekrandan çıkış ve ilk tuş, Tab/odak). Kararlar:
+  - Başlangıç hata penceresi eklenecek → yeni görev T-047, Batch 3'e eklendi (T-009, T-010'a bağlı).
+  - Geri tuşu davranışı (her sekme bölümünden Esc/geri doğrudan Ana sayfaya) şimdilik böyle kalır.
+  - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
+  - i18n_check takip görevi: kullanıcı açıklama istedi, karar bekliyor.
