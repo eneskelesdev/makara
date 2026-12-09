@@ -102,6 +102,44 @@ private slots:
         QVERIFY(outer.contains(QStringLiteral("outer message")));
     }
 
+    // Review T-002: an inner pass-through capture inside another capture recursed forever (segfault).
+    void nestedPassThroughDeliversToTheOuterCapture()
+    {
+        s_previousHandlerCalls = 0;
+        const QtMessageHandler qtTestHandler = qInstallMessageHandler(countingHandler);
+        {
+            const LogCapture outer;
+            {
+                const LogCapture inner(LogCapture::PassThrough::Yes);
+                qInfo("seen by both");
+                QCOMPARE(inner.count(QStringLiteral("seen by both")), 1);
+                QCOMPARE(outer.count(QStringLiteral("seen by both")), 1);
+            }
+            qInfo("outer only");
+            QCOMPARE(outer.count(QStringLiteral("outer only")), 1);
+        }
+        // The outer capture does not pass through: nothing reached the original handler.
+        QCOMPARE(s_previousHandlerCalls, 0);
+        qInstallMessageHandler(qtTestHandler);
+    }
+
+    void nestedPassThroughChainReachesTheOriginalHandlerOnce()
+    {
+        s_previousHandlerCalls = 0;
+        const QtMessageHandler qtTestHandler = qInstallMessageHandler(countingHandler);
+        {
+            const LogCapture outer(LogCapture::PassThrough::Yes);
+            const LogCapture middle(LogCapture::PassThrough::Yes);
+            const LogCapture inner(LogCapture::PassThrough::Yes);
+            qInfo("everywhere");
+            QCOMPARE(inner.count(QStringLiteral("everywhere")), 1);
+            QCOMPARE(middle.count(QStringLiteral("everywhere")), 1);
+            QCOMPARE(outer.count(QStringLiteral("everywhere")), 1);
+        }
+        QCOMPARE(s_previousHandlerCalls, 1);
+        qInstallMessageHandler(qtTestHandler);
+    }
+
     void capturesMessagesFromOtherThreads()
     {
         const LogCapture capture;

@@ -40,8 +40,8 @@ tools/lint.sh >"$work/lint2.log" 2>&1 || {
 }
 
 echo "== deliberate QML format error"
-sed -i 's/^    visible: true$/        visible:true/' qml/Main.qml
-grep -q 'visible:true' qml/Main.qml || fail "could not inject QML error (Main.qml changed?)"
+sed -i 's/^    color: Theme.colorBgBase$/        color:Theme.colorBgBase/' qml/Main.qml
+grep -q 'color:Theme.colorBgBase' qml/Main.qml || fail "could not inject QML error (Main.qml changed?)"
 cp qml/Main.qml "$work/Main.qml.bad"
 if tools/lint.sh >"$work/lint3.log" 2>&1; then fail "lint passed with a QML format error"; fi
 grep -q 'lint FAILED: .*qmlformat' "$work/lint3.log" || fail "qmlformat not reported"
@@ -58,7 +58,7 @@ after="$(find src qml tests tools -type f -exec md5sum {} + | sort)"
 diff <(grep -v CorePlaceholder <<<"$before") <(grep -v CorePlaceholder <<<"$after") || fail "format.sh changed other files"
 
 echo "== qmllint warning fails lint (format cannot fix it)"
-sed -i 's/^    visible: true$/    visible: true\n    opacity: undefinedThing/' qml/Main.qml
+sed -i 's/^    color: Theme.colorBgBase$/    color: Theme.colorBgBase\n    opacity: undefinedThing/' qml/Main.qml
 tools/format.sh >/dev/null
 if tools/lint.sh >"$work/lint5.log" 2>&1; then fail "lint passed with a qmllint warning"; fi
 grep -q 'lint FAILED: qmllint' "$work/lint5.log" || {
@@ -67,11 +67,11 @@ grep -q 'lint FAILED: qmllint' "$work/lint5.log" || {
 }
 
 echo "== missing SPDX header fails lint"
-sed -i '1d' src/data/DataPlaceholder.cpp
+sed -i '1d' src/data/SqlScript.cpp
 sed -i 's/^    opacity: undefinedThing$//' qml/Main.qml
 tools/format.sh >/dev/null
 if tools/lint.sh >"$work/lint6.log" 2>&1; then fail "lint passed without SPDX header"; fi
-grep -q 'missing SPDX header: src/data/DataPlaceholder.cpp' "$work/lint6.log" || fail "SPDX not reported"
+grep -q 'missing SPDX header: src/data/SqlScript.cpp' "$work/lint6.log" || fail "SPDX not reported"
 
 echo "== unknown option is rejected"
 set +e

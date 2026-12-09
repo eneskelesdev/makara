@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "LanguageManager.h"
 #include "TempDataDir.h"
+#include "platform/LanguageManager.h"
 
 #include <QColor>
 #include <QGuiApplication>

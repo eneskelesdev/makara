@@ -79,14 +79,15 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
   QML dosyaları `PascalCase.qml`, id'ler `camelCase`.
 - Uyarılar hata gibi ele alınır (`-Wall -Wextra -Wpedantic`; dev preset'te `-Werror`).
 - İş akışında istisna fırlatma yok; başarısız olabilen işlemler `std::expected<T, Error>` döner (ADR-010).
-- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`).
+- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`, `.ui`).
 
 ### Mimari kuralları (ADR-010)
 - QML'de iş kuralı yazma. QML yalnızca C++ view-model/singleton'ları çağırır ve gösterir.
 - `src/core/` yalnızca Qt Core'a bağlıdır; ağ, DB, dosya sistemi, mpv yok → saf ve birim testli.
 - Dış dünyaya dokunan her şey arayüz arkasında: `PlayerEngine`, `VolumeSource`, `SecretStore`, `SleepInhibitor`, `Clock`,
   HTTP taban URL'leri. Testler `tests/support/` sahtelerini kullanır.
-- QML'e açma: `QML_NAMED_ELEMENT` + `QML_SINGLETON` + `static create()` → `AppContext::current()`. Context property kullanma.
+- QML'e açma (ADR-010 T-046 notu): sınıf `makara_services`'te kalır, `QML_*` makrosu taşımaz; `makara_qml`'de `qml/registration/*Registration.h`
+  içine `QML_FOREIGN(X)` + `QML_NAMED_ELEMENT(X)` + `QML_SINGLETON` + `static create()` → `AppContext::current()` kayıt struct'ı yazılır. Context property kullanma.
 - DB yalnızca ana thread'de; worker thread'ler DB'ye ve QObject'lere dokunmaz, değer tipi döner.
 - Süre kuralları (10 sn kayıt, 3 sn gizleme, 5 sn algılama) parametre/`Clock` ile enjekte edilir; testler kısaltır.
 
@@ -107,6 +108,8 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Kullanıcıya görünen **her** metin `qsTrId("anahtar")` (QML) / `qtTrId("anahtar")` (C++) ile; üstüne `//% "English text"` yorumu.
 - Anahtarlar `docs/design/prototype/assets/i18n.js` ile aynıdır; önce orada var mı bak. Yeni metin → hem `i18n/makara_tr.ts` hem `makara_en.ts`'e bitmiş çeviri olarak ekle.
 - Çoğul: `qsTrId("ep_count", n)` + `.ts`'te numerus. Sayı/süre biçimi yalnızca `Fmt` singleton'ı ile (TR virgül, EN nokta).
+- `Fmt` çağıran bağlama dil değişimini `revision` ile izler: `text: { Fmt.revision; return Fmt.speed(x); }` (virgül ifadesi değil; ADR-008).
+- Artık kullanılmayan bir kimliği silmek için iki `.ts` dosyasından elle kaldır (lupdate kataloğu kimlikleri kendiliğinden silmez).
 - Rozetlerde büyük harf dönüşümü yok (`font.capitalization` kullanma).
 - İstisna: TMDB atıf cümlesi İngilizce sabit kalır (US-025).
 
@@ -115,6 +118,8 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Dosya adları: `tests/unit/tst_<konu>.cpp`, `tests/integration/tst_<konu>.cpp`, `tests/qml/tst_<Konu>.qml`.
 - Video fixture'ları repoya konmaz; `tools/make_fixtures.sh` üretir. ffmpeg yoksa test `QSKIP` eder (sessizce geçmez).
 - GPU/gerçek disk/insan algısı gerektiren kriterler görev dosyasında "Elle doğrulama" olarak listelenir.
+- Doğrudan çalıştırılan test ikilisi (`./build/dev/tests/tst_x`) kendini `$TMPDIR/makara-<test>.*` altında izole eder ve
+  çıkışta siler (`MAKARA_TEST_DIRECT=1`); dizini saklamak için `MAKARA_KEEP_TEST_DIRS=1`. CTest zaman aşımında önce SIGTERM gönderir.
 
 ## mpv notları
 - Qt Quick OpenGL RHI ile çalışmak zorunda (`main.cpp`'de `QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL)`).

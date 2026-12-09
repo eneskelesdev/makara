@@ -4,7 +4,7 @@
 phase: build             # idea | research | product | design | architecture | build | done
 status: approved          # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 1         # build aşamasında: 1, 2, ...
+current_batch: 2         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -20,11 +20,29 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 
 | Batch | Görevler | Durum | Dal | Rapor |
 |---|---|---|---|---|
-| 1 | T-001–T-005 | approved (5/5 done) | batch-01 | docs/reviews/batch-01.md |
+| 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
+| 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 
 ## Açık sorular (kullanıcı için)
 
 - Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
+
+## Devam notu (oturum kesilirse buradan devam et)
+
+Son güncelleme: 2026-12-09. Batch 2 bitti, `batch-02` dalı, çalışma ağacı temiz.
+
+- **Durum:** G5 (Batch 2) kullanıcı onayı bekleniyor. Rapor: `docs/reviews/batch-02.md` (kullanıcıya sorulan 4 karar
+  ve elle test adımları orada).
+- **Onay gelince:** karar günlüğüne yaz → `batch-02`'yi main'e `--no-ff` merge et → `batch-03` dalı aç → Batch 3
+  (T-011–T-016). Batch 3 başında architect ile `docs/04-architecture.md` güncellemesi önerildi (raporda madde 6).
+- **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
+  commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder. Her commit
+  sonrası bu not güncellenir.
+- **Görev dosyalarına aktarılmış notlar:** T-012, T-015, T-016, T-019, T-022, T-023, T-030, T-034, T-036 (dosya
+  sonlarındaki "Önceki görevlerden aktarılan notlar").
+- **Yeni ikon eklenirse:** yereldeki Lucide 1.8.0 paketinden üret
+  (`~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/lucide/dist/esm/icons/<ad>.js`);
+  ezberden yazdırma.
 
 ## v1.0 sonrası hedefler
 
@@ -71,3 +89,11 @@ current_batch: 1         # build aşamasında: 1, 2, ...
 - 2026-12-08: Proje ~/Projects/makara'ya taşındı; git geçmişi (.git) eski scratch kopyasından geri kopyalandı (batch-01, d99dde7).
 - 2026-12-08: G5 Batch 1 onaylandı. Kullanıcı elle doğrulamanın 5 adımını yaptı, hepsi geçti (4K akıcılık, NVIDIA yolu, dosya seçici, tam ekran, bozuk dosya). Varsayılan GPU yolu spike önerisi gibi kalır: Intel + auto-safe (vaapi). T-046 Batch 2'ye eklenmesi onaylandı.
 - 2026-12-08: MpvQt sızıntısı şimdilik bırakıldı, upstream'e bildirilmeyecek; v1.0 sonrası optimizasyon hedefi olarak "v1.0 sonrası hedefler" bölümüne yazıldı.
+- 2026-12-08: batch-01 main'e --no-ff merge edildi. Batch 2 başladı (batch-02 dalı); sıra: T-046 → T-006 → T-007 → T-008 → T-009 → T-010.
+- 2026-12-08: Kullanım limiti T-008 düzeltme turunda doldu; 2026-12-09'da Devam notundan kayıpsız devam edildi.
+- 2026-12-09: Batch 2 tamamlandı (6/6; T-008 ve T-009 birer düzeltme turu). Batch raporu yazıldı, G5 onayı bekleniyor.
+- 2026-12-09: G5 Batch 2 onaylandı. Kullanıcı elle testlerin hepsini yaptı, hepsi geçti (dil, gerçek diskte klasör ekle/çıkar/tak, pencere boyutu, tam ekrandan çıkış ve ilk tuş, Tab/odak). Kararlar:
+  - Başlangıç hata penceresi eklenecek → yeni görev T-047, Batch 3'e eklendi (T-009, T-010'a bağlı).
+  - Geri tuşu davranışı (her sekme bölümünden Esc/geri doğrudan Ana sayfaya) şimdilik böyle kalır.
+  - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
+  - i18n_check takip görevi: kullanıcı açıklama istedi, karar bekliyor.

@@ -2,8 +2,10 @@
 // Qt Quick Test entry point shared by all QML tests (makara_add_qml_test). Each test executable runs one QML file,
 // given at compile time as QUICK_TEST_SOURCE_DIR (override with -input <file-or-dir>).
 #include "FakePlayerEngine.h"
+#include "QmlTestEnvironment.h"
 #include "TestAppContext.h"
 
+#include <QJSEngine>
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
 #include <QtQuickTest>
@@ -25,6 +27,13 @@ public slots:
         engine->addImportPath(QStringLiteral(MAKARA_QML_IMPORT_DIR));
         // Scriptable fakes for QML tests: `import MakaraTest` -> FakePlayerEngine { id: engine }.
         qmlRegisterType<FakePlayerEngine>("MakaraTest", 1, 0, "FakePlayerEngine");
+        // `TestEnv`: the current TestAppContext's fakes (FakeVolumeSource, scratch directories).
+        qmlRegisterSingletonType<QmlTestEnvironment>(
+            "MakaraTest", 1, 0, "TestEnv", [](QQmlEngine *, QJSEngine *) -> QObject * {
+                QmlTestEnvironment *env = &TestAppContext::current()->environment();
+                QJSEngine::setObjectOwnership(env, QJSEngine::CppOwnership);
+                return env;
+            });
         m_context.reset(); // the old context must unregister before the new one becomes current
         m_context = std::make_unique<TestAppContext>(engine);
     }

@@ -103,4 +103,44 @@ wait "$launcher_pid" || status=$?
 [[ "$(cat "$work/sleeper.term" 2>/dev/null)" == terminated ]] || fail "SIGTERM not forwarded to the test"
 [[ ! -e "$(cat "$work/sleeper.root")" ]] || fail "directory left behind after SIGTERM"
 
+echo "== SIGTERM reaches the whole process group (grandchildren too), even if the test itself ignores it"
+cat >"$work/stubborn.sh" <<'EOF'
+#!/usr/bin/env bash
+trap '' TERM
+sleep 60 >/dev/null 2>&1 &
+echo "$!" >"$1"
+while :; do sleep 0.1; done
+EOF
+chmod +x "$work/stubborn.sh"
+bash "$launcher" tst_stubborn "$work/stubborn.sh" "$work/stubborn.pid" &
+launcher_pid=$!
+for _ in $(seq 100); do
+    [[ -s "$work/stubborn.pid" ]] && break
+    sleep 0.05
+done
+[[ -s "$work/stubborn.pid" ]] || fail "stubborn test did not start"
+grandchild="$(cat "$work/stubborn.pid")"
+kill -TERM "$launcher_pid"
+status=0
+wait "$launcher_pid" || status=$?
+[[ $status -ne 0 ]] || fail "terminated test reported success"
+! kill -0 "$grandchild" 2>/dev/null || fail "grandchild $grandchild survived SIGTERM of the launcher"
+[[ -z "$(find "$work" -maxdepth 1 -name 'makara-tst_stubborn.*')" ]] || fail "directory left behind (stubborn)"
+
+echo "== stray grandchildren are killed when the test exits normally"
+cat >"$work/leaker.sh" <<'EOF'
+#!/usr/bin/env bash
+sleep 60 >/dev/null 2>&1 &
+echo "$!" >"$1"
+exit 0
+EOF
+chmod +x "$work/leaker.sh"
+bash "$launcher" tst_leaker "$work/leaker.sh" "$work/leaker.pid"
+leaked="$(cat "$work/leaker.pid")"
+for _ in $(seq 20); do
+    kill -0 "$leaked" 2>/dev/null || break
+    sleep 0.05
+done
+! kill -0 "$leaked" 2>/dev/null || fail "stray grandchild $leaked outlived the test"
+
 echo "PASS"

@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Layouts
+import Makara
+
+// Sticky top bar of the browsing screens (docs/03-design.md "Bilgi mimarisi", s02-home): wordmark (-> Home), the
+// sections, the search field's place (T-041) and Settings. Transparent over a hero backdrop, solid once the page is
+// scrolled (`solid`). Navigation goes through the Router singleton.
+FocusScope {
+    id: bar
+
+    property bool solid: true
+    property bool compact: false
+    readonly property int gutter: bar.compact ? Theme.pageGutterSm : Theme.pageGutterLg
+    property string activeTab: Router.activeTab
+    property int unmatchedCount: 0
+
+    implicitHeight: Theme.topbarHeight
+    Accessible.role: Accessible.ToolBar
+    //% "Main navigation"
+    Accessible.name: qsTrId("nav_label")
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Theme.topbarFade
+        visible: !bar.solid
+    }
+
+    Rectangle {
+        objectName: "solidBackground"
+        anchors.fill: parent
+        color: Theme.colorTopbarSolid
+        opacity: bar.solid ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionBase
+                easing.type: Theme.easeOut
+            }
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Theme.borderWidth
+            color: Theme.colorBorder
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: bar.gutter
+        anchors.rightMargin: bar.gutter
+        spacing: Theme.space6
+
+        ControlBase {
+            id: wordmark
+
+            objectName: "wordmark"
+            implicitWidth: wordmark.implicitContentWidth
+            implicitHeight: wordmark.implicitContentHeight
+            //% "Makara"
+            Accessible.name: qsTrId("app_name")
+            onClicked: Router.goHome()
+
+            background: Item {
+                FocusRing {
+                    radius: Theme.radiusSm
+                    shown: wordmark.visualFocus
+                }
+            }
+
+            contentItem: Row {
+                spacing: Theme.space2
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.wordmarkMarkSize
+                    height: Theme.wordmarkMarkSize
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: Theme.wordmarkMarkStroke
+                    border.color: Theme.colorAccent
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: Theme.wordmarkMarkInset
+                        radius: width / 2
+                        color: Theme.colorAccent
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    //% "Makara"
+                    text: qsTrId("app_name")
+                    color: Theme.colorTextPrimary
+                    font.family: Theme.fontFamilyUi
+                    font.pixelSize: Theme.wordmarkSize
+                    font.weight: Theme.fontWeightBlack
+                    font.letterSpacing: Theme.letterSpacingWordmark
+                }
+            }
+        }
+
+        Row {
+            spacing: Theme.space1
+
+            NavTab {
+                objectName: "navHome"
+                //% "Home"
+                text: qsTrId("nav_home")
+                current: bar.activeTab === "home"
+                onClicked: Router.goHome()
+            }
+
+            NavTab {
+                objectName: "navMovies"
+                //% "Movies"
+                text: qsTrId("nav_movies")
+                current: bar.activeTab === "movies"
+                onClicked: Router.openBrowse("movies")
+            }
+
+            NavTab {
+                objectName: "navSeries"
+                //% "TV Shows"
+                text: qsTrId("nav_series")
+                current: bar.activeTab === "series"
+                onClicked: Router.openBrowse("series")
+            }
+
+            NavTab {
+                objectName: "navUnmatched"
+                //% "Unmatched"
+                text: qsTrId("nav_unmatched")
+                current: bar.activeTab === "unmatched"
+                count: bar.unmatchedCount
+                //% "%n unmatched files"
+                countDescription: qsTrId("unmatched_count", bar.unmatchedCount)
+                onClicked: Router.openUnmatched()
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        // Place of the search field; T-041 makes it work (Ctrl+F, results).
+        Rectangle {
+            objectName: "searchField"
+            Layout.preferredWidth: bar.compact ? Theme.searchWidthSm : Theme.searchWidth
+            Layout.preferredHeight: Theme.searchHeight
+            radius: height / 2
+            color: Theme.colorSearchBg
+            border.width: Theme.borderWidth
+            border.color: Theme.colorBorder
+            Accessible.role: Accessible.EditableText
+            //% "Search library"
+            Accessible.name: qsTrId("search_label")
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.space3
+                anchors.rightMargin: Theme.space3
+                spacing: Theme.space2
+
+                AppIcon {
+                    name: "search"
+                    size: Theme.iconSizeSm
+                    color: Theme.colorTextSecondary
+                }
+
+                AppText {
+                    Layout.fillWidth: true
+                    //% "Search movies or shows"
+                    text: qsTrId("search_ph")
+                    color: Theme.colorTextTertiary
+                    font.pixelSize: Theme.typeLabelSize
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: shortcutHint.implicitWidth + 2 * Theme.space1
+                    Layout.preferredHeight: shortcutHint.implicitHeight
+                    radius: Theme.radiusXs
+                    color: "transparent"
+                    border.width: Theme.borderWidth
+                    border.color: Theme.colorBorder
+                    visible: !bar.compact
+
+                    Text {
+                        id: shortcutHint
+
+                        anchors.centerIn: parent
+                        //% "Ctrl F"
+                        text: qsTrId("search_shortcut_hint")
+                        color: Theme.colorTextTertiary
+                        font.family: Theme.fontFamilyUi
+                        font.pixelSize: Theme.typeBadgeSize
+                    }
+                }
+            }
+        }
+
+        IconButton {
+            objectName: "navSettings"
+            iconName: "settings-2"
+            //% "Settings"
+            text: qsTrId("nav_settings")
+            ghost: true
+            highlighted: bar.activeTab === "settings"
+            onClicked: Router.openSettings()
+        }
+    }
+}

@@ -3,24 +3,73 @@
 
 # core: pure logic, Qt Core only (no network, database, file system or mpv).
 add_library(makara_core STATIC
+    core/Clock.h
     core/CorePlaceholder.cpp
+    core/Error.h
+    core/MountInfoParser.cpp
+    core/MountInfoParser.h
+    core/WindowGeometryPolicy.cpp
+    core/WindowGeometryPolicy.h
 )
 target_include_directories(makara_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(makara_core PUBLIC Qt6::Core)
 
 # data: Database, migrations, repositories (Qt SQL).
+# Single SQLite connection on the main thread (ADR-003); migrations are embedded as :/migrations/NNNN_<name>.sql.
 add_library(makara_data STATIC
-    data/DataPlaceholder.cpp
+    data/Database.cpp
+    data/Database.h
+    data/DbLog.cpp
+    data/DbLog.h
+    data/SqlScript.cpp
+    data/SqlScript.h
+    data/repositories/FolderRepository.cpp
+    data/repositories/FolderRepository.h
+    data/repositories/MediaFileRepository.cpp
+    data/repositories/MediaFileRepository.h
+    data/repositories/MetadataRepository.cpp
+    data/repositories/MetadataRepository.h
+    data/repositories/PlaybackStateRepository.cpp
+    data/repositories/PlaybackStateRepository.h
+    data/repositories/SqlValues.h
+    data/repositories/SubtitleRepository.cpp
+    data/repositories/SubtitleRepository.h
 )
-target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_include_directories(makara_data PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_CURRENT_SOURCE_DIR}/data/repositories")
 target_link_libraries(makara_data PUBLIC makara_core Qt6::Sql)
+# Every migration script must be listed here (Database applies them in NNNN order).
+qt_add_resources(makara_data "makara_migrations"
+    PREFIX "/migrations"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/data/migrations"
+    FILES
+        data/migrations/0001_initial.sql
+)
+
+# libudev: file system UUID and label of block devices (ADR-006).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET GLOBAL libudev)
 
 # services: library/, player/, net/, platform/, ui/ (view-models and list models).
-# QML-exposed classes are registered by thin QML_FOREIGN structs in makara_qml (qml/registration, T-046 pattern; the
-# older platform/LanguageManager and platform/Fmt are still compiled into makara_qml until T-046 moves them).
+# QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
+# ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
+    library/FolderInfo.h
+    library/FolderService.cpp
+    library/FolderService.h
     platform/AppPaths.cpp
     platform/AppPaths.h
+    platform/FileSystemProbe.h
+    platform/Fmt.cpp
+    platform/Fmt.h
+    platform/FolderLocator.cpp
+    platform/FolderLocator.h
+    platform/LanguageManager.cpp
+    platform/LanguageManager.h
+    platform/LinuxVolumeSource.cpp
+    platform/LinuxVolumeSource.h
+    platform/VolumeLog.cpp
+    platform/VolumeLog.h
+    platform/VolumeSource.h
     player/HwdecConfig.cpp
     player/HwdecConfig.h
     player/MpvEngine.cpp
@@ -31,10 +80,18 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    ui/FolderListModel.cpp
+    ui/FolderListModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
+    ui/Router.cpp
+    ui/Router.h
+    ui/UiLog.cpp
+    ui/UiLog.h
+    ui/WindowGeometry.cpp
+    ui/WindowGeometry.h
 )
 target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(makara_services PUBLIC
@@ -47,6 +104,7 @@ target_link_libraries(makara_services PUBLIC
     Qt6::Quick
     Qt6::Svg
     MpvQt::MpvQt
+    PkgConfig::UDEV
 )
 # Metatypes (moc JSON) of the services, so makara_qml can register them with QML_FOREIGN. MpvQt ships no metatypes:
 # moc's JSON for MpvAbstractItem is generated here so QML knows VideoSurface's base classes (QQuickItem properties).
@@ -62,8 +120,11 @@ add_custom_command(
 )
 qt_extract_metatypes(makara_services MANUAL_MOC_JSON_FILES "${mpvqt_item_moc}.json")
 
-# app: command line parsing, --diag-run (main.cpp itself is the executable's only source).
+# app: composition root (AppContext), command line parsing, --diag-run (main.cpp itself is the executable's only
+# source). The QML module links it: the singletons' create() functions return AppContext::current()'s objects.
 add_library(makara_app STATIC
+    app/AppContext.cpp
+    app/AppContext.h
     app/CommandLine.cpp
     app/CommandLine.h
     app/DiagRun.cpp

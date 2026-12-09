@@ -24,8 +24,15 @@ target_include_directories(makara_test_support PUBLIC "${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(makara_test_support PUBLIC Qt6::Core Qt6::Test)
 target_compile_definitions(makara_test_support PRIVATE MAKARA_MEDIA_FIXTURES_DIR="${MAKARA_MEDIA_FIXTURES_DIR}")
 
-# QML test hook: TestAppContext (isolated profile + LanguageManager; fake services once AppContext exists).
+# Sandbox for test executables started directly (./build/dev/tests/tst_x): an object file with a static initialiser,
+# linked into every SOURCES test, so a direct run never touches the real profile (support/DirectRunIsolation.cpp).
+add_library(makara_test_isolation OBJECT support/DirectRunIsolation.cpp)
+
+# QML test hook: TestAppContext (isolated profile, LanguageManager, AppContext from fakes) and QmlTestEnvironment
+# (`import MakaraTest` -> TestEnv: scripts FakeVolumeSource and scratch directories).
 add_library(makara_qml_test_support STATIC
+    support/QmlTestEnvironment.cpp
+    support/QmlTestEnvironment.h
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
@@ -45,12 +52,15 @@ target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_servic
 #                 [LIBS targets...] [DEFINES NAME=value ...] [ENV NAME=value ...]
 #                 [FIXTURES fixtures_media ...] [TIMEOUT seconds])
 #
-# SOURCES builds build/<preset>/tests/<NAME> (linked with makara_test_support + Qt6::Test + LIBS); COMMAND registers
+# SOURCES builds build/<preset>/tests/<NAME> (linked with makara_test_isolation + makara_test_support + Qt6::Test +
+# LIBS; run directly, the executable sandboxes itself the same way); COMMAND registers
 # a script test (Python, shell). Every test runs through support/run_isolated.sh: a fresh temporary directory per
 # run provides MAKARA_DATA_DIR, MAKARA_CONFIG_DIR, XDG_*_HOME and TMPDIR, and is deleted afterwards. Tests run with
 # QT_QPA_PLATFORM=offscreen and QT_QUICK_BACKEND=software, except `gpu` tests which use the real session.
 # FIXTURES adds FIXTURES_REQUIRED (e.g. fixtures_media: generated media in build/<preset>/fixtures).
-# A QSKIP in initTestCase() marks the whole test as "Skipped" in CTest (not passed, not failed).
+# A QSKIP in initTestCase() marks the whole test as "Skipped" in CTest (not passed, not failed). Caution: the skip
+# pattern matches the output of any test, so a COMMAND script that relays other tests' output could hide a failure.
+# Timeouts send SIGTERM first (TIMEOUT_SIGNAL_NAME), SIGKILL after a 5 s grace period.
 function(makara_add_test)
     cmake_parse_arguments(PARSE_ARGV 0 arg "" "NAME;TIMEOUT" "SOURCES;COMMAND;LABELS;LIBS;DEFINES;ENV;FIXTURES")
     if(arg_UNPARSED_ARGUMENTS)
@@ -75,7 +85,7 @@ function(makara_add_test)
         qt_add_executable(${arg_NAME} ${arg_SOURCES})
         # Shared distro Qt: QML imports resolve at run time; skip the static-Qt import scan (see CMakeLists.txt).
         set_target_properties(${arg_NAME} PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
-        target_link_libraries(${arg_NAME} PRIVATE makara_test_support Qt6::Test ${arg_LIBS})
+        target_link_libraries(${arg_NAME} PRIVATE makara_test_isolation makara_test_support Qt6::Test ${arg_LIBS})
         if(arg_DEFINES)
             target_compile_definitions(${arg_NAME} PRIVATE ${arg_DEFINES})
         endif()
@@ -97,6 +107,10 @@ function(makara_add_test)
         LABELS "${arg_LABELS}"
         ENVIRONMENT "${env}"
         TIMEOUT ${arg_TIMEOUT}
+        # On timeout CTest sends SIGTERM (not the default SIGKILL) so run_isolated.sh can stop the test's process
+        # group and remove the temporary directory; SIGKILL follows only after the grace period.
+        TIMEOUT_SIGNAL_NAME SIGTERM
+        TIMEOUT_SIGNAL_GRACE_PERIOD 5
         SKIP_REGULAR_EXPRESSION "SKIP   : [^\n]*::initTestCase\\(\\)"
     )
     if(arg_FIXTURES)
@@ -236,6 +250,14 @@ makara_add_test(NAME tst_i18n_acceptance
 )
 add_dependencies(tst_i18n_acceptance tst_i18n_fixture_qm)
 
+# T-010: Settings > General language choice with a German system locale (main() sets LANG=de_DE.UTF-8 itself).
+makara_add_test(NAME tst_settings_language
+    SOURCES unit/tst_settings_language.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
+    ENV LANG=de_DE.UTF-8
+)
+
 makara_add_test(NAME tst_fmt SOURCES unit/tst_fmt.cpp LABELS unit LIBS makara_qml Qt6::Qml)
 makara_add_test(NAME tst_command_line SOURCES unit/tst_command_line.cpp LABELS unit LIBS makara_app)
 
@@ -316,6 +338,33 @@ makara_add_test(NAME tst_player_page_gpu
     TIMEOUT 60
 )
 
+# QA (T-008): Main.qml shell with a command-line file plays in the player; Esc / Alt+Left / mouse back return to Home
+# (also from full screen, which must be left).
+makara_add_test(NAME tst_shell_player_gpu
+    SOURCES integration/tst_shell_player_gpu.cpp
+    LABELS gpu
+    LIBS makara_qmlplugin makara_qml makara_services Qt6::Gui Qt6::Qml Qt6::Quick
+    FIXTURES fixtures_media
+    TIMEOUT 90
+)
+
+# ---------------------------------------------------------------------------------------------------- T-046 (QML_FOREIGN)
+# QML-exposed classes live in makara_services; makara_qml only holds QML_FOREIGN registration structs (ADR-010
+# update). makara_services must never depend on the QML module, or services could not use each other without a cycle.
+get_target_property(makara_services_links makara_services LINK_LIBRARIES)
+foreach(qml_target IN ITEMS makara_qml makara_qmlplugin)
+    if(qml_target IN_LIST makara_services_links)
+        message(FATAL_ERROR "makara_services must not link ${qml_target} (ADR-010: QML_FOREIGN registration pattern)")
+    endif()
+endforeach()
+makara_add_test(NAME tst_services_layering SOURCES unit/tst_services_layering.cpp LABELS unit LIBS makara_services)
+# QA (T-046): LanguageManager / Fmt are still QML singletons of the Makara module (QML_FOREIGN registration).
+makara_add_test(NAME tst_qml_platform_singletons
+    SOURCES integration/tst_qml_platform_singletons.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml Qt6::Qml
+)
+
 # ---------------------------------------------------------------------------------------------------- gpu / live
 # Excluded from the default run (ctest --preset dev = -LE "gpu|live"); run by hand, e.g.
 #   ctest --test-dir build/dev -L gpu --output-on-failure
@@ -342,4 +391,128 @@ makara_add_test(NAME tst_test_registry
         "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}"
     LABELS integration
     TIMEOUT 600
+)
+
+# ---------------------------------------------------------------------------------------------------- T-006 (database)
+# Test-only migrations (0002_test.sql, 0002_broken.sql) are copied next to the shipped ones by tst_database.
+set(MAKARA_TEST_MIGRATIONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/migrations")
+makara_add_test(NAME tst_sql_script SOURCES unit/tst_sql_script.cpp LABELS unit LIBS makara_data)
+makara_add_test(NAME tst_app_paths SOURCES unit/tst_app_paths.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_database
+    SOURCES integration/tst_database.cpp
+    LABELS integration
+    LIBS makara_data
+    DEFINES MAKARA_TEST_MIGRATIONS_DIR="${MAKARA_TEST_MIGRATIONS_DIR}"
+)
+makara_add_test(NAME tst_repositories SOURCES integration/tst_repositories.cpp LABELS integration LIBS makara_data)
+# QA (T-006): independent acceptance checks (migration rollback, schema too new, cascades, NFR-08, direct run).
+makara_add_test(NAME tst_database_qa
+    SOURCES integration/tst_database_qa.cpp
+    LABELS integration
+    LIBS makara_services
+    DEFINES MAKARA_TEST_MIGRATIONS_DIR="${MAKARA_TEST_MIGRATIONS_DIR}"
+)
+makara_add_test(NAME tst_database_perf SOURCES integration/tst_database_perf.cpp LABELS perf LIBS makara_data)
+# The tests build records with partial designated initialisers (the omitted members keep their defaults on purpose);
+# GCC's -Wextra would flag every one of them.
+foreach(test_name IN ITEMS tst_database tst_repositories tst_database_qa)
+    target_compile_options(${test_name} PRIVATE -Wno-missing-field-initializers)
+endforeach()
+
+# Review T-002: a test executable started directly sandboxes itself (support/DirectRunIsolation.cpp).
+makara_add_test(NAME tst_direct_run_isolation
+    SOURCES integration/tst_direct_run_isolation.cpp
+    LABELS integration
+    DEFINES MAKARA_SMOKE_EXECUTABLE="$<TARGET_FILE:tst_smoke>"
+)
+add_dependencies(tst_direct_run_isolation tst_smoke)
+
+# ---------------------------------------------------------------------------------------------------- T-007 (volumes)
+target_sources(makara_test_fakes PRIVATE support/FakeVolumeSource.cpp support/FakeVolumeSource.h)
+makara_add_test(NAME tst_mountinfo_parser
+    SOURCES unit/tst_mountinfo_parser.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_MOUNTINFO_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/mountinfo"
+)
+makara_add_test(NAME tst_fake_volume_source SOURCES unit/tst_fake_volume_source.cpp LABELS unit LIBS makara_test_fakes)
+# makara_qml: the embedded translations (":/i18n") for the "system_disk" name.
+makara_add_test(NAME tst_folder_locator
+    SOURCES unit/tst_folder_locator.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_linux_volume_source_refresh
+    SOURCES unit/tst_linux_volume_source_refresh.cpp
+    LABELS unit
+    LIBS makara_services
+)
+# Real /proc/self/mountinfo + libudev; skips where "/" is not a block device (containers). The POLLPRI case runs
+# itself again in a private user + mount namespace (unshare -rm) and skips where those are not allowed.
+makara_add_test(NAME tst_linux_volume_source
+    SOURCES integration/tst_linux_volume_source.cpp
+    LABELS integration
+    LIBS makara_services
+    DEFINES MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" MAKARA_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+# QA (T-007): extra US-033 rule checks and a read-only comparison of the real volume list with lsblk.
+makara_add_test(NAME tst_folder_locator_qa
+    SOURCES unit/tst_folder_locator_qa.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_linux_volume_source_qa
+    SOURCES integration/tst_linux_volume_source_qa.cpp
+    LABELS integration
+    LIBS makara_services
+)
+
+# ---------------------------------------------------------------------------------------------------- T-008 (app shell)
+makara_add_test(NAME tst_router SOURCES unit/tst_router.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_window_geometry SOURCES unit/tst_window_geometry.cpp LABELS unit LIBS makara_services)
+target_compile_options(tst_window_geometry PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_Components QML_FILE qml/tst_Components.qml)
+makara_add_qml_test(NAME tst_Router QML_FILE qml/tst_Router.qml)
+makara_add_qml_test(NAME tst_WindowGeometry QML_FILE qml/tst_WindowGeometry.qml)
+# QA (T-008): shell acceptance (a11y names, Tab chain + focus ring on every page, 1024x640 fit TR/EN, elide, Esc in
+# dialogs, mouse back button, toast hover restart).
+makara_add_qml_test(NAME tst_ShellQa QML_FILE qml/tst_ShellQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-009 (folders)
+makara_add_test(NAME tst_folder_service
+    SOURCES integration/tst_folder_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+target_compile_options(tst_folder_service PRIVATE -Wno-missing-field-initializers)
+makara_add_test(NAME tst_app_context
+    SOURCES integration/tst_app_context.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+)
+makara_add_qml_test(NAME tst_LibrarySection QML_FILE qml/tst_LibrarySection.qml)
+# QA (T-009): offline folders keep every record, prompt state change, remount chains, duplicate edge cases, NFR-08
+# (read-only archive, metadata unchanged), subtitle copies of other folders kept, restart with a moved disk.
+makara_add_test(NAME tst_folder_service_qa
+    SOURCES integration/tst_folder_service_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+    DEFINES MAKARA_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+target_compile_options(tst_folder_service_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-009): Library section in the shell at 1024x640: Tab order + scroll into view, keyboard activation, a11y names,
+# long name / label / path, Turkish and English texts of every state.
+makara_add_qml_test(NAME tst_LibrarySectionQa QML_FILE qml/tst_LibrarySectionQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-010 (settings)
+makara_add_qml_test(NAME tst_SettingsLanguage QML_FILE qml/tst_SettingsLanguage.qml)
+
+# QA (T-010): settings in the shell at 1024x640: back navigation after section switches, language switch follows Library
+# rows / open dialog / Fmt / toast with page, focus and scroll kept, nothing cut off in TR and EN, language rows by keyboard.
+makara_add_qml_test(NAME tst_SettingsQa QML_FILE qml/tst_SettingsQa.qml)
+# QA (T-010): "system" choice re-resolved from the system locale on every start; stored choice wins; Fmt follows.
+makara_add_test(NAME tst_settings_language_qa
+    SOURCES unit/tst_settings_language_qa.cpp
+    LABELS unit
+    LIBS makara_qml Qt6::Qml
 )

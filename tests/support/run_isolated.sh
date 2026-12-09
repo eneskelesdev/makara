@@ -35,10 +35,22 @@ export XDG_CACHE_HOME="$root/xdg-cache"
 export XDG_STATE_HOME="$root/xdg-state"
 export TMPDIR="$root/tmp"
 
-# Run in the background so a CTest timeout (SIGTERM) is forwarded to the test and the directory is still removed.
-"$@" &
+# Run the test in the background, in its own session/process group (setsid), so that a CTest timeout (SIGTERM, see
+# TIMEOUT_SIGNAL_NAME in tests/CMakeLists.txt) or Ctrl-C reaches the test *and* every process it started, and the
+# directory is still removed. In a non-interactive shell the background child is not a group leader, so setsid execs in
+# place and $! is the new group's id.
+setsid -- "$@" &
 child=$!
-trap 'kill -TERM "$child" 2>/dev/null' TERM INT
+terminate() {
+    kill -TERM -- -"$child" 2>/dev/null
+    # Escalate if the group ignores SIGTERM (CTest's own SIGKILL after the grace period would not reach it).
+    for _ in $(seq 30); do
+        kill -0 -- -"$child" 2>/dev/null || return 0
+        sleep 0.1
+    done
+    kill -KILL -- -"$child" 2>/dev/null
+}
+trap terminate TERM INT
 status=0
 wait "$child" || status=$?
 # wait returns early (status > 128) when a trapped signal arrives; collect the child's real exit status.
@@ -46,4 +58,6 @@ if kill -0 "$child" 2>/dev/null; then
     wait "$child"
     status=$?
 fi
+# Stray grandchildren of the test (left running in its group) must not outlive the directory.
+kill -KILL -- -"$child" 2>/dev/null
 exit "$status"

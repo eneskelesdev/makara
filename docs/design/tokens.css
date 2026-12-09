@@ -147,6 +147,60 @@
   --poster-hover-scale: 1.05;
   --controls-hide-delay: 3000ms; /* US-009 */
   --osd-duration: 1500ms;        /* US-009 */
+
+  /* ---------------------------------------------------------------- Bileşen değerleri (T-008)
+     prototype/assets/proto.css'te doğrudan yazılmış değerlerin token karşılıkları (QML'de sihirli sayı olmasın diye). */
+  --compact-breakpoint: 1440px;                       /* pencere genişliği < bu → kompakt (kenar boşluğu, poster, arama) */
+  --color-hover-overlay: rgba(255, 255, 255, 0.08);   /* QML #14FFFFFF – ghost buton / ghost ikon buton hover */
+  --color-nav-hover: rgba(255, 255, 255, 0.06);       /* QML #0FFFFFFF – üst çubuk sekme hover */
+  --color-control-secondary: rgba(39, 45, 58, 0.88);  /* QML #E0272D3A – secondary buton, ikon buton zemini */
+  --color-control-secondary-hover: #333A4A;
+  --color-danger-border: rgba(255, 122, 110, 0.40);   /* QML #66FF7A6E – danger buton kenarı */
+  --color-danger-hover: rgba(255, 122, 110, 0.22);    /* QML #38FF7A6E – danger buton hover zemini */
+  --color-toast-error-border: rgba(255, 122, 110, 0.45); /* QML #73FF7A6E */
+  --color-success-subtle: rgba(95, 208, 143, 0.16);   /* QML #295FD08F – "İzlendi" rozeti zemini */
+  --color-progress-track: rgba(255, 255, 255, 0.18);  /* QML #2EFFFFFF – ilerleme çubuğu yolu */
+  --color-search-bg: rgba(29, 34, 45, 0.85);          /* QML #D91D222D – üst çubuk arama alanı */
+  --color-topbar-fade: rgba(11, 13, 18, 0.85);        /* QML #D90B0D12 – saydam üst çubuk: bu renkten 0'a dikey gradient */
+  --border-width: 1px;
+  --opacity-disabled: 0.4;
+  --press-scale: 0.97;                                 /* buton basılı ölçeği */
+  --skeleton-opacity-min: 0.5;                         /* skeleton nabzı 1 ↔ 0.5 */
+  --control-height-lg: 48px;
+  --button-padding-sm: 14px;
+  --button-padding-md: 20px;
+  --button-padding-lg: 28px;
+  --type-button-lg-size: 16px;
+  --icon-size-xs: 12px;                                /* rozet içi */
+  --icon-size-sm: 16px;                                /* buton içi */
+  --icon-size-md: 20px;                                /* ikon buton, üst çubuk */
+  --icon-size-lg: 24px;                                /* diyalog ikonu */
+  --icon-size-xl: 48px;                                /* boş durum */
+  --icon-button-size-sm: 32px;                         /* şerit kapat (asgari hedef boyutu) */
+  --badge-height: 20px;
+  --count-badge-padding: 6px;
+  --nav-item-height: 36px;
+  --nav-indicator-height: 2px;                         /* aktif sekme alt çizgisi */
+  --search-width: 240px;
+  --search-width-sm: 200px;                            /* kompakt pencere */
+  --search-height: 36px;
+  --wordmark-size: 20px;
+  --wordmark-mark-size: 26px;
+  --wordmark-mark-stroke: 3px;
+  --wordmark-mark-inset: 5px;
+  --letter-spacing-wordmark: -0.3px;
+  --topbar-solid-threshold: 24px;                      /* bu kadar kaydırınca üst çubuk opak */
+  --toast-max-width: 520px;
+  --toast-bottom-offset: 32px;
+  --toast-duration: 5000ms;                            /* fareyle üzerine gelince durur */
+  --tooltip-delay: 600ms;
+  --spinner-size: 16px;
+  --spinner-size-lg: 32px;
+  --spinner-stroke: 2px;
+  --spinner-stroke-lg: 3px;
+  --motion-spinner: 900ms;                             /* bir tur, doğrusal, sonsuz */
+  --progress-height: 4px;
+  --dialog-icon-size: 48px;
 }
 
 /* Hareketi azalt tercihi: ölçek ve kayma animasyonları kapanır, yalnızca opaklık kalır. */

@@ -41,3 +41,7 @@ kaldığı yer kaydedilmeli, uygulama donmamalı ve kullanıcı bilgilendirilmel
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-009 review) Ayarlar > Kütüphane'deki yeniden tarama / eksik dosyaları temizle kartı ve `rescanAll()` T-009'da yapılmadı; prototip S-08'e göre burada ekle.

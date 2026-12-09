@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Fmt.h"
 
-#include "LanguageManager.h"
+#include "platform/LanguageManager.h"
 
+#include <QDateTime>
 #include <QLocale>
 
 #include <algorithm>
@@ -80,6 +81,11 @@ QString Fmt::durationMinutes(int minutes) const
 QString Fmt::count(qint64 value) const
 {
     return locale().toString(value);
+}
+
+QString Fmt::dateTime(qint64 epochSecs) const
+{
+    return locale().toString(QDateTime::fromSecsSinceEpoch(epochSecs), QLocale::ShortFormat);
 }
 
 Fmt *Fmt::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)

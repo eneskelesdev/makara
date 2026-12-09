@@ -47,3 +47,20 @@ verdi (287 anahtar, çoğullar `_one/_other`).
 - Artı: Eksik çeviri otomatik testte yakalanır; çalışma anında EN'e düşer.
 - Eksi: ID tabanlı sistemde lupdate/lrelease'in `-idbased` seçenekleri unutulmamalı (CMake'te sabit).
 - Eksi: Biçimlendirme fonksiyonlarının dil değişince yeniden değerlenmesi için `revision` bağımlılığı disiplini gerekir (QML testleri doğrular).
+
+## Güncelleme (2026-12-08, T-046)
+- **`revision` bağlama deseni:** QML, C++ fonksiyonunun içinde okuduğu değerleri izlemez; `Fmt` çağıran bağlamalar
+  `revision`'ı açıkça okur. Virgül ifadesi (`text: (Fmt.revision, Fmt.speed(x))`) qmllint'in `[comma]` uyarısına takıldığı
+  için blok biçimi kullanılır:
+  ```qml
+  text: { Fmt.revision; return Fmt.speed(Player.speed); }
+  ```
+  (qmlformat bloğu çok satıra açar; `tst_Retranslate.qml` revision'sız bağlamanın güncellenmediğini karşı örnekle gösterir.)
+- **`-idbased` deprecation:** Qt 6.10'da `LRELEASE_OPTIONS -idbased` için "deprecated" bildirimi basılır (lrelease
+  kimlik tabanlı kataloğu artık otomatik tanıyor). Seçenek bilinçli olarak tutulur (T-003 kabul kriteri, eski Qt'lerle
+  uyum); Qt seçeneği kaldırınca CMake'ten silinir.
+- **`i18n_check` kapsamı genişledi:** ternary/`+`/`||`/`??` içindeki literaller, template literal, `qsTr`/`qsTranslate`/
+  `qtTr`/`tr`/`QT_TR_NOOP`/`QT_TRANSLATE_NOOP`/`QCoreApplication::translate` (metin tabanlı çeviri yasak), `QT_TRID_NOOP`
+  kimlikleri (ertelenmiş kimlikler de `.ts`'te bitmiş olmalı), ek özellikler (`Accessible.name`, `Accessible.description`,
+  `label`, `subtitle`, `description`, `caption`, satırın her konumunda) ve koddaki `//% "..."` kaynak metninin
+  `makara_en.ts` `<source>`'u ile çelişmesi (lupdate bunu yalnızca uyarı olarak geçer) hata olarak raporlanır.

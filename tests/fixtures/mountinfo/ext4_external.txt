@@ -1,0 +1,11 @@
+24 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+25 24 0:22 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw
+26 24 0:23 / /sys rw,nosuid,nodev,noexec,relatime shared:5 - sysfs sysfs rw
+27 24 0:5 / /dev rw,nosuid shared:2 - devtmpfs udev rw,size=8000000k,nr_inodes=2000000,mode=755,inode64
+28 27 0:24 / /dev/pts rw,nosuid,noexec,relatime shared:3 - devpts devpts rw,gid=5,mode=620,ptmxmode=000
+29 24 0:25 / /run rw,nosuid,nodev,noexec,relatime shared:4 - tmpfs tmpfs rw,size=1600000k,mode=755,inode64
+30 24 259:1 / /boot/efi rw,relatime shared:6 - vfat /dev/nvme0n1p1 rw,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro
+31 29 0:45 / /run/user/1000 rw,nosuid,nodev,relatime shared:300 - tmpfs tmpfs rw,size=1600000k,nr_inodes=400000,mode=700,uid=1000,gid=1000,inode64
+32 31 0:46 / /run/user/1000/gvfs rw,nosuid,nodev,relatime shared:310 - fuse.gvfsd-fuse gvfsd-fuse rw,user_id=1000,group_id=1000
+33 31 0:47 / /run/user/1000/doc rw,nosuid,nodev,relatime shared:320 - fuse.portal portal rw,user_id=1000,group_id=1000
+412 24 8:17 / /media/u/Arsiv rw,nosuid,nodev,relatime shared:401 - ext4 /dev/sdb1 rw,errors=remount-ro

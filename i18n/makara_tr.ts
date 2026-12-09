@@ -347,6 +347,14 @@
         <source>Folder can’t be read</source>
         <translation>Klasör okunamıyor</translation>
     </message>
+    <message id="err_library_db">
+        <source>Couldn’t update the library</source>
+        <translation>Kütüphane güncellenemedi</translation>
+    </message>
+    <message id="never_scanned">
+        <source>Not scanned yet</source>
+        <translation>Henüz taranmadı</translation>
+    </message>
     <message id="sort">
         <source>Sort:</source>
         <translation>Sırala:</translation>
@@ -1192,6 +1200,18 @@
     <message id="diag_hint">
         <source>Ctrl+Shift+D hides this panel</source>
         <translation>Ctrl+Shift+D bu paneli gizler</translation>
+    </message>
+    <message id="placeholder_title">
+        <source>Coming soon</source>
+        <translation>Yakında</translation>
+    </message>
+    <message id="placeholder_text">
+        <source>This page is not ready yet; a later version of Makara fills it in.</source>
+        <translation>Bu sayfa henüz hazır değil; Makara’nın sonraki bir sürümünde gelecek.</translation>
+    </message>
+    <message id="search_shortcut_hint">
+        <source>Ctrl F</source>
+        <translation>Ctrl F</translation>
     </message>
 </context>
 </TS>

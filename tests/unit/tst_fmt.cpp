@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // T-003: Fmt (US-034, ADR-008): language-aware numbers and durations follow LanguageManager.
-#include "Fmt.h"
-#include "LanguageManager.h"
 #include "TempDataDir.h"
+#include "platform/Fmt.h"
+#include "platform/LanguageManager.h"
 
+#include <QDateTime>
 #include <QQmlEngine>
 #include <QSignalSpy>
 #include <QtTest>
@@ -90,6 +91,23 @@ private slots:
         QCOMPARE(m_fmt->count(1380), tr ? QStringLiteral("1.380") : QStringLiteral("1,380"));
         QCOMPARE(m_fmt->count(42), QStringLiteral("42"));
         QCOMPARE(m_fmt->count(1234567), tr ? QStringLiteral("1.234.567") : QStringLiteral("1,234,567"));
+    }
+
+    // T-009: last scan time of a library folder, local time in the language's short format.
+    void dateTime_data() { languageData(); }
+    void dateTime()
+    {
+        QFETCH(QString, language);
+        m_languages->setLanguage(language);
+        const qint64 secs = QDateTime(QDate(2026, 12, 9), QTime(14, 32)).toSecsSinceEpoch();
+        const QString text = m_fmt->dateTime(secs);
+        if (language == QLatin1String("tr")) {
+            QVERIFY2(text.contains(QStringLiteral("9.12.2026")) && text.contains(QStringLiteral("14:32")),
+                     qPrintable(text));
+        } else {
+            QVERIFY2(text.contains(QStringLiteral("12/9/26")) && text.contains(QStringLiteral("2:32")),
+                     qPrintable(text));
+        }
     }
 
     // T-005: diagnostics values (frame rate).

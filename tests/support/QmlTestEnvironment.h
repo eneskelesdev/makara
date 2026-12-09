@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+class TestAppContext;
+
+// Scripting hooks of the fake service graph for QML tests: `import MakaraTest` -> singleton `TestEnv`.
+//     const dir = TestEnv.makeDir("arsiv/Filmler")          // real directory below the test profile
+//     TestEnv.mount("1111-AAAA", TestEnv.path("arsiv"), "ARSIV") // FakeVolumeSource
+class QmlTestEnvironment : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit QmlTestEnvironment(TestAppContext &context, QObject *parent = nullptr);
+
+    // Canonical absolute path of `relative` below the test's scratch file system root (not created).
+    Q_INVOKABLE QString path(const QString &relative) const;
+    // Creates the directory (and parents) below the scratch root; returns its canonical absolute path.
+    Q_INVOKABLE QString makeDir(const QString &relative) const;
+    // Creates an empty file (and parents) below the scratch root; returns its absolute path.
+    Q_INVOKABLE QString makeFile(const QString &relative) const;
+    // Every file and directory below `absPath`, relative and sorted (NFR-08 before/after comparisons).
+    Q_INVOKABLE QStringList listTree(const QString &absPath) const;
+    // chmod 0000 / 0755 of a directory below the scratch root.
+    Q_INVOKABLE bool setReadable(const QString &absPath, bool readable) const;
+    // true if the process can read directories it has no permission for (root): unreadable-folder tests skip.
+    Q_INVOKABLE bool ignoresPermissions() const;
+
+    // FakeVolumeSource: mount a block device file system / remove the topmost mount on a mount point / remove all.
+    Q_INVOKABLE void mount(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
+    Q_INVOKABLE bool unmount(const QString &mountPoint) const;
+    Q_INVOKABLE void clearVolumes() const;
+
+    // Inserts `count` media file rows into the folder (item count in the list and the remove dialog).
+    Q_INVOKABLE bool addMediaFiles(qint64 folderId, int count) const;
+    // Removes every library folder (test isolation between test functions).
+    Q_INVOKABLE void clearLibrary() const;
+
+private:
+    TestAppContext &m_context;
+    QString m_root;
+};

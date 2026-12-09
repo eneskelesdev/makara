@@ -6,30 +6,82 @@ qt_add_library(makara_qml STATIC)
 
 set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-set(platform_dir "${PROJECT_SOURCE_DIR}/src/platform")
-
 qt_add_qml_module(makara_qml
     URI Makara
     VERSION 1.0
     PLUGIN_TARGET makara_qmlplugin
     CLASS_NAME MakaraPlugin
     QML_FILES
+        AppShell.qml
         Main.qml
         Theme.qml
+        components/AppButton.qml
+        components/AppDialog.qml
+        components/AppIcon.qml
+        components/AppPage.qml
+        components/AppScrollBar.qml
+        components/AppText.qml
+        components/AppToolTip.qml
+        components/Badge.qml
+        components/Banner.qml
+        components/ControlBase.qml
+        components/ElevationShadow.qml
+        components/EmptyState.qml
+        components/FocusRing.qml
+        components/IconButton.qml
+        components/NavTab.qml
+        components/ProgressLine.qml
+        components/RadioRow.qml
+        components/Skeleton.qml
+        components/Spinner.qml
+        components/Toast.qml
+        components/TopBar.qml
+        pages/BrowsePage.qml
+        pages/HomePage.qml
+        pages/MovieDetailPage.qml
+        pages/PlayerScreen.qml
+        pages/SeriesDetailPage.qml
+        pages/SettingsPage.qml
+        pages/settings/GeneralSection.qml
+        pages/settings/LibrarySection.qml
+        pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/PlayerButton.qml
         player/PlayerPage.qml
-    # C++ singletons exposed to QML (ADR-010): they must be sources of this target to be registered.
+    # Only thin QML_FOREIGN registration structs (ADR-010 update, T-046); the classes live in makara_services.
     SOURCES
-        ${platform_dir}/Fmt.cpp
-        ${platform_dir}/Fmt.h
-        ${platform_dir}/LanguageManager.cpp
-        ${platform_dir}/LanguageManager.h
+        registration/LibraryRegistration.h
+        registration/PlatformRegistration.h
         registration/PlayerRegistration.h
         registration/UiRegistration.h
 )
 
-target_include_directories(makara_qml PUBLIC "${platform_dir}")
+# Lucide icons (assets/icons, ISC): qrc:/icons/<name>.svg, used by components/AppIcon.qml.
+qt_add_resources(makara_qml "makara_icons"
+    PREFIX "/icons"
+    BASE "${PROJECT_SOURCE_DIR}/assets/icons"
+    FILES
+        ${PROJECT_SOURCE_DIR}/assets/icons/captions.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder-plus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/globe.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/hard-drive.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/key.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/trash-2.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
+)
+
 # qmltyperegistrar includes registration headers by file name.
 target_include_directories(makara_qml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/registration")
-target_link_libraries(makara_qml PUBLIC makara_services Qt6::Qml PRIVATE Qt6::Quick)
+target_link_libraries(makara_qml PUBLIC makara_app makara_services Qt6::Qml PRIVATE Qt6::Quick)

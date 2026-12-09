@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "AppContext.h"
 #include "AppInfo.h"
 #include "CommandLine.h"
 #include "DiagRun.h"
@@ -54,6 +55,17 @@ int main(int argc, char *argv[])
         options->positional.isEmpty() ? QString() : QFileInfo(options->positional.constFirst()).absoluteFilePath();
     LaunchContext launch(initialFile);
     LaunchContext::setCurrent(&launch);
+
+    // Composition root (ADR-010): data directories, database (migrated), mounted disks (ADR-006) and the services on
+    // them. It outlives the QML engine below, whose singletons return its objects.
+    auto context = AppContext::createDefault();
+    if (!context) {
+        std::fprintf(stderr, "%s: cannot open the profile in %s: %s (%s)\n",
+                     qPrintable(AppInfo::kExecutableName.toString()), qPrintable(AppPaths::dataDir()),
+                     errorCodeName(context.error().code).data(), qPrintable(context.error().detail));
+        return 1;
+    }
+    AppContext::setCurrent(context->get());
 
     // --diag-run=<s>: plays in the normal window, prints one line of diagnostics JSON and exits (T-005).
     std::unique_ptr<DiagRun> diagRun;

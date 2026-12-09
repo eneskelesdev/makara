@@ -160,4 +160,5 @@ def make_message(msg_id, source, forms, numerus, finished=True):
     return element
 
 
-ID_CALL = re.compile(r"""\bq[st]TrId\s*\(\s*(["'])((?:\\.|(?!\1).)*)\1""")
+# qsTrId("id") (QML), qtTrId("id") (C++) and the deferred QT_TRID_NOOP("id") / QT_TRID_N_NOOP("id") (both).
+ID_CALL = re.compile(r"""\b(?:q[st]TrId|QT_TRID(?:_N)?_NOOP)\s*\(\s*(["'])((?:\\.|(?!\1).)*)\1""")

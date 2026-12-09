@@ -6,7 +6,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
-#include <QtQmlIntegration/qqmlintegration.h>
 
 #include <memory>
 
@@ -18,17 +17,17 @@ class QTranslator;
 // selected, so a missing Turkish ID falls back to English) and retranslates the attached QML engines without a
 // restart. The choice is stored in QSettings under ui/language ("system", "tr" or "en").
 //
-// QML: `LanguageManager.language`, `.effectiveLanguage`, `.locale`, `.revision`, `LanguageManager.setLanguage("en")`.
-// Bindings that format text in C++ (Fmt) depend on `revision`, which grows on every change of `language` or
-// `effectiveLanguage`.
+// QML (singleton registered by qml/registration/PlatformRegistration.h): `LanguageManager.language`,
+// `.effectiveLanguage`, `.locale`, `.revision`, `LanguageManager.setLanguage("en")`. Bindings that format text in C++
+// (Fmt) depend on `revision`, which grows on every change of `language` or `effectiveLanguage`.
 class LanguageManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged FINAL)
     Q_PROPERTY(QString effectiveLanguage READ effectiveLanguage NOTIFY effectiveLanguageChanged FINAL)
+    // Language the "system" choice resolves to on this machine (tr | en), whatever is selected.
+    Q_PROPERTY(QString systemLanguage READ systemLanguage CONSTANT FINAL)
     Q_PROPERTY(QLocale locale READ locale NOTIFY effectiveLanguageChanged FINAL)
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged FINAL)
 
@@ -53,8 +52,12 @@ public:
 
     [[nodiscard]] QString language() const;          // persisted choice: system | tr | en
     [[nodiscard]] QString effectiveLanguage() const; // tr | en
+    [[nodiscard]] QString systemLanguage() const;    // tr | en, from the system locale (T-003 rule)
     [[nodiscard]] QLocale locale() const;            // tr_TR | en_US
     [[nodiscard]] int revision() const;
+
+    // Name of a supported language in that language ("Türkçe", "English"; never translated, US-034); "" otherwise.
+    Q_INVOKABLE QString nativeLanguageName(const QString &language) const;
 
     // Persists the choice ("system", "tr" or "en"; anything else is ignored) and applies it at once. Clears a
     // --lang session override.
@@ -70,6 +73,8 @@ public:
     [[nodiscard]] static LanguageManager *current();
     static void setCurrent(LanguageManager *manager);
 
+    // QML singleton factory (PlatformRegistration.h): current(), or a fallback instance with the default settings
+    // file when none is installed; attaches the engine for retranslation.
     static LanguageManager *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
 signals:

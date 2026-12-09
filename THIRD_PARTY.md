@@ -13,7 +13,7 @@ from Ubuntu 26.04 packages at build/run time (nothing is vendored, ADR-001). The
 | QtKeychain | 0.15 | BSD-3-Clause | Secret storage (GNOME Keyring) |
 | libudev (systemd) | 259 | LGPL-2.1-or-later | Disk identity (filesystem UUID) |
 | SQLite (via Qt SQL) | 3.x | Public domain | Local database |
-| Lucide icons | — | ISC (`assets/icons/LICENSE-lucide.txt`) | UI icons |
+| Lucide icons | 1.8.0 | ISC (`assets/icons/LICENSE-lucide.txt`) | UI icons |
 | Ubuntu Sans font | — | Ubuntu Font Licence 1.0 | UI font, used from the system (not embedded) |
 
 ## Data and logo attribution

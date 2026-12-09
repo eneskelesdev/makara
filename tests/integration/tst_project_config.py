@@ -92,6 +92,22 @@ class BuildStructure(unittest.TestCase):
         self.assertRegex(qmldir, r"(?m)^singleton Theme ")
         self.assertIn("qt_add_qml_module", (SOURCE_DIR / "qml" / "CMakeLists.txt").read_text())
 
+    def test_qml_module_holds_only_registration_structs(self):
+        # T-046 (ADR-010 update): C++ sources of the QML module are QML_FOREIGN registration headers only; the classes
+        # themselves (LanguageManager, Fmt, ...) are makara_services sources.
+        qml_cmake = (SOURCE_DIR / "qml" / "CMakeLists.txt").read_text()
+        sources = re.search(r"\n\s*SOURCES\n(.*?)\n\s*\)", qml_cmake, re.S)
+        self.assertIsNotNone(sources)
+        entries = sources.group(1).split()
+        self.assertTrue(entries)
+        for entry in entries:
+            self.assertRegex(entry, r"^registration/\w+Registration\.h$")
+        services = (SOURCE_DIR / "src" / "CMakeLists.txt").read_text()
+        for source in ("platform/LanguageManager.cpp", "platform/Fmt.cpp"):
+            self.assertIn(source, services)
+        for header in SOURCE_DIR.joinpath("src", "platform").glob("*.h"):
+            self.assertNotRegex(header.read_text(), r"\bQML_(ELEMENT|NAMED_ELEMENT|SINGLETON)\b", header.name)
+
     def test_version_single_source(self):
         cmake = (SOURCE_DIR / "CMakeLists.txt").read_text()
         self.assertRegex(cmake, r"project\(makara\s+VERSION 0\.1\.0")

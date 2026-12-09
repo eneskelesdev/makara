@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageManager.h"
 
-#include "AppPaths.h"
+#include "platform/AppPaths.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -77,6 +77,22 @@ QString LanguageManager::language() const
 QString LanguageManager::effectiveLanguage() const
 {
     return m_effective;
+}
+
+QString LanguageManager::systemLanguage() const
+{
+    return languageForLocale(m_options.systemLocale);
+}
+
+QString LanguageManager::nativeLanguageName(const QString &language) const
+{
+    if (language == kTurkish) {
+        return QStringLiteral("Türkçe");
+    }
+    if (language == kEnglish) {
+        return QStringLiteral("English");
+    }
+    return {};
 }
 
 QLocale LanguageManager::locale() const
@@ -162,7 +178,7 @@ QString LanguageManager::resolveEffective() const
     if (isSupportedLanguage(m_language)) {
         return m_language;
     }
-    return languageForLocale(m_options.systemLocale);
+    return systemLanguage();
 }
 
 void LanguageManager::apply()

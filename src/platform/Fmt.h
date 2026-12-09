@@ -4,7 +4,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
-#include <QtQmlIntegration/qqmlintegration.h>
 
 class LanguageManager;
 class QJSEngine;
@@ -22,8 +21,6 @@ class QQmlEngine;
 class Fmt : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged FINAL)
 
@@ -42,9 +39,12 @@ public:
     Q_INVOKABLE QString durationMinutes(int minutes) const;
     // Integer with the locale's group separator: 1380 -> "1.380" / "1,380".
     Q_INVOKABLE QString count(qint64 value) const;
+    // Local date and time in the locale's short format: "9.12.2026 14:32" / "12/9/26 2:32 PM" (last scan).
+    Q_INVOKABLE QString dateTime(qint64 epochSecs) const;
     // Fixed decimals, no group separator: (23.976, 2) -> "23,98" / "23.98" (diagnostics: frame rate).
     Q_INVOKABLE QString decimal(double value, int decimals) const;
 
+    // QML singleton factory (qml/registration/PlatformRegistration.h): a new, engine-owned instance.
     static Fmt *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
 signals:

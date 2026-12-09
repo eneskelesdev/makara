@@ -3,8 +3,12 @@
 
 // QML registration of the view-model types (QML_FOREIGN pattern, T-046): the classes live in makara_services (src/ui).
 
+#include "app/AppContext.h"
+#include "platform/AppPaths.h"
 #include "ui/LaunchContext.h"
 #include "ui/PlayerPageModel.h"
+#include "ui/Router.h"
+#include "ui/WindowGeometry.h"
 
 #include <QJSEngine>
 #include <QQmlEngine>
@@ -33,5 +37,45 @@ public:
             return context;
         }
         return new LaunchContext(); // owned by the QML engine
+    }
+};
+
+// Singleton `Router`: page navigation of the shell (Main.qml mirrors it in a StackView): the AppContext's instance,
+// or one per engine without an AppContext (tools, tests that load QML without TestAppContext).
+struct RouterRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(Router)
+    QML_NAMED_ELEMENT(Router)
+    QML_SINGLETON
+
+public:
+    static Router *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        if (AppContext *context = AppContext::current()) {
+            QJSEngine::setObjectOwnership(&context->router(), QJSEngine::CppOwnership);
+            return &context->router();
+        }
+        return new Router(); // owned by the QML engine
+    }
+};
+
+// Singleton `WindowGeometry`: main window size/position/maximized state in the settings file (AppPaths): the
+// AppContext's instance, or one per engine without an AppContext.
+struct WindowGeometryRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(WindowGeometry)
+    QML_NAMED_ELEMENT(WindowGeometry)
+    QML_SINGLETON
+
+public:
+    static WindowGeometry *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        if (AppContext *context = AppContext::current()) {
+            QJSEngine::setObjectOwnership(&context->windowGeometry(), QJSEngine::CppOwnership);
+            return &context->windowGeometry();
+        }
+        return new WindowGeometry(AppPaths::settingsFile()); // owned by the QML engine
     }
 };

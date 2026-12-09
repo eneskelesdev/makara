@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "Error.h"
+
 #include <QString>
 
-// Application directories (ADR-003). Environment overrides (MAKARA_CONFIG_DIR, ...) win over the XDG defaults so tests
-// and trial profiles never touch the real profile. T-003 adds the configuration side; data directories follow (T-006).
+#include <expected>
+
+// Application directories (ADR-003). Environment overrides (MAKARA_DATA_DIR, MAKARA_CONFIG_DIR) win over the XDG
+// defaults so tests and trial profiles never touch the real profile. Nothing here ever points into a library folder
+// (NFR-08): all application data lives below dataDir().
 namespace AppPaths {
 
 // MAKARA_CONFIG_DIR if set, otherwise QStandardPaths::AppConfigLocation (~/.config/makara).
@@ -13,5 +18,20 @@ namespace AppPaths {
 // <configDir>/makara.conf: QSettings INI file. Always open it as QSettings(settingsFile(), QSettings::IniFormat);
 // the default QSettings constructor would write to ~/.config/makara.local/ (organizationName is empty).
 [[nodiscard]] QString settingsFile();
+
+// MAKARA_DATA_DIR if set, otherwise QStandardPaths::AppDataLocation (~/.local/share/makara).
+[[nodiscard]] QString dataDir();
+
+// <dataDir>/library.sqlite
+[[nodiscard]] QString databaseFile();
+
+// <dataDir>/images: TMDB images (needed offline, so not in the cache directory).
+[[nodiscard]] QString imagesDir();
+
+// <dataDir>/subtitles: copies of downloaded and manually added subtitles (subtitles/<file_id>/).
+[[nodiscard]] QString subtitlesDir();
+
+// Creates dataDir(), imagesDir() and subtitlesDir() if missing. IoError names the directory that failed.
+[[nodiscard]] std::expected<void, Error> ensureDataDirs();
 
 } // namespace AppPaths
