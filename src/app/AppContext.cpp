@@ -4,6 +4,7 @@
 #include "Clock.h"
 #include "Database.h"
 #include "library/FolderService.h"
+#include "library/ScanService.h"
 #include "platform/AppPaths.h"
 #include "platform/FileSystemProbe.h"
 #include "platform/LinuxVolumeSource.h"
@@ -32,6 +33,9 @@ AppContext::AppContext(Parts parts)
     // Resolves every folder against the first volume list right away (start-up order, step 2).
     m_folders = std::make_unique<FolderService>(*m_parts.database, *m_parts.volumes, *m_parts.clock, *m_parts.probe,
                                                 FolderService::Options{.subtitlesDir = m_parts.subtitlesDir});
+    m_scans = std::make_unique<ScanService>(
+        *m_parts.database, *m_folders, *m_parts.clock,
+        ScanService::Options{.batchSize = m_parts.scanBatchSize, .followScanRequests = m_parts.scanAddedFolders});
 }
 
 AppContext::~AppContext()
@@ -39,7 +43,8 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
-    // Services go before the database and the volume source they use.
+    // Services go before the database and the volume source they use; the scan (waits for its worker) first.
+    m_scans.reset();
     m_folders.reset();
     m_windowGeometry.reset();
     m_router.reset();
@@ -61,6 +66,8 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .probe = nullptr,
         .settingsFile = AppPaths::settingsFile(),
         .subtitlesDir = AppPaths::subtitlesDir(),
+        .scanBatchSize = 200,
+        .scanAddedFolders = true,
     });
 }
 
@@ -87,6 +94,11 @@ WindowGeometry &AppContext::windowGeometry() const
 FolderService &AppContext::folders() const
 {
     return *m_folders;
+}
+
+ScanService &AppContext::scans() const
+{
+    return *m_scans;
 }
 
 AppContext *AppContext::current()

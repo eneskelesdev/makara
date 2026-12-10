@@ -356,6 +356,70 @@ private slots:
         QCOMPARE(badMovie.error().code, ErrorCode::ConstraintViolation);
     }
 
+    // T-012 (review T-006): the initial state follows the parse; schema v2 columns; which changes reset a match.
+    void mediaFileInitialStateAndScanColumns()
+    {
+        const qint64 folder = addFolder(u"/arsiv"_s);
+        ScannedFile unknown{.relPath = u"rastgele_video_final2.mp4"_s, .sizeBytes = 10, .mtime = 1};
+        ScannedFile extra{.relPath = u"Inception (2010)/Trailers/Teaser.mkv"_s, .sizeBytes = 10, .mtime = 1};
+        extra.isExtra = true;
+        ScannedFile assumed = episodeFile(u"Ezel/Ezel 45. Bölüm.mkv"_s, 1, 45);
+        assumed.parsedSeasonAssumed = true;
+        auto ids =
+            m_files->upsertBatch(folder, {unknown, extra, assumed, movieFile(u"Film.2019.mkv"_s, u"Film"_s, 2019)});
+        REQUIRE_OK(ids);
+
+        auto row = m_files->find(ids->at(0));
+        QCOMPARE((*row)->matchState, MatchState::Unmatched);
+        QCOMPARE((*row)->unmatchedReason, UnmatchedReason::ParseFailed);
+        QVERIFY(!(*row)->isExtra);
+        row = m_files->find(ids->at(1));
+        QCOMPARE((*row)->matchState, MatchState::Unmatched);
+        QCOMPARE((*row)->unmatchedReason, UnmatchedReason::ParseFailed);
+        QVERIFY((*row)->isExtra);
+        row = m_files->find(ids->at(2));
+        QCOMPARE((*row)->matchState, MatchState::Pending);
+        QCOMPARE((*row)->unmatchedReason, UnmatchedReason::None);
+        QVERIFY((*row)->parsedSeasonAssumed);
+        row = m_files->find(ids->at(3));
+        QCOMPARE((*row)->matchState, MatchState::Pending);
+        QVERIFY(!(*row)->parsedSeasonAssumed);
+
+        // A matched episode whose series group key changes (another series root) is matched again.
+        auto seriesId =
+            m_metadata->upsertSeries(SeriesRecord{.tmdbId = 1, .title = u"Ezel"_s, .metaLanguage = u"tr"_s});
+        REQUIRE_OK(seriesId);
+        auto episodeId = m_metadata->upsertEpisode(EpisodeRecord{.seriesId = *seriesId, .season = 1, .episode = 45});
+        REQUIRE_OK(episodeId);
+        REQUIRE_OK(m_files->setMatch(ids->at(2), MatchUpdate{.state = MatchState::Matched, .episodeId = *episodeId}));
+        REQUIRE_OK(m_files->upsertBatch(folder, {assumed}));
+        QCOMPARE((*m_files->find(ids->at(2)))->matchState, MatchState::Matched); // nothing changed
+        ScannedFile regrouped = assumed;
+        regrouped.seriesGroupKey = u"dizi|/Diziler/Baska"_s;
+        REQUIRE_OK(m_files->upsertBatch(folder, {regrouped}));
+        row = m_files->find(ids->at(2));
+        QCOMPARE((*row)->matchState, MatchState::Pending);
+        QCOMPARE((*row)->episodeId, std::nullopt);
+        QCOMPARE((*row)->seriesGroupKey, u"dizi|/Diziler/Baska"_s);
+
+        // Season-assumed flips: reset as well.
+        REQUIRE_OK(m_files->setMatch(ids->at(2), MatchUpdate{.state = MatchState::Matched, .episodeId = *episodeId}));
+        regrouped.parsedSeasonAssumed = false;
+        REQUIRE_OK(m_files->upsertBatch(folder, {regrouped}));
+        QCOMPARE((*m_files->find(ids->at(2)))->matchState, MatchState::Pending);
+
+        // A matched movie that now parses as Unknown goes to Unmatched / parse_failed, not to pending.
+        auto movieId = m_metadata->upsertMovie(MovieRecord{.tmdbId = 7, .title = u"Film"_s, .metaLanguage = u"tr"_s});
+        REQUIRE_OK(movieId);
+        REQUIRE_OK(m_files->setMatch(ids->at(3), MatchUpdate{.state = MatchState::Matched, .movieId = *movieId}));
+        ScannedFile unparsed{.relPath = u"Film.2019.mkv"_s, .sizeBytes = 1000, .mtime = 10};
+        REQUIRE_OK(m_files->upsertBatch(folder, {unparsed}));
+        row = m_files->find(ids->at(3));
+        QCOMPARE((*row)->matchState, MatchState::Unmatched);
+        QCOMPARE((*row)->unmatchedReason, UnmatchedReason::ParseFailed);
+        QCOMPARE((*row)->movieId, std::nullopt);
+    }
+
     void mediaFilePresence()
     {
         const qint64 folder = addFolder(u"/arsiv"_s);

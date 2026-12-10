@@ -125,10 +125,11 @@ FolderResolution FolderLocator::resolve(const FolderRecord &folder, const QList<
         // counts only if the mount holding it has no UUID (the share itself), or if no mount is listed at all.
         const QString path = QDir::cleanPath(folder.relPath);
         const std::optional<qsizetype> holder = containingMount(path, volumes);
-        if (holder) {
+        const bool heldByShare = !holder || volumes[*holder].uuid.isEmpty();
+        // Only the share's own mount point is the folder's; the disk below an unmounted share ("/") is not.
+        if (holder && heldByShare) {
             result.mountPoint = volumes[*holder].mountPoint;
         }
-        const bool heldByShare = !holder || volumes[*holder].uuid.isEmpty();
         result.status =
             heldByShare && probe.isReadableDir(folder.relPath) ? FolderStatus::Online : FolderStatus::Offline;
         return result;

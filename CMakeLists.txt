@@ -18,7 +18,7 @@ option(MAKARA_WERROR "Treat compiler warnings as errors" OFF)
 option(MAKARA_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(MAKARA_BUILD_TESTS "Build the test suite" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick QuickControls2 Qml Sql Network DBus Svg Test LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Quick QuickControls2 Qml Sql Network DBus Svg Test LinguistTools)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # libmpv + MpvQt (ADR-002); MpvQt::MpvQt brings Libmpv::Libmpv (mpv/client.h).
 find_package(MpvQt 1.1 REQUIRED)

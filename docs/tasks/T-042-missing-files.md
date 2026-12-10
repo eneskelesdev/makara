@@ -36,3 +36,9 @@ Ayarlar'dan temizlenebilsin; çevrimdışı durumlarda asla işaretlenmesin.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-012 review) `missing` işaretleme yalnız **hatasız tamamlanmış** taramaya dayanmalı: bugün okunamayan klasör, `readdir` hatası ve `fstatat` EACCES yalnız loglanıyor/atlanıyor ve tarama "tamamlandı" sayılıyor (`FileWalker.cpp:110-124`, `:149-155`; `ScanService.cpp:280-293`). `walkVideoFiles` listenin eksiksiz olup olmadığını bildirmeli. İşaretlemeden hemen önce klasör durumunu yeniden çöz, yalnız `Online` klasörde işaretle.
+- (T-012 QA/developer) Dizin listelemede Qt API'lerini (`QDirIterator`, `QDirListing`, `QDir::entryList`, `QDir::removeRecursively`) kullanma: Qt 6.10.2 UTF-8 olmayan bir adda listeyi sessizce yarıda kesiyor. `FileWalker`'ı kullan. UTF-8 olmayan ya da U+FEFF ile başlayan adlı dosyalar kütüphaneye hiç girmez (uyarıyla atlanır); bunlar "silindi" sayılmamalı.
+- (T-012 QA) Yeniden adlandırılan/taşınan dosya yeni `pending` satır olur, eski satır `present` kalır (geçici çift görünüm); bu görev eski satırı `missing` yapmalı.

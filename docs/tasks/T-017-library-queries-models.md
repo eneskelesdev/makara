@@ -43,3 +43,7 @@ Göz atma ekranlarının ihtiyaç duyduğu tüm sorguları (`LibraryQueries`) ve
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-012) Bir filme birden fazla dosya düşebilir (ör. `Inception (2010)/Trailer.mkv`). Hangisinin oynatılacağı açık soru: "en son eklenen" yerine "en büyük dosya" önerildi (T-022 ile birlikte karar ver).

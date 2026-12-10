@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "CommandLine.h"
 #include "DiagRun.h"
+#include "library/ScanService.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
 #include "player/HwdecConfig.h"
@@ -86,6 +87,12 @@ int main(int argc, char *argv[])
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
         Qt::QueuedConnection);
     engine.loadFromModule(AppInfo::kQmlUri, QStringLiteral("Main"));
+
+    // Background, after the first window (start-up order): incremental scan of every online folder (T-012). Not
+    // during a --diag-run measurement, which should not share the disk.
+    if (!diagRun) {
+        (*context)->scans().rescanAll();
+    }
 
     return QGuiApplication::exec();
 }

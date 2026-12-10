@@ -522,3 +522,23 @@ makara_add_test(NAME tst_text_normalize SOURCES unit/tst_text_normalize.cpp LABE
 makara_add_test(NAME tst_media_name_parser SOURCES unit/tst_media_name_parser.cpp LABELS unit LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_perf SOURCES unit/tst_media_name_parser_perf.cpp LABELS perf LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_qa SOURCES unit/tst_media_name_parser_qa.cpp LABELS unit LIBS makara_core)
+
+# ---------------------------------------------------------------------------------------------------- T-012 (scan)
+makara_add_test(NAME tst_file_walker SOURCES integration/tst_file_walker.cpp LABELS integration LIBS makara_services)
+makara_add_test(NAME tst_scan_service
+    SOURCES integration/tst_scan_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+makara_add_test(NAME tst_scan_perf SOURCES integration/tst_scan_perf.cpp LABELS perf LIBS makara_test_fakes)
+foreach(test_name IN ITEMS tst_scan_service tst_scan_perf)
+    target_compile_options(${test_name} PRIVATE -Wno-missing-field-initializers)
+endforeach()
+# QA (T-012): independent acceptance checks (unplug / shutdown mid-scan, deleted / renamed files, NFR-08 with ctime,
+# unreadable folders, long / Unicode / non UTF-8 names, link loops, repeated requests, v1 -> v2 migration with data).
+makara_add_test(NAME tst_scan_service_qa
+    SOURCES integration/tst_scan_service_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+target_compile_options(tst_scan_service_qa PRIVATE -Wno-missing-field-initializers)

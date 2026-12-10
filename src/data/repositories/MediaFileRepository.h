@@ -32,11 +32,15 @@ struct MediaFileRecord
     std::optional<int> parsedSeason;
     std::optional<int> parsedEpisode;
     QString seriesGroupKey;
+    bool parsedSeasonAssumed = false; // episodes: season 1 was assumed (ParsedMedia::seasonAssumed)
+    bool isExtra = false;             // bonus material (trailer, ...): unmatched, never matched automatically
     MatchState matchState = MatchState::Pending;
     UnmatchedReason unmatchedReason = UnmatchedReason::None;
     bool manualMatch = false;
     std::optional<qint64> movieId;
     std::optional<qint64> episodeId;
+
+    friend bool operator==(const MediaFileRecord &, const MediaFileRecord &) = default;
 };
 
 // One file found by a scan (value type produced on a worker thread, written on the main thread).
@@ -51,6 +55,8 @@ struct ScannedFile
     std::optional<int> parsedSeason;
     std::optional<int> parsedEpisode;
     QString seriesGroupKey;
+    bool parsedSeasonAssumed = false;
+    bool isExtra = false;
 };
 
 struct MatchUpdate
@@ -69,9 +75,11 @@ public:
     MediaFileRepository(Database &database, const Clock &clock);
 
     // Inserts or updates all files of one folder in a single transaction (all or nothing). New rows get added_at = now
-    // and match_state = pending. Existing rows keep id, added_at and match; size, mtime and the parsed fields are
-    // updated and presence becomes present. If the parsed fields changed and the match was not made by hand, the
-    // match is reset to pending (movie/episode cleared). Returns the row ids in input order.
+    // and their initial match state from the parse: ParsedKind::Unknown (also every extra) -> unmatched /
+    // parse_failed, otherwise pending. Existing rows keep id, added_at and match; size, mtime and the parsed fields
+    // are updated and presence becomes present. If the parsed fields (kind, title, year, season, episode, series group
+    // key, season-assumed, extra) changed and the match was not made by hand, the match is reset to that initial state
+    // (movie/episode cleared). Returns the row ids in input order.
     [[nodiscard]] std::expected<QList<qint64>, Error> upsertBatch(qint64 folderId, const QList<ScannedFile> &files);
 
     // Sets presence of the given rows (one transaction). Callers decide when a file may be marked missing: only for

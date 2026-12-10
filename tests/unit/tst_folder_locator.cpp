@@ -309,6 +309,8 @@ private slots:
         QCOMPARE(FolderLocator::resolve(folder, {root, share}, probe).status, FolderStatus::Online);
         QCOMPARE(FolderLocator::resolve(folder, {root, share}, probe).mountPoint, QStringLiteral("/mnt/nas"));
         QCOMPARE(FolderLocator::resolve(folder, {root}, probe).status, FolderStatus::Offline);
+        // T-012 (review T-009): the system disk below the unmounted share is not the folder's mount point.
+        QVERIFY(FolderLocator::resolve(folder, {root}, probe).mountPoint.isEmpty());
         // No listed mount holds the path at all (e.g. no mount table): the path alone decides.
         QCOMPARE(FolderLocator::resolve(folder, {}, probe).status, FolderStatus::Online);
         // A UUID-less root file system (libudev gave none): the folder was identified by path on it; still Online.

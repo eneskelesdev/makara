@@ -54,3 +54,5 @@ ve rozet durumları T-018'de tamamlanır.
 
 - (T-008 review) `AppIcon` her ikon için bir `MultiEffect` kullanıyor; poster ızgarasında yüzlerce örnekte maliyetli olabilir, ölç.
 - (T-010 QA/review, minor) `qml/components/Toast.qml:22-33`: `show()` çevrilmiş metni sabit yazıyor; açık toast dil değişince çevrilmiyor (US-034). Toast'u ilk kullanan görev bu (`err_folder_dup`, `err_folder_read`). Öneri: `show()` metin yerine kimlik + argüman alsın, metin `LanguageManager.revision`'a bağlı kurulsun. Düzelince `tests/qml/tst_SettingsQa.qml:278`'deki `expectFail` satırını kaldır. T-025 de aynı API'yi kullanacak.
+- (T-012 review) İlerleme göstergesi `Scanner.scanState` (`running`, `folderName`, `done`, `total`, `queued`) okur; `total` 0 iken belirsiz gösterge. `ScanState`'in `MEMBER` özellikleri QML'den yazılabilir görünüyor (kopya, servisi etkilemez): QML'de yazma.
+- (T-012 review, minor) Birikmiş sonuç olayları aynı olay döngüsü turunda art arda birden çok transaction yazabilir (`ScanService.cpp:230-263`); 1.000 dosyada en uzun boşluk 17 ms. Büyük gerçek arşivle ilk taramada arayüz akıcılığını gözle kontrol et.

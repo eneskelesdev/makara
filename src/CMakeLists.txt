@@ -47,6 +47,7 @@ qt_add_resources(makara_data "makara_migrations"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/data/migrations"
     FILES
         data/migrations/0001_initial.sql
+        data/migrations/0002_scan.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).
@@ -57,9 +58,15 @@ pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET GLOBAL libudev)
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
 # ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
+    library/FileWalker.cpp
+    library/FileWalker.h
     library/FolderInfo.h
     library/FolderService.cpp
     library/FolderService.h
+    library/ScanLog.cpp
+    library/ScanLog.h
+    library/ScanService.cpp
+    library/ScanService.h
     platform/AppPaths.cpp
     platform/AppPaths.h
     platform/FileSystemProbe.h
@@ -101,6 +108,7 @@ target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(makara_services PUBLIC
     makara_core
     makara_data
+    Qt6::Concurrent
     Qt6::Gui
     Qt6::Network
     Qt6::DBus

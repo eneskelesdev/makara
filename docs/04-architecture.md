@@ -223,9 +223,11 @@ Online → `PlayerPage` açılır, `PlayerController` motoru yükler (`start` ko
 hatası verirse: konum kaydedilir, oynatma durur, "Disk bağlantısı kesildi" (US-024).
 
 ## Veri modeli
-SQLite şema v1. **Tek doğruluk kaynağı `src/data/migrations/0001_initial.sql`'dir**; aşağıdaki blok o dosyanın
-birebir kopyasıdır (2026-12-09; yalnızca baştaki SPDX/başlık yorumları çıkarıldı). Zamanlar Unix epoch saniye (INTEGER).
-Şema değişikliği yalnızca yeni bir göç dosyasıyla yapılır; bu blok o zaman güncellenir.
+SQLite şema v2. **Tek doğruluk kaynağı `src/data/migrations/` göçleridir** (`0001_initial.sql` + `0002_scan.sql`);
+aşağıdaki blok v1 dosyasının birebir kopyasıdır (2026-12-09; yalnızca baştaki SPDX/başlık yorumları çıkarıldı), v2'nin
+eklediği iki sütun `media_files` tablosunda `-- v2` yorumuyla gösterilir ve bloğun altındaki "v2 (T-012)" notunda
+açıklanır. Zamanlar Unix epoch saniye (INTEGER). Şema değişikliği yalnızca yeni bir göç dosyasıyla yapılır; bu blok o
+zaman güncellenir.
 ```sql
 -- Last seen disk information (display: disk name).
 CREATE TABLE volumes (
@@ -270,6 +272,9 @@ CREATE TABLE media_files (
     movie_id INTEGER REFERENCES movies(id) ON DELETE SET NULL,
     episode_id INTEGER REFERENCES episodes(id) ON DELETE SET NULL,
     UNIQUE (folder_id, rel_path)
+    -- v2 (0002_scan.sql, ALTER TABLE ... ADD COLUMN, so they come last in the column order):
+    -- parsed_season_assumed INTEGER NOT NULL DEFAULT 0, -- episodes: season 1 assumed (ParsedMedia::seasonAssumed)
+    -- is_extra INTEGER NOT NULL DEFAULT 0               -- bonus material (isExtra()): unmatched, never sent to TMDB
 );
 CREATE INDEX idx_files_added ON media_files(added_at DESC);
 CREATE INDEX idx_files_movie ON media_files(movie_id);
@@ -362,6 +367,15 @@ CREATE TABLE external_subtitles (
 -- Cascade deletes of media_files look rows up by file_id; without this index every deleted file scans the table.
 CREATE INDEX idx_subtitles_file ON external_subtitles(file_id);
 ```
+**v2 (T-012, `0002_scan.sql`):** yalnız sütun ekler (tablo yeniden kurulmaz; FK uyarısı geçerli değil).
+- `media_files.parsed_season_assumed`: ayrıştırıcı sezonu yoldan bulamayıp 1 varsaydıysa 1 ("Ezel/Ezel 45. Bölüm.mkv");
+  T-015 bu (çoğunlukla mutlak) bölüm numaralarını TMDB sezon listesiyle eşler.
+- `media_files.is_extra`: ekstra (fragman, kamera arkası, ...; `isExtra()`). US-019 "hiçbir dosya kaybolmaz": satır
+  tutulur, `match_state='unmatched'`, `unmatched_reason='parse_failed'` (ayrıştırıcı ekstralar için `Unknown` döner),
+  TMDB'ye sorulmaz (T-015 yalnız `pending` satırları işler), raflarda yok, Eşleşmeyenler'de görünür; T-029/T-030 bu
+  bayrakla ayrı/katlanmış grup yapabilir. `unmatched_reason`'a `'extra'` değeri eklemek CHECK kısıtı yüzünden tablo
+  yeniden kurmayı gerektirirdi; bayrak sütunu bu yüzden seçildi.
+
 G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
 - `CHECK ((identity_mode = 'uuid') = (volume_uuid IS NOT NULL))`: uuid modunda UUID zorunlu, path modunda yasak
   (repository doğrulamasının DB karşılığı).
@@ -397,8 +411,11 @@ G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
   `DatabaseQueryFailed` döner.
 - **`MediaFileRepository::upsertBatch`:** tek transaction + `RETURNING id`. Yeniden taramada ayrıştırma alanları
   değişmişse ve `manual_match = 0` ise eşleşme `pending`'e döner (film/bölüm bağı temizlenir); `manual_match = 1`
-  satırlara dokunulmaz. Yeni satır bugün hep `pending` girer; ayrıştırılamayan dosyanın `unmatched/parse_failed` ile
-  girmesi T-012'de upsert'e katılacak (T-006 review minor 1). Otomatik eşleştirmenin elle düzeltmeyi ezmemesi için
+  satırlara dokunulmaz. Başlangıç durumu ayrıştırmadan gelir (T-012): `parsed_kind = 'unknown'` (ekstralar dahil) →
+  `unmatched` / `parse_failed`, diğerleri `pending`; ayrıştırma değişip eşleşme sıfırlanınca da aynı başlangıç durumuna
+  döner. "Ayrıştırma değişti" karşılaştırması tür, ad, yıl, sezon, bölüm, `series_group_key`, `parsed_season_assumed`
+  ve `is_extra` alanlarını kapsar (T-012: `series_group_key` değişimi dizinin başka bir gruba/köke düştüğü anlamına
+  gelir; eski bölüm bağı yanlış diziye işaret edebileceği için otomatik eşleşme sıfırlanır). Otomatik eşleştirmenin elle düzeltmeyi ezmemesi için
   T-015/T-030 `WHERE manual_match = 0` koşullu yolu kullanır (review minor 2).
 
 Kurallar:

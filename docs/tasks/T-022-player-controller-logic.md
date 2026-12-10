@@ -52,3 +52,4 @@ QML bu sınıfı yalnızca çağırır ve gösterir.
 
 - (T-008 review) `Router.openPlayer(filePath)` geçici; `play(request)` ile değiştir.
 - (T-008 review) `pushDetail` oynatıcının üstüne detay sayfası itebiliyor; StackView alttaki sayfaları canlı tuttuğu için oynatıcı altta çalmaya devam eder. Engelle ya da oynatıcıyı kapat.
+- (T-012) Aynı filme birden fazla dosya düştüğünde oynatılacak dosya: öneri en büyük dosya (T-017 ile birlikte karar ver).

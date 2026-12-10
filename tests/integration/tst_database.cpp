@@ -46,19 +46,18 @@ QVariant scalar(Database &db, const QString &sql)
     return query->value(0);
 }
 
-// Copies the built-in migrations into `dir` (tests then add 0002_test.sql / 0002_broken.sql from the fixtures).
+// Newest built-in schema version (0002_scan.sql since T-012).
+constexpr int kLatestVersion = 2;
+
+// Copies the built-in v1 migration into `dir` (tests then add 0002_test.sql / 0002_broken.sql from the fixtures, which
+// exercise the migration mechanism on top of schema v1).
 bool makeMigrationsDir(const QString &dir)
 {
     if (!QDir().mkpath(dir)) {
         return false;
     }
-    const QDir builtIn(u":/migrations"_s);
-    for (const QString &name : builtIn.entryList({u"*.sql"_s}, QDir::Files)) {
-        if (!QFile::copy(builtIn.filePath(name), QDir(dir).filePath(name))) {
-            return false;
-        }
-    }
-    return true;
+    const QString name = u"0001_initial.sql"_s;
+    return QFile::copy(QDir(u":/migrations"_s).filePath(name), QDir(dir).filePath(name));
 }
 
 // Child process (--write-and-die <db>): commits a playback position and dies without closing the connection.
@@ -114,16 +113,16 @@ private slots:
         QCOMPARE(scalar(**db, u"PRAGMA journal_mode"_s).toString(), u"wal"_s);
         QCOMPARE(scalar(**db, u"PRAGMA synchronous"_s).toInt(), 1); // NORMAL
         QCOMPARE(scalar(**db, u"PRAGMA foreign_keys"_s).toInt(), 1);
-        QCOMPARE(scalar(**db, u"PRAGMA user_version"_s).toInt(), 1);
-        QCOMPARE((*db)->schemaVersion(), 1);
-        QCOMPARE(Database::latestVersion(u":/migrations"_s).value_or(-1), 1);
+        QCOMPARE(scalar(**db, u"PRAGMA user_version"_s).toInt(), kLatestVersion);
+        QCOMPARE((*db)->schemaVersion(), kLatestVersion);
+        QCOMPARE(Database::latestVersion(u":/migrations"_s).value_or(-1), kLatestVersion);
     }
 
     void inMemoryDatabase()
     {
         auto db = Database::open(u":memory:"_s);
         REQUIRE_OK(db);
-        QCOMPARE((*db)->schemaVersion(), 1);
+        QCOMPARE((*db)->schemaVersion(), kLatestVersion);
         QCOMPARE(scalar(**db, u"PRAGMA foreign_keys"_s).toInt(), 1);
     }
 
@@ -208,12 +207,12 @@ private slots:
             const LogCapture log;
             auto db = Database::open(path);
             REQUIRE_OK(db);
-            QCOMPARE(log.count(u"applied migration"_s), 1);
+            QCOMPARE(log.count(u"applied migration"_s), kLatestVersion);
         }
         const LogCapture log;
         auto db = Database::open(path);
         REQUIRE_OK(db);
-        QCOMPARE((*db)->schemaVersion(), 1);
+        QCOMPARE((*db)->schemaVersion(), kLatestVersion);
         QCOMPARE(log.count(u"applied migration"_s), 0);
     }
 

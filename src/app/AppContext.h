@@ -13,6 +13,7 @@ class Database;
 class FileSystemProbe;
 class FolderService;
 class Router;
+class ScanService;
 class VolumeSource;
 class WindowGeometry;
 
@@ -22,6 +23,8 @@ class WindowGeometry;
 // tests build one from fakes (TestAppContext: temporary database, FakeVolumeSource).
 //
 // Must outlive every QML engine that uses it (the singletons are C++-owned).
+// Added folders are scanned on FolderService::scanRequested (ScanService); the start-up scan of every online folder
+// is main.cpp's call (scans().rescanAll()), so a graph built for a test does not scan on its own.
 class AppContext
 {
 public:
@@ -33,6 +36,8 @@ public:
         const FileSystemProbe *probe = nullptr; // nullptr: RealFileSystemProbe
         QString settingsFile;                   // QSettings INI file (WindowGeometry)
         QString subtitlesDir;                   // subtitle copies (FolderService removes a folder's copies)
+        int scanBatchSize = 200;                // ScanService::Options::batchSize
+        bool scanAddedFolders = true;           // ScanService::Options::followScanRequests (QML tests: false)
     };
 
     explicit AppContext(Parts parts);
@@ -52,6 +57,7 @@ public:
     [[nodiscard]] Router &router() const;
     [[nodiscard]] WindowGeometry &windowGeometry() const;
     [[nodiscard]] FolderService &folders() const;
+    [[nodiscard]] ScanService &scans() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -62,4 +68,5 @@ private:
     std::unique_ptr<Router> m_router;
     std::unique_ptr<WindowGeometry> m_windowGeometry;
     std::unique_ptr<FolderService> m_folders;
+    std::unique_ptr<ScanService> m_scans;
 };

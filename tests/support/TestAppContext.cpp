@@ -50,6 +50,9 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
         .probe = nullptr,
         .settingsFile = AppPaths::settingsFile(),
         .subtitlesDir = AppPaths::subtitlesDir(),
+        .scanBatchSize = 200,
+        // The QML tests script folders and rows themselves; a background scan would race their checks.
+        .scanAddedFolders = false,
     });
     AppContext::setCurrent(m_appContext.get());
     m_environment = std::make_unique<QmlTestEnvironment>(*this);

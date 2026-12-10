@@ -16,21 +16,24 @@ namespace {
 #define MAKARA_PARSE_CHANGED                                                                                           \
     "(manual_match = 0 AND (parsed_kind IS NOT excluded.parsed_kind OR parsed_title IS NOT excluded.parsed_title "     \
     "OR parsed_year IS NOT excluded.parsed_year OR parsed_season IS NOT excluded.parsed_season "                       \
-    "OR parsed_episode IS NOT excluded.parsed_episode))"
+    "OR parsed_episode IS NOT excluded.parsed_episode OR series_group_key IS NOT excluded.series_group_key "           \
+    "OR parsed_season_assumed IS NOT excluded.parsed_season_assumed OR is_extra IS NOT excluded.is_extra))"
 
 const QString kUpsertSql = QStringLiteral(
     "INSERT INTO media_files (folder_id, rel_path, size_bytes, mtime, added_at, presence, parsed_kind, parsed_title, "
-    "parsed_year, parsed_season, parsed_episode, series_group_key, match_state) "
-    "VALUES (?, ?, ?, ?, ?, 'present', ?, ?, ?, ?, ?, ?, 'pending') "
+    "parsed_year, parsed_season, parsed_episode, series_group_key, parsed_season_assumed, is_extra, match_state, "
+    "unmatched_reason) "
+    "VALUES (?, ?, ?, ?, ?, 'present', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
     "ON CONFLICT (folder_id, rel_path) DO UPDATE SET "
     "size_bytes = excluded.size_bytes, mtime = excluded.mtime, presence = 'present', "
-    "match_state = CASE WHEN " MAKARA_PARSE_CHANGED " THEN 'pending' ELSE match_state END, "
-    "unmatched_reason = CASE WHEN " MAKARA_PARSE_CHANGED " THEN NULL ELSE unmatched_reason END, "
+    "match_state = CASE WHEN " MAKARA_PARSE_CHANGED " THEN excluded.match_state ELSE match_state END, "
+    "unmatched_reason = CASE WHEN " MAKARA_PARSE_CHANGED " THEN excluded.unmatched_reason ELSE unmatched_reason END, "
     "movie_id = CASE WHEN " MAKARA_PARSE_CHANGED " THEN NULL ELSE movie_id END, "
     "episode_id = CASE WHEN " MAKARA_PARSE_CHANGED " THEN NULL ELSE episode_id END, "
     "parsed_kind = excluded.parsed_kind, parsed_title = excluded.parsed_title, parsed_year = excluded.parsed_year, "
     "parsed_season = excluded.parsed_season, parsed_episode = excluded.parsed_episode, "
-    "series_group_key = excluded.series_group_key "
+    "series_group_key = excluded.series_group_key, parsed_season_assumed = excluded.parsed_season_assumed, "
+    "is_extra = excluded.is_extra "
     "RETURNING id");
 
 #undef MAKARA_PARSE_CHANGED
@@ -38,7 +41,7 @@ const QString kUpsertSql = QStringLiteral(
 const QString kSelectColumns =
     u"SELECT id, folder_id, rel_path, size_bytes, mtime, added_at, presence, parsed_kind, parsed_title, parsed_year, "
     u"parsed_season, parsed_episode, series_group_key, match_state, unmatched_reason, manual_match, movie_id, "
-    u"episode_id FROM media_files "_s;
+    u"episode_id, parsed_season_assumed, is_extra FROM media_files "_s;
 
 QString kindName(ParsedKind kind)
 {
@@ -124,6 +127,8 @@ MediaFileRecord readFile(const QSqlQuery &query)
         .parsedSeason = SqlValues::optionalInt(query.value(10)),
         .parsedEpisode = SqlValues::optionalInt(query.value(11)),
         .seriesGroupKey = SqlValues::text(query.value(12)),
+        .parsedSeasonAssumed = query.value(18).toInt() != 0,
+        .isExtra = query.value(19).toInt() != 0,
         .matchState = stateFromName(query.value(13).toString()),
         .unmatchedReason = reasonFromName(SqlValues::text(query.value(14))),
         .manualMatch = query.value(15).toInt() != 0,
@@ -175,6 +180,12 @@ std::expected<QList<qint64>, Error> MediaFileRepository::upsertBatch(qint64 fold
             query->bindValue(8, SqlValues::bindOptional(file.parsedSeason));
             query->bindValue(9, SqlValues::bindOptional(file.parsedEpisode));
             query->bindValue(10, SqlValues::bindText(file.seriesGroupKey));
+            query->bindValue(11, file.parsedSeasonAssumed ? 1 : 0);
+            query->bindValue(12, file.isExtra ? 1 : 0);
+            // Initial state: a file the parser could not read (extras included) goes straight to Unmatched (US-019).
+            const bool parsed = file.parsedKind != ParsedKind::Unknown;
+            query->bindValue(13, stateName(parsed ? MatchState::Pending : MatchState::Unmatched));
+            query->bindValue(14, parsed ? QVariant() : reasonValue(UnmatchedReason::ParseFailed));
             if (auto done = Database::exec(*query); !done) {
                 return std::unexpected(done.error());
             }
