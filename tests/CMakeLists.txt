@@ -13,6 +13,7 @@ set(MAKARA_RUN_ISOLATED "${CMAKE_CURRENT_SOURCE_DIR}/support/run_isolated.sh")
 # ---------------------------------------------------------------------------------------------------- support code
 # Core-only helpers usable from every C++ test: TempDataDir, LogCapture, MediaFixtures.
 add_library(makara_test_support STATIC
+    support/FutureWait.h
     support/LogCapture.cpp
     support/LogCapture.h
     support/MediaFixtures.cpp
@@ -44,6 +45,24 @@ add_library(makara_test_fakes STATIC
     support/FakePlayerEngine.h
 )
 target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
+
+# Fake TMDB server (QHttpServer) for the network tests and the fake_services demo executable (ADR-004, T-013).
+# Qt HttpServer is linked by test targets only, never by the makara executable. Required: install qt6-httpserver-dev
+# and qt6-websockets-dev (Ubuntu's httpserver package does not pull in the WebSockets one its CMake package needs).
+set(MAKARA_TMDB_FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/tmdb")
+find_package(Qt6 REQUIRED COMPONENTS HttpServer)
+add_library(makara_test_servers STATIC
+    support/FakeTmdbServer.cpp
+    support/FakeTmdbServer.h
+)
+target_include_directories(makara_test_servers PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/support")
+target_link_libraries(makara_test_servers PUBLIC Qt6::Core Qt6::Network Qt6::HttpServer)
+target_compile_definitions(makara_test_servers PRIVATE MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}")
+
+# build/<preset>/tests/fake_services --port 8099: fake TMDB (and OpenSubtitles from T-037) for demos without a key.
+qt_add_executable(fake_services support/fake_services_main.cpp)
+set_target_properties(fake_services PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+target_link_libraries(fake_services PRIVATE makara_test_servers)
 
 # ---------------------------------------------------------------------------------------------------- helpers
 # makara_add_test(NAME tst_x
@@ -542,3 +561,45 @@ makara_add_test(NAME tst_scan_service_qa
     LIBS makara_test_fakes
 )
 target_compile_options(tst_scan_service_qa PRIVATE -Wno-missing-field-initializers)
+
+# ---------------------------------------------------------------------------------------------------- network (T-013)
+makara_add_test(NAME tst_redact SOURCES unit/tst_redact.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_rate_limiter SOURCES unit/tst_rate_limiter.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_tmdb_json
+    SOURCES unit/tst_tmdb_json.cpp
+    LABELS unit
+    LIBS makara_services
+    DEFINES MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}"
+)
+foreach(test_name IN ITEMS tst_http_client tst_tmdb_client)
+    makara_add_test(NAME ${test_name}
+        SOURCES integration/${test_name}.cpp
+        LABELS integration
+        LIBS makara_services makara_test_servers
+    )
+endforeach()
+makara_add_test(NAME tst_fake_services
+    SOURCES integration/tst_fake_services.cpp
+    LABELS integration
+    LIBS Qt6::Network
+    DEFINES MAKARA_FAKE_SERVICES="$<TARGET_FILE:fake_services>"
+)
+add_dependencies(tst_fake_services fake_services)
+# QA (T-013): scripted raw HTTP server (support/ScriptedHttpServer.h) + FakeTmdbServer + fake_services.
+makara_add_test(NAME tst_tmdb_client_qa
+    SOURCES integration/tst_tmdb_client_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_services makara_test_servers
+    DEFINES MAKARA_FAKE_SERVICES="$<TARGET_FILE:fake_services>"
+)
+add_dependencies(tst_tmdb_client_qa fake_services)
+target_compile_options(tst_tmdb_client_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-013): HttpClient against a scripted raw QTcpServer (support/ScriptedHttpServer.h); needs no Qt HttpServer.
+makara_add_test(NAME tst_http_client_qa
+    SOURCES integration/tst_http_client_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_services Qt6::Network
+)
+target_compile_options(tst_http_client_qa PRIVATE -Wno-missing-field-initializers)
+# Real TMDB (needs MAKARA_TMDB_API_KEY; skipped without it). Never in the default run.
+makara_add_test(NAME tst_tmdb_live SOURCES integration/tst_tmdb_live.cpp LABELS live LIBS makara_services)

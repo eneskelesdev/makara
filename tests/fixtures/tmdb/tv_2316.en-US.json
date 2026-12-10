@@ -1,0 +1,105 @@
+{
+  "adult": false,
+  "backdrop_path": "/the_office_backdrop.jpg",
+  "created_by": [],
+  "episode_run_time": [
+    22
+  ],
+  "first_air_date": "2005-03-24",
+  "genres": [
+    {
+      "id": 35,
+      "name": "Comedy"
+    }
+  ],
+  "homepage": "",
+  "id": 2316,
+  "in_production": false,
+  "languages": [
+    "en"
+  ],
+  "last_air_date": null,
+  "name": "The Office",
+  "networks": [],
+  "number_of_episodes": 51,
+  "number_of_seasons": 3,
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_name": "The Office",
+  "overview": "A mockumentary about the everyday lives of the employees at a paper company's branch office.",
+  "popularity": 150.0,
+  "poster_path": "/the_office_poster_default.jpg",
+  "seasons": [
+    {
+      "air_date": "2005-03-24",
+      "episode_count": 6,
+      "id": 231601,
+      "name": "Season 1",
+      "overview": "",
+      "poster_path": "/the_office_s1_poster.jpg",
+      "season_number": 1,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2005-09-20",
+      "episode_count": 22,
+      "id": 231602,
+      "name": "Season 2",
+      "overview": "",
+      "poster_path": "/the_office_s2_poster.jpg",
+      "season_number": 2,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2006-09-21",
+      "episode_count": 23,
+      "id": 231603,
+      "name": "Season 3",
+      "overview": "",
+      "poster_path": "/the_office_s3_poster.jpg",
+      "season_number": 3,
+      "vote_average": 0
+    }
+  ],
+  "status": "Ended",
+  "tagline": "",
+  "type": "Scripted",
+  "vote_average": 8.6,
+  "vote_count": 4500,
+  "images": {
+    "backdrops": [
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/the_office_backdrop.jpg",
+        "vote_average": 5.4,
+        "vote_count": 4,
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": "en",
+        "file_path": "/the_office_backdrop_en.jpg",
+        "vote_average": 5.1,
+        "vote_count": 4,
+        "width": 3840
+      }
+    ],
+    "logos": [],
+    "posters": [
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "en",
+        "file_path": "/the_office_poster_en.jpg",
+        "vote_average": 5.5,
+        "vote_count": 4,
+        "width": 2000
+      }
+    ]
+  }
+}

@@ -41,7 +41,7 @@
 | Lint/format | `clang-format`, `clang-tidy` (21.1) **kurulu değil**; qmllint/qmlformat `qt6-declarative-dev-tools` ile gelir | Kurulmalı. |
 | Gizli bilgi | `libsecret-1-0` kurulu; `qtkeychain-qt6-dev` **kurulu değil** (depoda 0.15.0) | Kurulmalı (ADR-007). |
 | Disk | `udisks2` kurulu; `/dev/disk/by-uuid` mevcut; `libudev-dev` **kurulu değil** (depoda 259.9) | Kurulmalı (ADR-006). |
-| Test sunucusu | `qt6-httpserver-dev` **kurulu değil** (depoda 6.10.2) | Kurulmalı (ADR-004, sahte TMDB/OpenSubtitles). |
+| Test sunucusu | `qt6-httpserver-dev` + `qt6-websockets-dev` kurulu (6.10.2) | ADR-004, sahte TMDB/OpenSubtitles. Ubuntu paketi `qt6-websockets-dev` bağımlılığını bildirmiyor; o olmadan `Qt6HttpServer` CMake paketi yüklenmez. |
 | pkg-config modülleri | `mpv`, `Qt6*`, `libudev` için `.pc` yok (dev paketleri kurulu olmadığından) | Kurulumdan sonra `pkg-config --modversion mpv` 2.x vermeli. |
 
 **Kurulacak paketler** (tek komut, `CLAUDE.md`'de de var):
@@ -49,7 +49,7 @@
 sudo apt install \
   cmake ninja-build ccache \
   qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
-  qt6-svg-dev qt6-httpserver-dev \
+  qt6-svg-dev qt6-httpserver-dev qt6-websockets-dev \
   qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window \
   qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-effects qml6-module-qtquick-shapes \
   qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qtcore qml6-module-qttest \

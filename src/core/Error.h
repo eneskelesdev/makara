@@ -18,6 +18,13 @@ enum class ErrorCode {
     DatabaseSchemaTooNew,    // user_version is newer than the newest migration this build knows
     DatabaseQueryFailed,     // any other SQL error
     ConstraintViolation,     // UNIQUE / FOREIGN KEY / CHECK / NOT NULL
+    // Network (HttpClient, ADR-004). NotFound above is also used for HTTP 404.
+    Offline,      // no connection: host not found, connection refused, network unreachable, TLS failure
+    Timeout,      // no answer within the transfer timeout
+    Unauthorized, // HTTP 401 / 403 (invalid or missing API key)
+    RateLimited,  // HTTP 429 still after every retry
+    ServerError,  // HTTP 5xx and any other unexpected HTTP status
+    ParseError,   // the answer is not the expected JSON
 };
 
 struct Error
@@ -48,6 +55,18 @@ struct Error
         return "DatabaseQueryFailed";
     case ErrorCode::ConstraintViolation:
         return "ConstraintViolation";
+    case ErrorCode::Offline:
+        return "Offline";
+    case ErrorCode::Timeout:
+        return "Timeout";
+    case ErrorCode::Unauthorized:
+        return "Unauthorized";
+    case ErrorCode::RateLimited:
+        return "RateLimited";
+    case ErrorCode::ServerError:
+        return "ServerError";
+    case ErrorCode::ParseError:
+        return "ParseError";
     }
     return "Unknown";
 }

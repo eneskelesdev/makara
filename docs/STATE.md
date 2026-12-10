@@ -35,12 +35,15 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz.
 
 - **Durum:** Batch 3 başladı (2026-12-09, kullanıcı onayı). Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 →
-  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi, T-048, T-011 ve T-012 commit edildi
-  (T-012: 2 düzeltme turu, ikincisi orkestratörce). Sıradaki: T-013 (developer'dan başla).
+  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi, T-048, T-011, T-012 ve T-013 commit edildi
+  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013: 1 düzeltme turu). Sıradaki: T-014 (developer'dan başla).
 - **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
   U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmıyor (yalnız log uyarısı; kök neden Qt 6.10.2 dizin listeleme hatası
   ve SQLite'ın UTF-16 bağlamada BOM silmesi); şema v2 (`parsed_season_assumed`, `is_extra`); `Qt6::Concurrent` bağımlılığı
-  (qtbase, yeni paket yok); T-011'e not: "Extended" sürüm etiketi başlıkta kalıyor.
+  (qtbase, yeni paket yok); T-011'e not: "Extended" sürüm etiketi başlıkta kalıyor; T-013: yeni geliştirme bağımlılığı
+  `qt6-websockets-dev` (Ubuntu `qt6-httpserver-dev` bunu bildirmiyor; kullanıcı kurdu, CLAUDE.md'ye eklendi), tasarımdan
+  küçük sapmalar (ayrı `images()` yok, `ServerError`/`ParseError` adları), `04-architecture.md` `src/net/`'i hâlâ
+  "planlanan" diyor (batch sonunda senkronize et).
 - **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi) + T-048 (i18n_check ifade bazlı). Başında architect ile `docs/04-architecture.md`
   güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
 - **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
@@ -108,3 +111,5 @@ Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz.
 - 2026-12-09: Batch 3 başladı (batch-03). T-048 eklendi. Başta architect `docs/04-architecture.md`'yi Batch 1–2 gerçekleriyle günceller.
 - 2026-12-09: T-011 için süreçteki 2 düzeltme turu sınırı bir tur aşıldı (review'ın küçük, net major bulgusu; blocked yapmak T-012/T-015/T-016'yı durdururdu). Orkestratör kararı, Batch 3 raporunda kullanıcıya bildirilecek.
 - 2026-12-10: T-012 done (QA tur 1: UTF-8 olmayan ad, queued → developer turu; QA tur 2: U+FEFF ile başlayan ad → orkestratör turu: uyarıyla atlama, QA testleri bu karara uyarlandı). Review APPROVE (5 minor, T-015/T-016/T-034/T-042/T-017/T-022'ye aktarıldı).
+- 2026-12-10: Kullanıcı `qt6-websockets-dev` kurdu; CLAUDE.md ve `04-architecture.md` kurulum listelerine eklendi.
+- 2026-12-10: T-013 done (QA tur 1: `+` kodlaması, çapraz origin yönlendirmede token sızıntısı, Retry-After taşması → developer turu; QA tur 2 PASS). Review APPROVE (2 minor → T-015; notlar T-014/T-015/T-037'ye aktarıldı).

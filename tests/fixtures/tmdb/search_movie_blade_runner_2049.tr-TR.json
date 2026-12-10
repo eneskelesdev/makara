@@ -1,0 +1,46 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/blade_runner_2049_backdrop.jpg",
+      "genre_ids": [
+        878,
+        18
+      ],
+      "id": 335984,
+      "original_language": "en",
+      "original_title": "Blade Runner 2049",
+      "overview": "Genç bir LAPD memuru, toplumu kaosa sürükleyebilecek, uzun süredir gömülü bir sırrı ortaya çıkarır.",
+      "popularity": 60.2,
+      "poster_path": "/blade_runner_2049_poster_default.jpg",
+      "release_date": "2017-10-04",
+      "title": "Blade Runner 2049",
+      "video": false,
+      "vote_average": 7.57,
+      "vote_count": 14000
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/m78_backdrop.jpg",
+      "genre_ids": [
+        878,
+        18,
+        53
+      ],
+      "id": 78,
+      "original_language": "en",
+      "original_title": "Blade Runner",
+      "overview": "",
+      "popularity": 45.0,
+      "poster_path": "/m78_poster_default.jpg",
+      "release_date": "1982-06-25",
+      "title": "Bıçak Sırtı",
+      "video": false,
+      "vote_average": 7.9,
+      "vote_count": 14500
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

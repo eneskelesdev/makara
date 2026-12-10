@@ -38,3 +38,7 @@ OpenSubtitles REST API istemcisini (giriş, kota, arama, indirme), dosya özeti 
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-013 review) OpenSubtitles `Api-Key` başlığı ve oturum token'ı otomatik gizli sayılmaz; her istekte `HttpRequest::secrets`'e ekle (log/hata maskeleme buna dayanır). Ayrı bir `RateLimiter(1, 1000ms)` kullan. `HttpClient` yönlendirme izlemez (3xx → `ServerError`); OpenSubtitles indirme bağlantısı yönlendirme kullanıyorsa ayrı ele al.

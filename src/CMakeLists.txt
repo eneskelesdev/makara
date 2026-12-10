@@ -10,6 +10,8 @@ add_library(makara_core STATIC
     core/MediaNameParser.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/Redact.cpp
+    core/Redact.h
     core/TextNormalize.cpp
     core/TextNormalize.h
     core/WindowGeometryPolicy.cpp
@@ -67,6 +69,17 @@ add_library(makara_services STATIC
     library/ScanLog.h
     library/ScanService.cpp
     library/ScanService.h
+    net/HttpClient.cpp
+    net/HttpClient.h
+    net/NetLog.cpp
+    net/NetLog.h
+    net/RateLimiter.cpp
+    net/RateLimiter.h
+    net/TmdbClient.cpp
+    net/TmdbClient.h
+    net/TmdbJson.cpp
+    net/TmdbJson.h
+    net/TmdbTypes.h
     platform/AppPaths.cpp
     platform/AppPaths.h
     platform/FileSystemProbe.h
@@ -118,6 +131,8 @@ target_link_libraries(makara_services PUBLIC
     MpvQt::MpvQt
     PkgConfig::UDEV
 )
+# HttpClient's User-Agent carries the application version (AppInfo.h).
+target_link_libraries(makara_services PRIVATE makara_app_info)
 # Metatypes (moc JSON) of the services, so makara_qml can register them with QML_FOREIGN. MpvQt ships no metatypes:
 # moc's JSON for MpvAbstractItem is generated here so QML knows VideoSurface's base classes (QQuickItem properties).
 get_target_property(mpvqt_include_dirs MpvQt::MpvQt INTERFACE_INCLUDE_DIRECTORIES)

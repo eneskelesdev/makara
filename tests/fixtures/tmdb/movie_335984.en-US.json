@@ -1,0 +1,73 @@
+{
+  "adult": false,
+  "backdrop_path": "/blade_runner_2049_backdrop.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    },
+    {
+      "id": 18,
+      "name": "Drama"
+    }
+  ],
+  "homepage": "",
+  "id": 335984,
+  "imdb_id": null,
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "Blade Runner 2049",
+  "overview": "A young LAPD officer unearths a long-buried secret that could plunge society into chaos.",
+  "popularity": 60.2,
+  "poster_path": "/blade_runner_2049_poster_default.jpg",
+  "production_companies": [],
+  "production_countries": [],
+  "release_date": "2017-10-04",
+  "revenue": 0,
+  "runtime": 164,
+  "spoken_languages": [],
+  "status": "Released",
+  "tagline": "The key to the future is finally unearthed.",
+  "title": "Blade Runner 2049",
+  "video": false,
+  "vote_average": 7.57,
+  "vote_count": 14000,
+  "images": {
+    "backdrops": [
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/blade_runner_2049_backdrop.jpg",
+        "vote_average": 5.4,
+        "vote_count": 4,
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": "en",
+        "file_path": "/blade_runner_2049_backdrop_en.jpg",
+        "vote_average": 5.1,
+        "vote_count": 4,
+        "width": 3840
+      }
+    ],
+    "logos": [],
+    "posters": [
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "en",
+        "file_path": "/blade_runner_2049_poster_en.jpg",
+        "vote_average": 5.5,
+        "vote_count": 4,
+        "width": 2000
+      }
+    ]
+  }
+}

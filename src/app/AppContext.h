@@ -2,16 +2,20 @@
 #pragma once
 
 #include "Error.h"
+#include "net/TmdbClient.h"
 
 #include <QString>
 
 #include <expected>
 #include <memory>
+#include <optional>
 
 class Clock;
 class Database;
 class FileSystemProbe;
 class FolderService;
+class HttpClient;
+class QNetworkAccessManager;
 class Router;
 class ScanService;
 class VolumeSource;
@@ -38,6 +42,8 @@ public:
         QString subtitlesDir;                   // subtitle copies (FolderService removes a folder's copies)
         int scanBatchSize = 200;                // ScanService::Options::batchSize
         bool scanAddedFolders = true;           // ScanService::Options::followScanRequests (QML tests: false)
+        // TMDB base URLs; nullopt: TmdbClient::Endpoints::fromEnvironment() (MAKARA_TMDB_BASE_URL, ...).
+        std::optional<TmdbClient::Endpoints> tmdbEndpoints;
     };
 
     explicit AppContext(Parts parts);
@@ -58,6 +64,10 @@ public:
     [[nodiscard]] WindowGeometry &windowGeometry() const;
     [[nodiscard]] FolderService &folders() const;
     [[nodiscard]] ScanService &scans() const;
+    // The one QNetworkAccessManager of the process (ADR-004) and the clients built on it. The TMDB key is set by its
+    // owner (T-014); until then TMDB calls fail with Unauthorized without sending a request.
+    [[nodiscard]] HttpClient &http() const;
+    [[nodiscard]] TmdbClient &tmdb() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -69,4 +79,7 @@ private:
     std::unique_ptr<WindowGeometry> m_windowGeometry;
     std::unique_ptr<FolderService> m_folders;
     std::unique_ptr<ScanService> m_scans;
+    std::unique_ptr<QNetworkAccessManager> m_network;
+    std::unique_ptr<HttpClient> m_http;
+    std::unique_ptr<TmdbClient> m_tmdb;
 };

@@ -51,3 +51,7 @@ ekranını yaz: "Kaydet ve test et", ortam değişkeni desteği, anahtar yokken 
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-013 review) Anahtarı `AppContext::tmdb().setApiKey()` ile ver; `MAKARA_TMDB_API_KEY` ortam değişkenini burada oku (T-013 AppContext'e anahtar koymadı; anahtarsız TMDB çağrıları istek göndermeden `Unauthorized` döner). Doğrulama `TmdbClient::validateKey()` → `QFuture<TmdbKeyStatus>` (Valid/Invalid/NetworkUnavailable).

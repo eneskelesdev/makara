@@ -18,7 +18,7 @@ Tüm bağımlılıklar Ubuntu 26.04 apt paketlerinden gelir; vendoring/FetchCont
 sudo apt install \
   cmake ninja-build ccache \
   qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
-  qt6-svg-dev qt6-httpserver-dev \
+  qt6-svg-dev qt6-httpserver-dev qt6-websockets-dev \
   qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window \
   qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-effects qml6-module-qtquick-shapes \
   qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qtcore qml6-module-qttest \

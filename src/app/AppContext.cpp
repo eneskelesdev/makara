@@ -5,11 +5,14 @@
 #include "Database.h"
 #include "library/FolderService.h"
 #include "library/ScanService.h"
+#include "net/HttpClient.h"
 #include "platform/AppPaths.h"
 #include "platform/FileSystemProbe.h"
 #include "platform/LinuxVolumeSource.h"
 #include "ui/Router.h"
 #include "ui/WindowGeometry.h"
+
+#include <QNetworkAccessManager>
 
 #include <utility>
 
@@ -36,6 +39,10 @@ AppContext::AppContext(Parts parts)
     m_scans = std::make_unique<ScanService>(
         *m_parts.database, *m_folders, *m_parts.clock,
         ScanService::Options{.batchSize = m_parts.scanBatchSize, .followScanRequests = m_parts.scanAddedFolders});
+    m_network = std::make_unique<QNetworkAccessManager>();
+    m_http = std::make_unique<HttpClient>(*m_network, HttpClient::Options{});
+    m_tmdb = std::make_unique<TmdbClient>(*m_http, m_parts.tmdbEndpoints ? *m_parts.tmdbEndpoints
+                                                                         : TmdbClient::Endpoints::fromEnvironment());
 }
 
 AppContext::~AppContext()
@@ -43,6 +50,10 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
+    // Network clients first (pending requests are cancelled), the manager they use after them.
+    m_tmdb.reset();
+    m_http.reset();
+    m_network.reset();
     // Services go before the database and the volume source they use; the scan (waits for its worker) first.
     m_scans.reset();
     m_folders.reset();
@@ -68,6 +79,7 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .subtitlesDir = AppPaths::subtitlesDir(),
         .scanBatchSize = 200,
         .scanAddedFolders = true,
+        .tmdbEndpoints = std::nullopt,
     });
 }
 
@@ -99,6 +111,16 @@ FolderService &AppContext::folders() const
 ScanService &AppContext::scans() const
 {
     return *m_scans;
+}
+
+HttpClient &AppContext::http() const
+{
+    return *m_http;
+}
+
+TmdbClient &AppContext::tmdb() const
+{
+    return *m_tmdb;
 }
 
 AppContext *AppContext::current()
