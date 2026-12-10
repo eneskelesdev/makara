@@ -251,7 +251,9 @@ void HttpClient::onFinished(const std::shared_ptr<Call> &call, QNetworkReply *re
         return;
     }
 
-    if (status > 0) {
+    // A status line arrived but the body did not (timeout, dropped connection while reading a 2xx answer): that is a
+    // network failure, not a server answer.
+    if (status > 0 && !(status >= 200 && status < 300)) {
         const bool redirect = status >= 300 && status < 400;
         fail(call, Error{.code = classifyStatus(status),
                          .detail = QStringLiteral("GET %1 -> HTTP %2%3")

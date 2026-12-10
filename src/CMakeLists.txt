@@ -14,6 +14,8 @@ add_library(makara_core STATIC
     core/Redact.h
     core/TextNormalize.cpp
     core/TextNormalize.h
+    core/TmdbMatcher.cpp
+    core/TmdbMatcher.h
     core/WindowGeometryPolicy.cpp
     core/WindowGeometryPolicy.h
 )
@@ -68,6 +70,8 @@ add_library(makara_services STATIC
     library/FolderInfo.h
     library/FolderService.cpp
     library/FolderService.h
+    library/MatchService.cpp
+    library/MatchService.h
     library/ScanLog.cpp
     library/ScanLog.h
     library/ScanService.cpp
@@ -76,6 +80,8 @@ add_library(makara_services STATIC
     library/TmdbKeyProvider.h
     net/HttpClient.cpp
     net/HttpClient.h
+    net/ImageCache.cpp
+    net/ImageCache.h
     net/NetLog.cpp
     net/NetLog.h
     net/RateLimiter.cpp

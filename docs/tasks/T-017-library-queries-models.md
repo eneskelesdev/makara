@@ -47,3 +47,4 @@ Göz atma ekranlarının ihtiyaç duyduğu tüm sorguları (`LibraryQueries`) ve
 ## Önceki görevlerden aktarılan notlar
 
 - (T-012) Bir filme birden fazla dosya düşebilir (ör. `Inception (2010)/Trailer.mkv`). Hangisinin oynatılacağı açık soru: "en son eklenen" yerine "en büyük dosya" önerildi (T-022 ile birlikte karar ver).
+- (T-015 review) Görsel kolonları `images/`'a göreli yol tutar ("posters/abc.jpg"); `ImageCache::absolutePath()` / `imagesDir` ile çöz. Boş değer → yer tutucu. Bekleyen (`pending`) öğe `parsedTitle` + yer tutucu posterle gösterilir (T-015 AC 6'nın UI kısmı).

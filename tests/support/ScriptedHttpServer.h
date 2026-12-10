@@ -70,6 +70,10 @@ public:
         int status = 200;
         QList<std::pair<QByteArray, QByteArray>> headers;
         QByteArray body;
+        // Content-Length to announce instead of body.size() (a larger value plus Close-after-write simulates a body
+        // cut off after the status line, T-015).
+        qint64 contentLength = -1;
+        bool closeAfterWrite = false; // abort the connection right after writing (no graceful end)
     };
 
     using Handler = std::function<Response(const Request &, int index)>;
@@ -141,9 +145,15 @@ private:
             for (const auto &[name, value] : response.headers) {
                 out += name + ": " + value + "\r\n";
             }
-            out += "Content-Length: " + QByteArray::number(response.body.size()) + "\r\nConnection: close\r\n\r\n";
+            const qint64 length = response.contentLength >= 0 ? response.contentLength : response.body.size();
+            out += "Content-Length: " + QByteArray::number(length) + "\r\nConnection: close\r\n\r\n";
             out += response.body;
             socket->write(out);
+            if (response.closeAfterWrite) {
+                socket->flush();
+                socket->abort();
+                return;
+            }
             socket->disconnectFromHost();
             return;
         }

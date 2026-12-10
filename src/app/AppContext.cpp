@@ -4,14 +4,17 @@
 #include "Clock.h"
 #include "Database.h"
 #include "library/FolderService.h"
+#include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
 #include "net/HttpClient.h"
+#include "net/ImageCache.h"
 #include "platform/AppPaths.h"
 #include "platform/FallbackSecretStore.h"
 #include "platform/FileSecretStore.h"
 #include "platform/FileSystemProbe.h"
 #include "platform/KeychainSecretStore.h"
+#include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
 #include "ui/Router.h"
@@ -54,6 +57,18 @@ AppContext::AppContext(Parts parts)
                                                    m_parts.tmdbEnvironmentKey ? *m_parts.tmdbEnvironmentKey
                                                                               : TmdbKeyProvider::environmentKey());
     m_tmdbSettings = std::make_unique<TmdbSettingsViewModel>(*m_tmdbKeys);
+    m_images = std::make_unique<ImageCache>(*m_http, *m_tmdb,
+                                            m_parts.imagesDir.isEmpty() ? AppPaths::imagesDir() : m_parts.imagesDir);
+    std::function<QString()> language = m_parts.metadataLanguage;
+    if (!language) {
+        language = [] {
+            const LanguageManager *languages = LanguageManager::current();
+            return languages ? languages->effectiveLanguage() : QStringLiteral("en");
+        };
+    }
+    m_matches = std::make_unique<MatchService>(
+        *m_parts.database, *m_tmdb, *m_images, *m_tmdbKeys, m_scans.get(), *m_parts.clock,
+        MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
 }
 
 AppContext::~AppContext()
@@ -61,6 +76,10 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
+    // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
+    // its file writes.
+    m_matches.reset();
+    m_images.reset();
     // The key owner and its view-model before the client and the store they use.
     m_tmdbSettings.reset();
     m_tmdbKeys.reset();
@@ -97,6 +116,9 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .secrets = std::make_unique<FallbackSecretStore>(std::make_unique<KeychainSecretStore>(),
                                                          std::make_unique<FileSecretStore>(AppPaths::secretsFile())),
         .tmdbEnvironmentKey = std::nullopt,
+        .imagesDir = AppPaths::imagesDir(),
+        .metadataLanguage = {},
+        .autoMatch = true,
     });
 }
 
@@ -153,6 +175,16 @@ TmdbKeyProvider &AppContext::tmdbKeys() const
 TmdbSettingsViewModel &AppContext::tmdbSettings() const
 {
     return *m_tmdbSettings;
+}
+
+ImageCache &AppContext::images() const
+{
+    return *m_images;
+}
+
+MatchService &AppContext::matches() const
+{
+    return *m_matches;
 }
 
 AppContext *AppContext::current()

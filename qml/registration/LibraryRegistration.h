@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// QML registration of the library types (QML_FOREIGN pattern, T-046): FolderService, ScanService (src/library) and the
+// QML registration of the library types (QML_FOREIGN pattern, T-046): FolderService, ScanService, MatchService
+// (src/library) and the
 // folder list model (src/ui) live in makara_services; only these registration structs belong to the Makara QML module.
 
 #include "app/AppContext.h"
 #include "library/FolderService.h"
+#include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "ui/FolderListModel.h"
 
@@ -70,5 +72,34 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->scans(), QJSEngine::CppOwnership);
         return &context->scans();
+    }
+};
+
+// `Matcher.matchState` (running, done, total): read-only value type (T-015).
+struct MatchProgressRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(MatchProgress)
+    QML_VALUE_TYPE(matchState)
+};
+
+// Singleton `Matcher`: the AppContext's MatchService (`matchState`, `retryPending()`). Like `Folders`, there is none
+// without an AppContext.
+struct MatcherRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(MatchService)
+    QML_NAMED_ELEMENT(Matcher)
+    QML_SINGLETON
+
+public:
+    static MatchService *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->matches(), QJSEngine::CppOwnership);
+        return &context->matches();
     }
 };

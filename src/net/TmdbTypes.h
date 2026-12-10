@@ -3,6 +3,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -55,6 +56,7 @@ struct TmdbSearchResult
     double popularity = 0.0;
     double voteAverage = 0.0;
     int voteCount = 0;
+    QStringList originCountries; // TV `origin_country` (ISO 3166-1, e.g. "US"); empty for movies
 };
 
 struct TmdbSearchPage
@@ -105,6 +107,8 @@ struct TmdbTvDetails
     QString tagline;
     QString firstAirDate;
     std::optional<int> year;
+    QString lastAirDate; // "YYYY-MM-DD"; empty while no episode has aired / unknown
+    std::optional<int> lastAirYear;
     QList<int> episodeRunTime; // minutes
     int numberOfSeasons = 0;
     int numberOfEpisodes = 0;

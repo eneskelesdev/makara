@@ -627,3 +627,27 @@ makara_add_test(NAME tst_tmdb_key_settings_qa
     LIBS makara_test_fakes makara_test_servers
 )
 makara_add_qml_test(NAME tst_TmdbSectionQa QML_FILE qml/tst_TmdbSectionQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-015 (matching)
+makara_add_test(NAME tst_tmdb_matcher
+    SOURCES unit/tst_tmdb_matcher.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}"
+)
+# MatchService + ImageCache against the fake TMDB server: US-003 examples end to end (scan -> match), language and
+# poster rules, pending on network / key problems and the retry triggers, 429, offline restart, second scan.
+makara_add_test(NAME tst_match_service
+    SOURCES integration/tst_match_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+target_compile_options(tst_match_service PRIVATE -Wno-missing-field-initializers)
+# QA (T-015): strict AC 3 row ("Dizi Adı"), title fallback chain, unsafe image paths, image host failures, NFR-08
+# tree snapshot, secrets in logs, extras, queued runs; fake TMDB server with extra fixtures + scripted image host.
+makara_add_test(NAME tst_match_service_qa
+    SOURCES integration/tst_match_service_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+target_compile_options(tst_match_service_qa PRIVATE -Wno-missing-field-initializers)

@@ -57,3 +57,5 @@ ve rozet durumları T-018'de tamamlanır.
 - (T-012 review) İlerleme göstergesi `Scanner.scanState` (`running`, `folderName`, `done`, `total`, `queued`) okur; `total` 0 iken belirsiz gösterge. `ScanState`'in `MEMBER` özellikleri QML'den yazılabilir görünüyor (kopya, servisi etkilemez): QML'de yazma.
 - (T-012 review, minor) Birikmiş sonuç olayları aynı olay döngüsü turunda art arda birden çok transaction yazabilir (`ScanService.cpp:230-263`); 1.000 dosyada en uzun boşluk 17 ms. Büyük gerçek arşivle ilk taramada arayüz akıcılığını gözle kontrol et.
 - (T-014 review) Ana sayfa yeniden yazılırken `AppPage.header` yuvası ve `noKeyBanner` korunmalı; offline/uuid şeritleri de aynı yuvaya girer.
+- (T-015 review) Görsel kolonları `images/`'a göreli yol tutar ("posters/abc.jpg"); `ImageCache::absolutePath()` / `imagesDir` ile çöz. Boş değer → yer tutucu. Bekleyen (`pending`) öğe `parsedTitle` + yer tutucu posterle gösterilir (T-015 AC 6'nın UI kısmı).
+- (T-015 review) Eşleştirme ilerlemesi için `Matcher.matchState {running, done, total}` hazır.

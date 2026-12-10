@@ -6,6 +6,8 @@
 
 #include <QString>
 
+#include <functional>
+
 #include <expected>
 #include <memory>
 #include <optional>
@@ -15,6 +17,8 @@ class Database;
 class FileSystemProbe;
 class FolderService;
 class HttpClient;
+class ImageCache;
+class MatchService;
 class QNetworkAccessManager;
 class Router;
 class ScanService;
@@ -52,6 +56,14 @@ public:
         std::unique_ptr<SecretStore> secrets;
         // MAKARA_TMDB_API_KEY; nullopt: TmdbKeyProvider::environmentKey() (tests pass their own, usually empty).
         std::optional<QString> tmdbEnvironmentKey;
+        // TMDB images (ImageCache); empty: AppPaths::imagesDir().
+        QString imagesDir;
+        // Interface language for metadata ("tr" | "en"); empty: LanguageManager::current()'s effective language
+        // ("en" without one).
+        std::function<QString()> metadataLanguage;
+        // MatchService::Options::followTriggers: match pending files when the key is loaded / validated and after
+        // every scan (QML tests that script rows themselves: false).
+        bool autoMatch = true;
     };
 
     explicit AppContext(Parts parts);
@@ -82,6 +94,10 @@ public:
     [[nodiscard]] SecretStore &secrets() const;
     [[nodiscard]] TmdbKeyProvider &tmdbKeys() const;
     [[nodiscard]] TmdbSettingsViewModel &tmdbSettings() const;
+    // TMDB images below imagesDir and the matching of pending files (T-015). Matching starts by itself once the key
+    // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
+    [[nodiscard]] ImageCache &images() const;
+    [[nodiscard]] MatchService &matches() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -98,4 +114,6 @@ private:
     std::unique_ptr<TmdbClient> m_tmdb;
     std::unique_ptr<TmdbKeyProvider> m_tmdbKeys;
     std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
+    std::unique_ptr<ImageCache> m_images;
+    std::unique_ptr<MatchService> m_matches;
 };

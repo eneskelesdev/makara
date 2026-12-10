@@ -44,6 +44,17 @@ QList<int> intList(const QJsonObject &object, QLatin1StringView key)
     return values;
 }
 
+QStringList stringList(const QJsonObject &object, QLatin1StringView key)
+{
+    QStringList values;
+    for (const auto &value : object.value(key).toArray()) {
+        if (const QString text = value.toString(); !text.isEmpty()) {
+            values.append(text);
+        }
+    }
+    return values;
+}
+
 QList<TmdbGenre> genres(const QJsonArray &array)
 {
     QList<TmdbGenre> list;
@@ -143,7 +154,8 @@ std::expected<TmdbSearchPage, Error> searchPage(const QJsonDocument &document, T
                                              .genreIds = intList(item, "genre_ids"_L1),
                                              .popularity = real(item, "popularity"_L1),
                                              .voteAverage = real(item, "vote_average"_L1),
-                                             .voteCount = integer(item, "vote_count"_L1)});
+                                             .voteCount = integer(item, "vote_count"_L1),
+                                             .originCountries = stringList(item, "origin_country"_L1)});
     }
     return page;
 }
@@ -181,6 +193,7 @@ std::expected<TmdbTvDetails, Error> tvDetails(const QJsonDocument &document)
     }
     const QJsonObject &o = *object;
     const QString date = str(o, "first_air_date"_L1);
+    const QString lastDate = str(o, "last_air_date"_L1);
     QList<TmdbSeasonSummary> seasons;
     for (const auto &value : o.value("seasons"_L1).toArray()) {
         const QJsonObject season = value.toObject();
@@ -200,6 +213,8 @@ std::expected<TmdbTvDetails, Error> tvDetails(const QJsonDocument &document)
                          .tagline = str(o, "tagline"_L1),
                          .firstAirDate = date,
                          .year = yearOf(date),
+                         .lastAirDate = lastDate,
+                         .lastAirYear = yearOf(lastDate),
                          .episodeRunTime = intList(o, "episode_run_time"_L1),
                          .numberOfSeasons = integer(o, "number_of_seasons"_L1),
                          .numberOfEpisodes = integer(o, "number_of_episodes"_L1),

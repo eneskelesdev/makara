@@ -191,6 +191,22 @@ private slots:
         QVERIFY2(result.error().code == ErrorCode::Offline, errorCodeName(result.error().code).data());
     }
 
+    // T-013 review minor, fixed in T-015: the status line (200) arrived, the body did not -> a network error, not
+    // ServerError ("HTTP 200").
+    void bodyCutAfterStatusLineIsOffline()
+    {
+        m_server->setHandler([](const auto &, int) {
+            Response response = ScriptedHttpServer::json(200, R"({"results":)");
+            response.contentLength = 4096;
+            response.closeAfterWrite = true;
+            return response;
+        });
+        const auto result = get(url(u"/x"_s));
+        QVERIFY(!result);
+        QVERIFY2(result.error().code == ErrorCode::Offline || result.error().code == ErrorCode::Timeout,
+                 errorCodeName(result.error().code).data());
+    }
+
     void classifiesHangAsTimeout()
     {
         m_server->setHandler([](const auto &, int) { return Response{.action = Response::Action::Hang}; });

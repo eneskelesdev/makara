@@ -246,6 +246,41 @@ std::expected<void, Error> MediaFileRepository::setMatch(qint64 fileId, const Ma
     return {};
 }
 
+std::expected<bool, Error> MediaFileRepository::setAutoMatch(qint64 fileId, const MatchUpdate &match)
+{
+    auto query = m_database.prepare(u"UPDATE media_files SET match_state = ?, unmatched_reason = ?, movie_id = ?, "
+                                    u"episode_id = ? WHERE id = ? AND manual_match = 0"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(stateName(match.state));
+    query->addBindValue(match.state == MatchState::Unmatched ? reasonValue(match.reason) : QVariant());
+    query->addBindValue(SqlValues::bindOptional(match.movieId));
+    query->addBindValue(SqlValues::bindOptional(match.episodeId));
+    query->addBindValue(fileId);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    return query->numRowsAffected() > 0;
+}
+
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listPending() const
+{
+    auto query = m_database.prepare(
+        kSelectColumns + u"WHERE match_state = 'pending' AND manual_match = 0 AND is_extra = 0 ORDER BY id"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    QList<MediaFileRecord> files;
+    while (query->next()) {
+        files.append(readFile(*query));
+    }
+    return files;
+}
+
 std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listByFolder(qint64 folderId) const
 {
     auto query = m_database.prepare(kSelectColumns + u"WHERE folder_id = ? ORDER BY rel_path"_s);

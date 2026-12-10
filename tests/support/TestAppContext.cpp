@@ -68,6 +68,10 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
             TmdbClient::Endpoints{.apiBase = m_tmdbServer->apiBaseUrl(), .imageBase = m_tmdbServer->imageBaseUrl()},
         .secrets = std::move(secrets),
         .tmdbEnvironmentKey = QString(),
+        .imagesDir = AppPaths::imagesDir(),
+        .metadataLanguage = {},
+        // Like scans: the QML tests script rows themselves; background matching would race their checks.
+        .autoMatch = false,
     });
     AppContext::setCurrent(m_appContext.get());
     m_appContext->tmdbKeys().load();
