@@ -1029,6 +1029,14 @@
         <source>Read from environment variable (%1)</source>
         <translation>Ortam değişkeninden okunuyor (%1)</translation>
     </message>
+    <message id="tmdb_save_failed">
+        <source>Couldn’t save the key.</source>
+        <translation>Anahtar kaydedilemedi.</translation>
+    </message>
+    <message id="keychain_unavailable">
+        <source>The keyring is unavailable; credentials are kept in a file only you can read.</source>
+        <translation>Anahtar zinciri kullanılamıyor; bilgiler yalnızca sizin okuyabileceğiniz bir dosyada saklanıyor.</translation>
+    </message>
     <message id="tmdb_get_key">
         <source>You can get a key from Settings &gt; API in your themoviedb.org account.</source>
         <translation>Anahtarı themoviedb.org hesabının Ayarlar &gt; API bölümünden alabilirsin.</translation>

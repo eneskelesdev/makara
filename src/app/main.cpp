@@ -4,6 +4,7 @@
 #include "CommandLine.h"
 #include "DiagRun.h"
 #include "library/ScanService.h"
+#include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
 #include "player/HwdecConfig.h"
@@ -67,6 +68,8 @@ int main(int argc, char *argv[])
         return 1;
     }
     AppContext::setCurrent(context->get());
+    // The stored TMDB key is read asynchronously (keychain); Home shows the "no key" banner only once it is known.
+    (*context)->tmdbKeys().load();
 
     // --diag-run=<s>: plays in the normal window, prints one line of diagnostics JSON and exits (T-005).
     std::unique_ptr<DiagRun> diagRun;

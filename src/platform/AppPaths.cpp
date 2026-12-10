@@ -29,6 +29,11 @@ QString settingsFile()
     return QDir(configDir()).filePath(QStringLiteral("makara.conf"));
 }
 
+QString secretsFile()
+{
+    return QDir(configDir()).filePath(QStringLiteral("secrets.ini"));
+}
+
 QString dataDir()
 {
     return overriddenOr("MAKARA_DATA_DIR", QStandardPaths::AppDataLocation);

@@ -4,9 +4,10 @@ import QtQuick.Templates as T
 import Makara
 
 // Base of the browsing pages shown in the shell's StackView: vertical Flickable below the top bar, page gutter by
-// window width (< 1440: 32, otherwise 56), h1 title, content as children. The StackView keeps a page alive while
-// another one is pushed on top, so its scroll position (flickable.contentY) survives Router.back(). The page scrolls
-// the keyboard focus item into view (below the top bar) when the focus moves inside its content (NFR-11).
+// window width (< 1440: 32, otherwise 56), optional full-width header (banners), h1 title, content as children. The
+// StackView keeps a page alive while another one is pushed on top, so its scroll position (flickable.contentY)
+// survives Router.back(). The page scrolls the keyboard focus item into view (below the top bar) when the focus moves
+// inside its content (NFR-11).
 FocusScope {
     id: page
 
@@ -21,6 +22,9 @@ FocusScope {
     readonly property alias flickable: flick
     readonly property alias contentColumn: column
     default property alias content: column.data
+    // Full-width items between the top bar and the content (Home's notice banners, proto.css .banner); they scroll
+    // with the page. Give them `width: page.width`.
+    property alias header: headerSlot.data
     // The window's focused item: the page scrolls it into view when it lies in the page's content (NFR-11, keyboard).
     readonly property Item focusedItem: page.Window.activeFocusItem
 
@@ -69,10 +73,18 @@ FocusScope {
         T.ScrollBar.vertical: AppScrollBar {}
 
         Column {
+            id: headerSlot
+
+            objectName: "pageHeader"
+            y: page.transparentTopBar ? 0 : Theme.topbarHeight
+            width: flick.width
+        }
+
+        Column {
             id: column
 
             x: page.gutter
-            y: (page.transparentTopBar ? 0 : Theme.topbarHeight) + Theme.space8
+            y: headerSlot.y + headerSlot.height + Theme.space8
             width: flick.width - 2 * page.gutter
             spacing: Theme.space6
 

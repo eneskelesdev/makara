@@ -56,3 +56,4 @@ yanlış eşleştirmek yerine Eşleşmeyenler'e düşür; ağ/anahtar yokken ö�
 - (T-013 review, minor) `src/net/HttpClient.cpp:196`: çağıranın `QFuture::cancel()`'ı uçuştaki isteği iptal etmiyor (yalnız istemci yıkımı iptal ediyor; belgeli). Eşleştirme iptali gerekiyorsa ele al.
 - (T-013 review) `TmdbClient::imageUrl()` TMDB yolunu göreli çözümlemeyle URL'e çeviriyor; görsel önbelleğinde bu yolu yerel dosya adına çevirmeden önce temizle (`..`, `/`, boş vb.).
 - (T-013 review, nit) `languageTag("ja")` → "ja-JA" üretiyor; TR/EN dışı dil eklenirse düzelt.
+- (T-014 review) `tmdbKeys().keyBecameValid()`'e bağlan; açılışta `isLoaded()`/`loadedChanged` ve `hasKey()` bekle (anahtar keychain'den asenkron yüklenir).

@@ -5,11 +5,17 @@
 #include "Database.h"
 #include "library/FolderService.h"
 #include "library/ScanService.h"
+#include "library/TmdbKeyProvider.h"
 #include "net/HttpClient.h"
 #include "platform/AppPaths.h"
+#include "platform/FallbackSecretStore.h"
+#include "platform/FileSecretStore.h"
 #include "platform/FileSystemProbe.h"
+#include "platform/KeychainSecretStore.h"
 #include "platform/LinuxVolumeSource.h"
+#include "platform/SecretStore.h"
 #include "ui/Router.h"
+#include "ui/TmdbSettingsViewModel.h"
 #include "ui/WindowGeometry.h"
 
 #include <QNetworkAccessManager>
@@ -25,6 +31,7 @@ AppContext::AppContext(Parts parts)
 {
     Q_ASSERT(m_parts.database);
     Q_ASSERT(m_parts.volumes);
+    Q_ASSERT(m_parts.secrets);
     if (!m_parts.clock) {
         m_parts.clock = &SystemClock::instance();
     }
@@ -43,6 +50,10 @@ AppContext::AppContext(Parts parts)
     m_http = std::make_unique<HttpClient>(*m_network, HttpClient::Options{});
     m_tmdb = std::make_unique<TmdbClient>(*m_http, m_parts.tmdbEndpoints ? *m_parts.tmdbEndpoints
                                                                          : TmdbClient::Endpoints::fromEnvironment());
+    m_tmdbKeys = std::make_unique<TmdbKeyProvider>(*m_parts.secrets, *m_tmdb,
+                                                   m_parts.tmdbEnvironmentKey ? *m_parts.tmdbEnvironmentKey
+                                                                              : TmdbKeyProvider::environmentKey());
+    m_tmdbSettings = std::make_unique<TmdbSettingsViewModel>(*m_tmdbKeys);
 }
 
 AppContext::~AppContext()
@@ -50,6 +61,9 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
+    // The key owner and its view-model before the client and the store they use.
+    m_tmdbSettings.reset();
+    m_tmdbKeys.reset();
     // Network clients first (pending requests are cancelled), the manager they use after them.
     m_tmdb.reset();
     m_http.reset();
@@ -80,6 +94,9 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .scanBatchSize = 200,
         .scanAddedFolders = true,
         .tmdbEndpoints = std::nullopt,
+        .secrets = std::make_unique<FallbackSecretStore>(std::make_unique<KeychainSecretStore>(),
+                                                         std::make_unique<FileSecretStore>(AppPaths::secretsFile())),
+        .tmdbEnvironmentKey = std::nullopt,
     });
 }
 
@@ -121,6 +138,21 @@ HttpClient &AppContext::http() const
 TmdbClient &AppContext::tmdb() const
 {
     return *m_tmdb;
+}
+
+SecretStore &AppContext::secrets() const
+{
+    return *m_parts.secrets;
+}
+
+TmdbKeyProvider &AppContext::tmdbKeys() const
+{
+    return *m_tmdbKeys;
+}
+
+TmdbSettingsViewModel &AppContext::tmdbSettings() const
+{
+    return *m_tmdbSettings;
 }
 
 AppContext *AppContext::current()

@@ -21,6 +21,7 @@ qt_add_qml_module(makara_qml
         components/AppPage.qml
         components/AppScrollBar.qml
         components/AppText.qml
+        components/AppTextField.qml
         components/AppToolTip.qml
         components/Badge.qml
         components/Banner.qml
@@ -44,6 +45,7 @@ qt_add_qml_module(makara_qml
         pages/SettingsPage.qml
         pages/settings/GeneralSection.qml
         pages/settings/LibrarySection.qml
+        pages/settings/TmdbSection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/PlayerButton.qml

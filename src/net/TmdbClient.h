@@ -64,6 +64,9 @@ public:
 
     // GET /authentication. Valid on success; Invalid for 401/403 or no key; NetworkUnavailable for anything else.
     [[nodiscard]] QFuture<TmdbKeyStatus> validateKey();
+    // The same check for a candidate key (Settings > TMDB, T-014) without changing apiKey(): requests in flight and
+    // later calls keep using the current key.
+    [[nodiscard]] QFuture<TmdbKeyStatus> validateKey(const QString &key);
 
     // GET /search/movie (query, year, language, include_adult=false).
     [[nodiscard]] QFuture<Result<TmdbSearchPage>> searchMovie(const QString &query, std::optional<int> year,
@@ -96,6 +99,8 @@ private:
     using QueryItems = QList<std::pair<QString, QString>>;
 
     [[nodiscard]] QFuture<std::expected<QJsonDocument, Error>> getJson(const QString &path, QueryItems query);
+    [[nodiscard]] QFuture<std::expected<QJsonDocument, Error>> getJson(const QString &path, QueryItems query,
+                                                                       const QString &key);
     template <typename T, typename Parse>
     [[nodiscard]] QFuture<Result<T>> fetch(const QString &path, QueryItems query, Parse parse);
 

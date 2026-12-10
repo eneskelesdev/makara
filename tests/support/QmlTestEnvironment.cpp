@@ -3,10 +3,14 @@
 
 #include "AppContext.h"
 #include "Clock.h"
+#include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
+#include "InMemorySecretStore.h"
 #include "TestAppContext.h"
 #include "library/FolderService.h"
+#include "library/TmdbKeyProvider.h"
 #include "repositories/MediaFileRepository.h"
+#include "ui/TmdbSettingsViewModel.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -22,6 +26,7 @@ QmlTestEnvironment::QmlTestEnvironment(TestAppContext &context, QObject *parent)
     const QString root = context.dataDir().path() + QStringLiteral("/fs");
     QDir().mkpath(root);
     m_root = QFileInfo(root).canonicalFilePath();
+    connect(&context.appContext().tmdbKeys(), &TmdbKeyProvider::keyBecameValid, this, [this] { ++m_keyBecameValid; });
 }
 
 QString QmlTestEnvironment::path(const QString &relative) const
@@ -109,4 +114,60 @@ void QmlTestEnvironment::clearLibrary() const
     for (const FolderInfo &folder : folders.folders()) {
         (void)folders.removeFolder(folder.id);
     }
+}
+
+void QmlTestEnvironment::setTmdbKeys(const QString &stored, const QString &environment) const
+{
+    InMemorySecretStore &secrets = m_context.secrets();
+    secrets.setFailing(false);
+    secrets.setStorage(SecretStore::Storage::Memory);
+    QHash<QString, QString> values;
+    if (!stored.isEmpty()) {
+        values.insert(SecretStore::kTmdbApiKey.toString(), stored);
+    }
+    secrets.setValues(values);
+    TmdbKeyProvider &keys = m_context.appContext().tmdbKeys();
+    keys.setEnvironmentKey(environment);
+    keys.load();
+    m_context.appContext().tmdbSettings().resetState();
+}
+
+bool QmlTestEnvironment::storedTmdbKeyIs(const QString &key) const
+{
+    return m_context.secrets().values().value(SecretStore::kTmdbApiKey.toString()) == key;
+}
+
+bool QmlTestEnvironment::hasStoredTmdbKey() const
+{
+    return m_context.secrets().values().contains(SecretStore::kTmdbApiKey.toString());
+}
+
+void QmlTestEnvironment::setKeychainAvailable(bool available) const
+{
+    m_context.secrets().setStorage(available ? SecretStore::Storage::Memory : SecretStore::Storage::File);
+}
+
+void QmlTestEnvironment::setSecretStoreFailing(bool failing) const
+{
+    m_context.secrets().setFailing(failing);
+}
+
+void QmlTestEnvironment::setTmdbServerMode(const QString &mode) const
+{
+    FakeTmdbServer *server = m_context.tmdbServer();
+    if (!server) {
+        return;
+    }
+    if (mode == QLatin1String("invalidKey")) {
+        server->setMode(FakeTmdbServer::Mode::InvalidKey);
+    } else if (mode == QLatin1String("slow")) {
+        server->setMode(FakeTmdbServer::Mode::Slow);
+    } else {
+        server->setMode(FakeTmdbServer::Mode::Normal);
+    }
+}
+
+bool QmlTestEnvironment::setTmdbOnline(bool online) const
+{
+    return m_context.setTmdbOnline(online);
 }

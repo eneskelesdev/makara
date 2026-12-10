@@ -18,6 +18,9 @@ class HttpClient;
 class QNetworkAccessManager;
 class Router;
 class ScanService;
+class SecretStore;
+class TmdbKeyProvider;
+class TmdbSettingsViewModel;
 class VolumeSource;
 class WindowGeometry;
 
@@ -44,6 +47,11 @@ public:
         bool scanAddedFolders = true;           // ScanService::Options::followScanRequests (QML tests: false)
         // TMDB base URLs; nullopt: TmdbClient::Endpoints::fromEnvironment() (MAKARA_TMDB_BASE_URL, ...).
         std::optional<TmdbClient::Endpoints> tmdbEndpoints;
+        // Secrets (ADR-007): createDefault() uses the keychain with the owner-only file as fallback; tests pass an
+        // InMemorySecretStore or a FileSecretStore. Required.
+        std::unique_ptr<SecretStore> secrets;
+        // MAKARA_TMDB_API_KEY; nullopt: TmdbKeyProvider::environmentKey() (tests pass their own, usually empty).
+        std::optional<QString> tmdbEnvironmentKey;
     };
 
     explicit AppContext(Parts parts);
@@ -65,9 +73,15 @@ public:
     [[nodiscard]] FolderService &folders() const;
     [[nodiscard]] ScanService &scans() const;
     // The one QNetworkAccessManager of the process (ADR-004) and the clients built on it. The TMDB key is set by its
-    // owner (T-014); until then TMDB calls fail with Unauthorized without sending a request.
+    // TmdbKeyProvider below; until it has one, TMDB calls fail with Unauthorized without sending a request.
     [[nodiscard]] HttpClient &http() const;
     [[nodiscard]] TmdbClient &tmdb() const;
+    // Secret storage and the TMDB key (T-014). Nothing reads the store on construction: the owner starts it with
+    // tmdbKeys().load() (main.cpp; TestAppContext), so a graph built in a test never touches the real keychain.
+    // TMDB work that needs the key waits for tmdbKeys().isLoaded() (T-015).
+    [[nodiscard]] SecretStore &secrets() const;
+    [[nodiscard]] TmdbKeyProvider &tmdbKeys() const;
+    [[nodiscard]] TmdbSettingsViewModel &tmdbSettings() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -82,4 +96,6 @@ private:
     std::unique_ptr<QNetworkAccessManager> m_network;
     std::unique_ptr<HttpClient> m_http;
     std::unique_ptr<TmdbClient> m_tmdb;
+    std::unique_ptr<TmdbKeyProvider> m_tmdbKeys;
+    std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
 };

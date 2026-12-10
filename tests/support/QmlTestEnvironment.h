@@ -40,7 +40,24 @@ public:
     // Removes every library folder (test isolation between test functions).
     Q_INVOKABLE void clearLibrary() const;
 
+    // TMDB key (T-014). setTmdbKeys(): the stored key ("" = none) and the MAKARA_TMDB_API_KEY value, then the key is
+    // loaded again (asynchronous: wait for TmdbSettings.keySource); also resets the store's failure / storage and
+    // TmdbSettings.state.
+    Q_INVOKABLE void setTmdbKeys(const QString &stored, const QString &environment) const;
+    Q_INVOKABLE bool storedTmdbKeyIs(const QString &key) const;
+    Q_INVOKABLE bool hasStoredTmdbKey() const;
+    // false: the store reports Storage::File (keychain unavailable notice).
+    Q_INVOKABLE void setKeychainAvailable(bool available) const;
+    Q_INVOKABLE void setSecretStoreFailing(bool failing) const;
+    // FakeTmdbServer mode: "normal", "invalidKey", "slow".
+    Q_INVOKABLE void setTmdbServerMode(const QString &mode) const;
+    // false: the fake server stops (no network); true: it listens again on the same port.
+    Q_INVOKABLE bool setTmdbOnline(bool online) const;
+    // keyBecameValid() emissions since the environment was created.
+    Q_INVOKABLE int keyBecameValidCount() const { return m_keyBecameValid; }
+
 private:
     TestAppContext &m_context;
     QString m_root;
+    int m_keyBecameValid = 0;
 };

@@ -4,13 +4,34 @@ import QtQuick.Dialogs
 import Makara
 
 // Home (S-02) placeholder until T-016 (setup, rails, hero). Keeps the Batch 1 spike entry: "Open file" plays a
-// local file in the player (T-005).
+// local file in the player (T-005). Without a TMDB key (none stored, no MAKARA_TMDB_API_KEY) a warning banner with
+// "Go to Settings" sits under the top bar (s02-home #nokey, US-001); the app keeps working.
 AppPage {
     id: page
+
+    readonly property alias noKeyBanner: noKeyBanner
 
     objectName: "homePage"
     //% "Home"
     title: qsTrId("nav_home")
+    header: Banner {
+        id: noKeyBanner
+
+        objectName: "noKeyBanner"
+        width: page.width
+        horizontalPadding: page.gutter
+        kind: "warning"
+        iconName: "key"
+        //% "No TMDB key: posters and details can’t be downloaded."
+        text: qsTrId("banner_nokey")
+        //% "Go to Settings"
+        actionText: qsTrId("go_settings")
+        actionVariant: "primary"
+        // Only once the stored key is known: no flash of the banner while the keychain is read. There is no
+        // TmdbSettings without an AppContext (tools, QML loaded on its own).
+        visible: !!TmdbSettings && TmdbSettings.loaded && !TmdbSettings.hasKey
+        onActionTriggered: Router.openSettings("tmdb")
+    }
 
     EmptyState {
         width: page.contentColumn.width

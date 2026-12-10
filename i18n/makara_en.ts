@@ -1038,6 +1038,14 @@
         <source>Read from environment variable (%1)</source>
         <translation>Read from environment variable (%1)</translation>
     </message>
+    <message id="tmdb_save_failed">
+        <source>Couldn’t save the key.</source>
+        <translation>Couldn’t save the key.</translation>
+    </message>
+    <message id="keychain_unavailable">
+        <source>The keyring is unavailable; credentials are kept in a file only you can read.</source>
+        <translation>The keyring is unavailable; credentials are kept in a file only you can read.</translation>
+    </message>
     <message id="tmdb_get_key">
         <source>You can get a key from Settings &gt; API in your themoviedb.org account.</source>
         <translation>You can get a key from Settings &gt; API in your themoviedb.org account.</translation>

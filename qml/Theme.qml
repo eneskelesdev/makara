@@ -308,6 +308,9 @@ QtObject {
     readonly property int radioSize: 18
     readonly property int radioBorderWidth: 2
     readonly property int radioDotSize: 8
+    // Form field (proto.css .field, .help): 6 px between label, input and help line, and between a help icon and its
+    // text.
+    readonly property int fieldGap: 6
     // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
     readonly property int diagnosticsPanelWidth: 360
     readonly property int diagnosticsLabelWidth: 136

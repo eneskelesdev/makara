@@ -8,6 +8,7 @@
 #include "ui/LaunchContext.h"
 #include "ui/PlayerPageModel.h"
 #include "ui/Router.h"
+#include "ui/TmdbSettingsViewModel.h"
 #include "ui/WindowGeometry.h"
 
 #include <QJSEngine>
@@ -77,5 +78,26 @@ public:
             return &context->windowGeometry();
         }
         return new WindowGeometry(AppPaths::settingsFile()); // owned by the QML engine
+    }
+};
+
+// Singleton `TmdbSettings`: Settings > TMDB and Home's "no TMDB key" banner (T-014). Like `Folders`, there is none
+// without an AppContext.
+struct TmdbSettingsRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(TmdbSettingsViewModel)
+    QML_NAMED_ELEMENT(TmdbSettings)
+    QML_SINGLETON
+
+public:
+    static TmdbSettingsViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->tmdbSettings(), QJSEngine::CppOwnership);
+        return &context->tmdbSettings();
     }
 };

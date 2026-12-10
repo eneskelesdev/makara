@@ -19,6 +19,10 @@ namespace AppPaths {
 // the default QSettings constructor would write to ~/.config/makara.local/ (organizationName is empty).
 [[nodiscard]] QString settingsFile();
 
+// <configDir>/secrets.ini: owner-only (0600) file of secrets when the keychain is unavailable (FileSecretStore,
+// ADR-007). Never committed (.gitignore).
+[[nodiscard]] QString secretsFile();
+
 // MAKARA_DATA_DIR if set, otherwise QStandardPaths::AppDataLocation (~/.local/share/makara).
 [[nodiscard]] QString dataDir();
 

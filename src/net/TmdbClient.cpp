@@ -151,18 +151,24 @@ QUrl TmdbClient::imageUrl(const QString &filePath, const QString &size) const
 
 QFuture<std::expected<QJsonDocument, Error>> TmdbClient::getJson(const QString &path, QueryItems query)
 {
-    if (m_apiKey.isEmpty()) {
+    return getJson(path, std::move(query), m_apiKey);
+}
+
+QFuture<std::expected<QJsonDocument, Error>> TmdbClient::getJson(const QString &path, QueryItems query,
+                                                                 const QString &key)
+{
+    if (key.isEmpty()) {
         return readyFuture<std::expected<QJsonDocument, Error>>(std::unexpected(
             Error{.code = ErrorCode::Unauthorized, .detail = u"TMDB: no API key, %1 not sent"_s.arg(path)}));
     }
     HttpRequest request;
-    if (isBearerToken(m_apiKey)) {
-        request.headers.append({"Authorization", "Bearer " + m_apiKey.toUtf8()});
+    if (isBearerToken(key)) {
+        request.headers.append({"Authorization", "Bearer " + key.toUtf8()});
     } else {
         // api_key first, so it is the same place in every logged URL.
-        query.prepend({u"api_key"_s, m_apiKey});
+        query.prepend({u"api_key"_s, key});
     }
-    request.secrets.append(m_apiKey);
+    request.secrets.append(key);
     QUrl url = m_endpoints.apiBase.resolved(QUrl(path));
     url.setQuery(encodedQuery(query), QUrl::StrictMode);
     request.url = url;
@@ -187,20 +193,27 @@ QFuture<TmdbClient::Result<T>> TmdbClient::fetch(const QString &path, QueryItems
 
 QFuture<TmdbKeyStatus> TmdbClient::validateKey()
 {
-    if (m_apiKey.isEmpty()) {
+    return validateKey(m_apiKey);
+}
+
+QFuture<TmdbKeyStatus> TmdbClient::validateKey(const QString &key)
+{
+    const QString candidate = key.trimmed();
+    if (candidate.isEmpty()) {
         return readyFuture(TmdbKeyStatus::Invalid);
     }
-    return getJson(u"authentication"_s, {}).then(this, [](const std::expected<QJsonDocument, Error> &document) {
-        if (!document) {
-            return document.error().code == ErrorCode::Unauthorized ? TmdbKeyStatus::Invalid
-                                                                    : TmdbKeyStatus::NetworkUnavailable;
-        }
-        const auto success = TmdbJson::authenticationSuccess(*document);
-        if (!success) {
-            return TmdbKeyStatus::NetworkUnavailable; // not TMDB's answer
-        }
-        return *success ? TmdbKeyStatus::Valid : TmdbKeyStatus::Invalid;
-    });
+    return getJson(u"authentication"_s, {}, candidate)
+        .then(this, [](const std::expected<QJsonDocument, Error> &document) {
+            if (!document) {
+                return document.error().code == ErrorCode::Unauthorized ? TmdbKeyStatus::Invalid
+                                                                        : TmdbKeyStatus::NetworkUnavailable;
+            }
+            const auto success = TmdbJson::authenticationSuccess(*document);
+            if (!success) {
+                return TmdbKeyStatus::NetworkUnavailable; // not TMDB's answer
+            }
+            return *success ? TmdbKeyStatus::Valid : TmdbKeyStatus::Invalid;
+        });
 }
 
 QFuture<TmdbClient::Result<TmdbSearchPage>> TmdbClient::searchMovie(const QString &query, std::optional<int> year,

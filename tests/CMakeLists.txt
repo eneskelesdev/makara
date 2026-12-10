@@ -37,12 +37,15 @@ add_library(makara_qml_test_support STATIC
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
-target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_qml Qt6::Qml)
+target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_test_servers makara_qml
+                                                     Qt6::Qml)
 
 # Scriptable fakes of the service interfaces (FakePlayerEngine, ...); they need the service headers.
 add_library(makara_test_fakes STATIC
     support/FakePlayerEngine.cpp
     support/FakePlayerEngine.h
+    support/InMemorySecretStore.cpp
+    support/InMemorySecretStore.h
 )
 target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
 
@@ -603,3 +606,24 @@ makara_add_test(NAME tst_http_client_qa
 target_compile_options(tst_http_client_qa PRIVATE -Wno-missing-field-initializers)
 # Real TMDB (needs MAKARA_TMDB_API_KEY; skipped without it). Never in the default run.
 makara_add_test(NAME tst_tmdb_live SOURCES integration/tst_tmdb_live.cpp LABELS live LIBS makara_services)
+
+# ---------------------------------------------------------------------------------------------------- T-014 (TMDB key)
+# Secrets never touch the real keychain in tests (no D-Bus session): InMemorySecretStore / FileSecretStore only.
+makara_add_test(NAME tst_tmdb_key_provider SOURCES unit/tst_tmdb_key_provider.cpp LABELS unit LIBS makara_test_fakes)
+makara_add_test(NAME tst_secret_store SOURCES integration/tst_secret_store.cpp LABELS integration LIBS makara_test_fakes)
+makara_add_test(NAME tst_tmdb_key_settings
+    SOURCES integration/tst_tmdb_key_settings.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+makara_add_qml_test(NAME tst_TmdbSection QML_FILE qml/tst_TmdbSection.qml)
+# QA (T-014): secret store edge cases (modes, bad files, symlinks, atomicity, concurrency, fallback) and key provider /
+# settings view-model races, timeouts and secrecy; Settings > TMDB in the shell (races, language, page changes).
+makara_add_test(NAME tst_secret_store_qa SOURCES integration/tst_secret_store_qa.cpp LABELS integration
+    LIBS makara_test_fakes)
+makara_add_test(NAME tst_tmdb_key_settings_qa
+    SOURCES integration/tst_tmdb_key_settings_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+makara_add_qml_test(NAME tst_TmdbSectionQa QML_FILE qml/tst_TmdbSectionQa.qml)

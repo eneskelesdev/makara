@@ -2,7 +2,7 @@
 
 > Sürüm: v1 (2026-12-05, architecture aşaması). Girdi: `docs/01-research.md`, `docs/02-product.md` (PRD v2, 34 story),
 > `docs/03-design.md`, `docs/design/tokens.css`, `docs/design/prototype/assets/i18n.js`, `docs/STATE.md` (karar günlüğü).
-> Çıktılar: bu doküman, `docs/adr/ADR-001…010`, `docs/tasks/T-001…T-048`, kökte `CLAUDE.md`.
+> Çıktılar: bu doküman, `docs/adr/ADR-001…010`, `docs/tasks/T-001…T-050`, kökte `CLAUDE.md`.
 >
 > **Sürüm v1.1 (2026-12-09, Batch 3 öncesi):** Doküman Batch 1–2'de gerçekte yazılan kodla hizalandı (kaynaklar:
 > `docs/reviews/batch-01.md` madde 7, `batch-02.md` madde 6, T-004…T-010 ve T-046 görev notları, `src/`, `qml/`,
@@ -14,7 +14,7 @@
 - **Stack:** Qt 6.10 (QML + C++23) · libmpv 0.41 + MpvQt 1.1 (OpenGL) · SQLite (Qt SQL) · Qt Network · QtKeychain · libudev · CMake/Ninja · Qt Test + Qt Quick Test. Hepsi Ubuntu 26.04 apt paketlerinden.
 - **Mimari:** Saf mantık (`core`) → veri (`data`) → servisler (`library`, `player`, `net`, `platform`, `ui`) → composition root (`app`) → QML modülü (`makara_qml`, yalnızca kayıt struct'ları + QML dosyaları). Dış dünyaya dokunan her şey (mpv, disk listesi, dosya sistemi yoklaması, HTTP, anahtar zinciri, saat) bir arayüzün arkasında; testlerde sahteleri kullanılır.
 - **İlk risk önce:** Batch 1 spike'ı (S-001) Wayland + hibrit GPU'da libmpv'nin QML içinde donanım hızlandırmalı oynadığını doğruladı; varsayılan yol Intel render + `hwdec=auto-safe` (= vaapi) (ADR-002 "Spike sonucu", G5 Batch 1).
-- **Plan:** 11 batch, 48 görev (T-046 Batch 2'ye, T-047/T-048 Batch 3'e orkestratör tarafından eklendi). Must'lar Batch 1-8'de, Should'lar 9-10'da, Could'lar 11'de (opsiyonel). Batch 1 ve 2 tamamlandı.
+- **Plan:** 11 batch, 50 görev (T-046 Batch 2'ye, T-047/T-048/T-049 Batch 3'e, T-050 Batch 8'e orkestratör tarafından eklendi). Must'lar Batch 1-8'de, Should'lar 9-10'da, Could'lar 11'de (opsiyonel). Batch 1 ve 2 tamamlandı.
 
 ## Geliştirme makinesi kontrolü (2026-12-05)
 
@@ -772,6 +772,7 @@ Durum (2026-12-09): Batch 1 ve 2 **tamamlandı** (G5 onaylı, `main`'e birleşti
 | T-016 | Ana sayfa v1: kurulum/boş durum, tarama ilerlemesi, öne çıkan alan, Son eklenenler | US-005, US-002, US-003 | T-009, T-015 |
 | T-048 | i18n_check ifade bazlı tarama (çok satırlı ifadeler; G5 Batch 2 kararı, orkestratör ekledi) | US-034, NFR-13 | T-046 |
 | T-047 | Başlangıç hata penceresi (profil/DB açılamazsa; G5 Batch 2 kararı, orkestratör ekledi) | NFR-11, US-034 | T-009, T-010 |
+| T-049 | Ayarlar > TMDB "Anahtarı kaldır" + config dizini 0700 (kullanıcı kararı 2026-12-10, orkestratör ekledi) | US-001, NFR-07 | T-014 |
 
 Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü yok, Batch 3 dışı bekleyen bağımlılık yok
 (T-002, T-006, T-007, T-009, T-010, T-046 tamamlandı). Notlar:
@@ -823,6 +824,7 @@ Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü
 | T-034 | Disk yeniden takılınca artımlı tarama; oynatma sırasında disk çıkarılması | US-023, US-024 | T-033, T-012 |
 | T-035 | Hakkında ekranı: TMDB atfı, sürüm, lisanslar | US-025 | T-010 |
 | T-036 | i18n ve yerleşim denetimi: tamlık, çoğul/biçim, 1024×640 taşma testleri | US-034, NFR-13 | T-032, T-035 |
+| T-050 | Kalıcı olmayan konumdan (tmpfs, gvfs) klasör eklerken uyarı (kullanıcı kararı 2026-12-10, orkestratör ekledi) | US-002, US-033 | T-009 |
 
 ### Batch 9: OpenSubtitles (Should) — *sonunda:* Ayarlar > Altyazılar'da hesap girilip test edilir, dil sırası düzenlenir; oynatıcıda "İnternette ara" ile altyazı bulunup indirilir, kalan kota görünür
 | Görev | Başlık | Story | Bağımlılık |

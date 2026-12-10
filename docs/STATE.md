@@ -26,17 +26,26 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 
 ## Açık sorular (kullanıcı için)
 
-- Dağıtım hedefi cevaplanmadı; sadece kendi makinen varsayıldı.
-- (Architect, 2026-12-09) gvfs ağ paylaşımı ya da /tmp altındaki klasör eklenirken "kalıcı değil" uyarısı gösterilsin mi? Öneri: uyarı + izin ver, Batch 8'de küçük görev.
-- (Architect, 2026-12-09) Sekmeler arası geçişte ızgara en baştan açılır (detaydan Geri konumu korur). Öneri: Batch 4'te böyle denensin, gerekirse T-019'da bölüm başına konum.
+- (Yok; 2026-12-10'da hepsi cevaplandı, bkz. karar günlüğü.)
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz.
+Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-014 commit edildi).
 
-- **Durum:** Batch 3 başladı (2026-12-09, kullanıcı onayı). Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 →
-  T-012 → T-013 → T-014 → T-015 → T-016 → T-047. Architect güncellemesi, T-048, T-011, T-012 ve T-013 commit edildi
-  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013: 1 düzeltme turu). Sıradaki: T-014 (developer'dan başla).
+- **Durum:** Batch 3 sürüyor. Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 → T-012 → T-013 → T-014 → T-015 →
+  T-016 → T-047 → T-049. Commit edilenler: architect güncellemesi, T-048, T-011, T-012, T-013, T-014
+  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu).
+- **Sıradaki: T-015** (MatchService + ImageCache). Ardından T-016, T-047, T-049.
+- **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
+  sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
+- **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
+  sonu), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
+- **Diğer TODO:** `docs/04-architecture.md` senkronu (batch sonunda) (`src/net/`
+  "planlanan" değil; callback'li `SecretStore` imzası, `TmdbSettings` singleton, `AppPage.header`, `MAKARA_TMDB_API_KEY`).
+  Duvar saati eşikli testler (`tst_database_perf`, `tst_scan_service`, `tst_http_client::rateLimiterPacesRequests`) `-j8`
+  altında dalgalanıyor; sağlamlaştırma için ayrı iş.
+- **Elle doğrulama (kullanıcı, T-014; Batch 3 raporunda iste):** seahorse'ta `makara` girdisi, `~/.config/makara/` altında düz metin anahtar yok;
+  adımlar T-014 görev dosyasında "Developer notları > Elle doğrulama (kullanıcı)".
 - **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
   U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmıyor (yalnız log uyarısı; kök neden Qt 6.10.2 dizin listeleme hatası
   ve SQLite'ın UTF-16 bağlamada BOM silmesi); şema v2 (`parsed_season_assumed`, `is_extra`); `Qt6::Concurrent` bağımlılığı
@@ -113,3 +122,10 @@ Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz.
 - 2026-12-10: T-012 done (QA tur 1: UTF-8 olmayan ad, queued → developer turu; QA tur 2: U+FEFF ile başlayan ad → orkestratör turu: uyarıyla atlama, QA testleri bu karara uyarlandı). Review APPROVE (5 minor, T-015/T-016/T-034/T-042/T-017/T-022'ye aktarıldı).
 - 2026-12-10: Kullanıcı `qt6-websockets-dev` kurdu; CLAUDE.md ve `04-architecture.md` kurulum listelerine eklendi.
 - 2026-12-10: T-013 done (QA tur 1: `+` kodlaması, çapraz origin yönlendirmede token sızıntısı, Retry-After taşması → developer turu; QA tur 2 PASS). Review APPROVE (2 minor → T-015; notlar T-014/T-015/T-037'ye aktarıldı).
+- 2026-12-10: T-014 düzeltme turu 1 uygulandı, yeniden review'dan önce kullanıcı limit nedeniyle oturumu durdurdu. Kullanıcı kararları: kayıtlı TMDB anahtarını silme özelliği eklenecek; config dizini 0700 (orkestratör önerisi kabul). İkisi TODO, ayrı görev.
+- 2026-12-10: Açık sorular cevaplandı (kullanıcı):
+  - Dağıtım: şimdilik yalnızca kullanıcının kendi sistemi (paketleme/başka dağıtım hedefi yok).
+  - gvfs ağ paylaşımı ya da /tmp altındaki klasör eklenirken "kalıcı değil" uyarısı gösterilir, eklemeye izin verilir (Batch 8'de küçük görev; orkestratör görev dosyasını açacak).
+  - Sekmeler arası geçiş: kullanıcı karara bıraktı; architect önerisi uygulanır (ızgara sekme değişiminde en baştan açılır, detaydan Geri konumu korur). Batch 4'te denenir, sonra değiştirilebilir.
+- 2026-12-10: Paralel çalışma önerisi: T-014 (Claude) devam ederken T-022 (PlayerController, Batch 5, bağımlılıkları T-003/T-004 bitti) ve duvar saati eşikli testlerin sağlamlaştırılması harici araçla (Antigravity) ayrı dallarda yapılabilir; sonuçlar bu süreçteki QA + review'dan geçirilir.
+- 2026-12-10: T-014 done (QA PASS + 2 kriter dışı hata → review CHANGES_REQUESTED → düzeltme turu 1 → yeniden review APPROVE; 2 nit T-037'ye aktarıldı). `FileSecretStore` artık QSettings yerine kendi INI okuyucu/yazıcısını kullanıyor (önbellek yok, kilit dosyası). Kullanıcı kararları T-049 ve T-050 olarak açıldı.
