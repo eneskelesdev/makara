@@ -7,7 +7,7 @@
 
 // Error value of every operation that can fail (ADR-010: std::expected<T, Error>, no exceptions). `detail` is for logs
 // and tests only: it is never shown to the user and never contains secrets. User-facing messages map ErrorCode to a
-// translation ID (errorMessageId, added with the first screen that shows an error).
+// translation ID (errorMessageId, ErrorMessages.h).
 enum class ErrorCode {
     Unknown,
     InvalidArgument,

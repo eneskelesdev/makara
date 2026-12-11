@@ -30,23 +30,23 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-016 commit edildi).
+Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-047 commit edildi).
 
 - **Durum:** Batch 3 sürüyor. Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 → T-012 → T-013 → T-014 → T-015 →
-  T-016 → T-047 → T-049. Commit edilenler: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015, T-016
-  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme turu yok; T-016: 1 düzeltme turu).
-- **Sıradaki: T-047** (başlangıç hata penceresi). Ardından T-049, sonra Batch 3 raporu.
+  T-016 → T-047 → T-049. Commit edilenler: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015, T-016, T-047
+  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme turu yok; T-016 ve T-047: 1'er düzeltme turu).
+- **Sıradaki: T-049** ("Anahtarı kaldır" + config dizini 0700). Ardından `docs/04-architecture.md` senkronu ve Batch 3 raporu.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
-- **Diğer TODO:** ayrıştırıcı takip işi (T-015 review): kalite etiketiyle kesilen yılsız başlıklarda ("Ultra 4K (2019)" → "Ultra") klasör adındaki yıl korunmalı; Batch 3 raporunda kullanıcıya görev olarak öner. `docs/04-architecture.md` senkronu (batch sonunda; T-015: `TmdbMatcher`, `ImageCache`, `MatchService` mevcut, `Matcher` singleton + `matchState`) (`src/net/`
+- **Diğer TODO:** ayrıştırıcı takip işi (T-015 review): kalite etiketiyle kesilen yılsız başlıklarda ("Ultra 4K (2019)" → "Ultra") klasör adındaki yıl korunmalı; Batch 3 raporunda kullanıcıya görev olarak öner. `docs/04-architecture.md` senkronu (batch sonunda; T-047: "Başlangıç sırası" adım 4 = hata penceresi, `--diag-run` istisnası, sürüm kontrolü WAL'dan önce; ADR-010 "`errorMessageId` henüz yok" notu artık `src/core/ErrorMessages`; T-015: `TmdbMatcher`, `ImageCache`, `MatchService` mevcut, `Matcher` singleton + `matchState`) (`src/net/`
   "planlanan" değil; callback'li `SecretStore` imzası, `TmdbSettings` singleton, `AppPage.header`, `MAKARA_TMDB_API_KEY`).
   Duvar saati eşikli testler (`tst_database_perf`, `tst_scan_service`, `tst_http_client::rateLimiterPacesRequests`) `-j8`
   altında dalgalanıyor; sağlamlaştırma için ayrı iş.
 - **Elle doğrulama (kullanıcı, T-014): 2026-12-11'de yapıldı, geçti (keychain girdisi).** Eski not: seahorse'ta `makara` girdisi, `~/.config/makara/` altında düz metin anahtar yok;
   adımlar T-014 görev dosyasında "Developer notları > Elle doğrulama (kullanıcı)".
-- **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-016: **karar sor**: klasör var ama gösterilecek öğe yokken kurulum ekranı geliyor (öneri: T-029'da "klasör tamam / Klasörleri yönet" + Eşleşmeyenler bağlantısı); tasarım sapmaları: ilerleme kartı yalnız boş kütüphanenin ilk taramasında, 1024 px'te durum hapının mini çubuğu düşüyor; bekleyen posterde tıklama sessiz (T-018 rozet); Toast API kimlik + argüman; elle doğrulama gerçek TMDB anahtarıyla (posterler, internetsiz açılış). T-015: TMDB'nin sunamadığı (404) ya da güvensiz yollu görseller kalıcı görselsiz kalır (yer tutucu; T-031 yenilemede tekrar denenir); "Ultra" yanlış eşleşme riski; eşleştirme logları `makara.scan` kategorisinde ("match:" öneki); `src/net/HttpClient.cpp`'de 2xx sonrası kopan gövde artık ağ hatası. T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
+- **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-047: DB açılamazsa `makara <video>` oynatmaz, pencere gösterir (DB'siz oynatma istenirse T-023 sonrası görev); `--diag-run` pencere açmaz, çıkış 1; T-009'dan kalan veri güvenliği açığı kapatıldı (daha yeni şemalı DB başarısız açılışta WAL'a çevrilip değiştiriliyordu); isteğe bağlı takip: migration'ları tek transaction'da uygulamak. T-016: **karar sor**: klasör var ama gösterilecek öğe yokken kurulum ekranı geliyor (öneri: T-029'da "klasör tamam / Klasörleri yönet" + Eşleşmeyenler bağlantısı); tasarım sapmaları: ilerleme kartı yalnız boş kütüphanenin ilk taramasında, 1024 px'te durum hapının mini çubuğu düşüyor; bekleyen posterde tıklama sessiz (T-018 rozet); Toast API kimlik + argüman; elle doğrulama gerçek TMDB anahtarıyla (posterler, internetsiz açılış). T-015: TMDB'nin sunamadığı (404) ya da güvensiz yollu görseller kalıcı görselsiz kalır (yer tutucu; T-031 yenilemede tekrar denenir); "Ultra" yanlış eşleşme riski; eşleştirme logları `makara.scan` kategorisinde ("match:" öneki); `src/net/HttpClient.cpp`'de 2xx sonrası kopan gövde artık ağ hatası. T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
   U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmıyor (yalnız log uyarısı; kök neden Qt 6.10.2 dizin listeleme hatası
   ve SQLite'ın UTF-16 bağlamada BOM silmesi); şema v2 (`parsed_season_assumed`, `is_extra`); `Qt6::Concurrent` bağımlılığı
   (qtbase, yeni paket yok); T-011'e not: "Extended" sürüm etiketi başlıkta kalıyor; T-013: yeni geliştirme bağımlılığı
@@ -132,3 +132,4 @@ Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-016 c
 - 2026-12-10: T-015 done (QA PASS 89/89, ek QA testi `tst_match_service_qa`; review APPROVE, 3 minor + 3 nit; notlar T-016/T-017/T-030/T-031'e aktarıldı). Orkestratör dev testindeki yanıltıcı "placeholder" yorumlarını düzeltti.
 - 2026-12-11: T-016 done (QA PASS 94/94, ek QA testleri `tst_library_home_qa`, `tst_HomeQa`; review CHANGES_REQUESTED: ilk tarama sonunda preparing → setup → home titremesi → düzeltme turu 1 → yeniden review APPROVE, testin düzeltmesiz kırıldığı doğrulandı). Notlar T-017/T-018/T-019/T-025/T-029'a aktarıldı.
 - 2026-12-11: Kullanıcı elle doğruladı (gerçek profil, gerçek TMDB anahtarı): anahtar doğrulandı, seahorse'ta `makara` girdisi var; film ve dizi arşivi tarandı, posterler ve metadata geldi (T-014, T-015, T-016 elle doğrulamaları). İnternetsiz yeniden açılış ayrıca denenmedi.
+- 2026-12-11: T-047 done (QA PASS 97/97 + T-009'dan kalan veri güvenliği bulgusu; review CHANGES_REQUESTED: sürüm kontrolü WAL'dan önce + `err_db_migration` metni → düzeltme turu 1 → yeniden review APPROVE, testlerin düzeltmesiz kırıldığı doğrulandı). Not T-023'e aktarıldı.

@@ -67,7 +67,11 @@ private:
     Database(QString path, QString connectionName);
 
     [[nodiscard]] QSqlDatabase connection() const;
-    [[nodiscard]] std::expected<void, Error> configure();
+    // Opening steps, in this order (open()): nothing is written to the file before the version check, so a database
+    // newer than this build is left byte-identical (T-047).
+    [[nodiscard]] std::expected<void, Error> enableForeignKeys();
+    [[nodiscard]] std::expected<void, Error> checkSchemaVersion(const QString &migrationsDir);
+    [[nodiscard]] std::expected<void, Error> configureJournal();
     [[nodiscard]] std::expected<void, Error> migrate(const QString &migrationsDir);
 
     QString m_path;

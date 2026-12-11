@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "CommandLine.h"
 #include "DiagRun.h"
+#include "StartupError.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
@@ -60,12 +61,16 @@ int main(int argc, char *argv[])
 
     // Composition root (ADR-010): data directories, database (migrated), mounted disks (ADR-006) and the services on
     // them. It outlives the QML engine below, whose singletons return its objects.
+    // If the profile cannot be opened, a translated error window is shown instead (T-047), also when a video was
+    // given: the shell and the player page need the AppContext (Router, Library, ...); exit code 1 once it is closed.
+    // A --diag-run measurement (unattended) only logs the error and exits.
     auto context = AppContext::createDefault();
     if (!context) {
-        std::fprintf(stderr, "%s: cannot open the profile in %s: %s (%s)\n",
-                     qPrintable(AppInfo::kExecutableName.toString()), qPrintable(AppPaths::dataDir()),
-                     errorCodeName(context.error().code).data(), qPrintable(context.error().detail));
-        return 1;
+        if (options->diagRunSeconds > 0) {
+            logStartupError(context.error());
+            return kStartupErrorExitCode;
+        }
+        return runStartupErrorWindow(context.error());
     }
     AppContext::setCurrent(context->get());
     // The stored TMDB key is read asynchronously (keychain); Home shows the "no key" banner only once it is known.

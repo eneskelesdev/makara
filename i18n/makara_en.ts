@@ -1230,5 +1230,69 @@
         <source>Ctrl F</source>
         <translation>Ctrl F</translation>
     </message>
+    <message id="startup_error_title">
+        <source>Makara couldn’t start</source>
+        <translation>Makara couldn’t start</translation>
+    </message>
+    <message id="startup_error_profile_dir">
+        <source>Profile folder</source>
+        <translation>Profile folder</translation>
+    </message>
+    <message id="startup_error_database_file">
+        <source>Database file</source>
+        <translation>Database file</translation>
+    </message>
+    <message id="err_unknown">
+        <source>An unexpected error occurred.</source>
+        <translation>An unexpected error occurred.</translation>
+    </message>
+    <message id="err_not_found">
+        <source>The file or folder wasn’t found.</source>
+        <translation>The file or folder wasn’t found.</translation>
+    </message>
+    <message id="err_io">
+        <source>A folder or file couldn’t be created or read. Check the permissions and the free disk space.</source>
+        <translation>A folder or file couldn’t be created or read. Check the permissions and the free disk space.</translation>
+    </message>
+    <message id="err_db_open">
+        <source>The database is damaged or can’t be read.</source>
+        <translation>The database is damaged or can’t be read.</translation>
+    </message>
+    <message id="err_db_migration">
+        <source>The database couldn’t be upgraded to this version of Makara. Your library data was not deleted.</source>
+        <translation>The database couldn’t be upgraded to this version of Makara. Your library data was not deleted.</translation>
+    </message>
+    <message id="err_db_too_new">
+        <source>The database was created by a newer version of Makara. Update Makara to open it.</source>
+        <translation>The database was created by a newer version of Makara. Update Makara to open it.</translation>
+    </message>
+    <message id="err_db_query">
+        <source>A database operation failed.</source>
+        <translation>A database operation failed.</translation>
+    </message>
+    <message id="err_offline">
+        <source>No connection. Check your internet connection and try again.</source>
+        <translation>No connection. Check your internet connection and try again.</translation>
+    </message>
+    <message id="err_timeout">
+        <source>The server didn’t answer in time. Try again later.</source>
+        <translation>The server didn’t answer in time. Try again later.</translation>
+    </message>
+    <message id="err_unauthorized">
+        <source>The API key or the sign-in details are invalid.</source>
+        <translation>The API key or the sign-in details are invalid.</translation>
+    </message>
+    <message id="err_rate_limited">
+        <source>Too many requests. Try again in a little while.</source>
+        <translation>Too many requests. Try again in a little while.</translation>
+    </message>
+    <message id="err_server">
+        <source>The server reported an error. Try again later.</source>
+        <translation>The server reported an error. Try again later.</translation>
+    </message>
+    <message id="err_parse">
+        <source>The server sent an unexpected answer.</source>
+        <translation>The server sent an unexpected answer.</translation>
+    </message>
 </context>
 </TS>

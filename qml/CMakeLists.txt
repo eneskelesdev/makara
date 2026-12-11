@@ -14,6 +14,7 @@ qt_add_qml_module(makara_qml
     QML_FILES
         AppShell.qml
         Main.qml
+        StartupErrorWindow.qml
         Theme.qml
         components/AppButton.qml
         components/AppDialog.qml

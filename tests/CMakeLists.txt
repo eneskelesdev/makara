@@ -570,6 +570,35 @@ target_compile_options(tst_scan_service_qa PRIVATE -Wno-missing-field-initialize
 
 # ---------------------------------------------------------------------------------------------------- network (T-013)
 makara_add_test(NAME tst_redact SOURCES unit/tst_redact.cpp LABELS unit LIBS makara_core)
+
+# ---------------------------------------------------------------------------------------------------- T-047 (start-up error)
+# errorMessageId(ErrorCode): every code mapped, every ID translated in both catalogs.
+makara_add_test(NAME tst_error_messages
+    SOURCES unit/tst_error_messages.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
+# Damaged database / uncreatable data directory / newer database: window texts (TR/EN), focus, keys, exit code 1,
+# the makara.db line; the real executable with and without a video argument and with --diag-run.
+makara_add_test(NAME tst_startup_error
+    SOURCES integration/tst_startup_error.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    TIMEOUT 120
+)
+add_dependencies(tst_startup_error makara)
+# QA: saved language preference, unreadable / directory / truncated database, uncreatable sub directory, a newer
+# rollback-journal database left byte-for-byte unchanged, no secret on stderr of the real executable.
+makara_add_test(NAME tst_startup_error_qa
+    SOURCES integration/tst_startup_error_qa.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Sql
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    TIMEOUT 120
+)
+add_dependencies(tst_startup_error_qa makara)
 makara_add_test(NAME tst_rate_limiter SOURCES unit/tst_rate_limiter.cpp LABELS unit LIBS makara_services)
 makara_add_test(NAME tst_tmdb_json
     SOURCES unit/tst_tmdb_json.cpp

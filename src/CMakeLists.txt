@@ -6,6 +6,8 @@ add_library(makara_core STATIC
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
+    core/ErrorMessages.cpp
+    core/ErrorMessages.h
     core/MediaNameParser.cpp
     core/MediaNameParser.h
     core/MountInfoParser.cpp
@@ -185,6 +187,8 @@ add_library(makara_app STATIC
     app/CommandLine.h
     app/DiagRun.cpp
     app/DiagRun.h
+    app/StartupError.cpp
+    app/StartupError.h
 )
 target_include_directories(makara_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
 target_link_libraries(makara_app PUBLIC Qt6::Core makara_services)

@@ -66,3 +66,4 @@ tamamı, OSD, kalıcı çipler, tam ekran, oynatılamayan dosya ekranı, dosya s
 - (T-008 review) `qml/player/PlayerPage.qml:106-107`: arama çubuğu klavye odağındayken Alt+Sol kabuğun geri eylemine ulaşmıyor, −5 sn sarıyor. Düzelt.
 - (T-008 review) `PlayerButton`'ı `IconButton`/`AppButton` bileşenlerine taşı.
 - (T-048 review, kabul kriteri olarak ekle) Oynatıcı süre metni `PlayerPage.qml:170` (`Fmt.clock(pos) + " / " + Fmt.clock(dur)`) `%1 / %2` biçimli bir i18n ID'sine ya da `Fmt.clockPair(pos, dur)`'a geçirilsin; ardından `" / "` `tools/i18n_check.py` içindeki `ALLOWED_LITERALS`'tan çıkarılsın ve lint temiz kalsın.
+- (T-047 review) Profil/DB açılamazsa `makara <video>` bugün oynatmak yerine başlangıç hata penceresini gösterir (kabuk ve oynatıcı AppContext'e bağlı). DB'siz oynatma modu istenirse T-022/T-023 sonrası ayrı görev açılmalı (kullanıcıya sor).
