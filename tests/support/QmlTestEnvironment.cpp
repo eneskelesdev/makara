@@ -6,16 +6,21 @@
 #include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
 #include "InMemorySecretStore.h"
+#include "LibraryFixtureBuilder.h"
 #include "TestAppContext.h"
 #include "library/FolderService.h"
 #include "library/TmdbKeyProvider.h"
+#include "net/ImageCache.h"
 #include "repositories/MediaFileRepository.h"
+#include "ui/HomeViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QUrl>
 
 #include <unistd.h>
 
@@ -114,6 +119,74 @@ void QmlTestEnvironment::clearLibrary() const
     for (const FolderInfo &folder : folders.folders()) {
         (void)folders.removeFolder(folder.id);
     }
+}
+
+qint64 QmlTestEnvironment::addLibraryFolder(const QString &relative) const
+{
+    const qint64 id = LibraryFixtureBuilder(m_context.appContext().database()).addFolder(makeDir(relative));
+    m_context.appContext().folders().refresh();
+    return id;
+}
+
+qint64 QmlTestEnvironment::addShelfItem(qint64 folderId, const QString &kind, const QString &title, int year,
+                                        qint64 addedAt, const QVariantMap &images) const
+{
+    LibraryFixtureBuilder builder(m_context.appContext().database());
+    const std::optional<int> parsedYear = year > 0 ? std::optional<int>(year) : std::nullopt;
+    const QString poster = images.value(QStringLiteral("poster")).toString();
+    const QString backdrop = images.value(QStringLiteral("backdrop")).toString();
+    const QString overview = images.value(QStringLiteral("overview")).toString();
+    const QString relPath = QStringLiteral("%1/%2-%3.mkv").arg(kind, title).arg(addedAt);
+    LibraryFixtureBuilder::File file;
+    file.folderId = folderId;
+    file.relPath = relPath;
+    file.addedAt = addedAt;
+    file.parsedTitle = title;
+    file.parsedYear = parsedYear;
+    if (kind == QLatin1String("series")) {
+        const qint64 series = builder.addSeries(title, parsedYear, poster, backdrop, overview);
+        file.matchState = QStringLiteral("matched");
+        file.parsedKind = QStringLiteral("episode");
+        file.parsedSeason = 1;
+        file.parsedEpisode = 1;
+        file.seriesGroupKey = title.toLower();
+        file.episodeId = builder.addEpisode(series, 1, 1);
+        return builder.addFile(file) != 0 ? series : 0;
+    }
+    if (kind == QLatin1String("pendingSeries")) {
+        file.parsedKind = QStringLiteral("episode");
+        file.parsedSeason = 1;
+        file.parsedEpisode = 1;
+        file.seriesGroupKey = title.toLower();
+        return builder.addFile(file);
+    }
+    if (kind == QLatin1String("pendingMovie")) {
+        return builder.addFile(file);
+    }
+    if (kind == QLatin1String("unmatched")) {
+        file.matchState = QStringLiteral("unmatched");
+        return builder.addFile(file);
+    }
+    const qint64 movie = builder.addMovie(title, parsedYear, poster, backdrop, overview);
+    file.matchState = QStringLiteral("matched");
+    file.movieId = movie;
+    file.isExtra = kind == QLatin1String("extra");
+    file.missing = kind == QLatin1String("missing");
+    return builder.addFile(file) != 0 ? movie : 0;
+}
+
+void QmlTestEnvironment::refreshLibrary() const
+{
+    m_context.appContext().home().refresh();
+}
+
+QString QmlTestEnvironment::writeImage(const QString &relativePath) const
+{
+    const QString file = QDir(m_context.appContext().images().imagesDir()).filePath(relativePath);
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QImage image(8, 12, QImage::Format_RGB32);
+    image.fill(Qt::darkCyan);
+    return image.save(file, "PNG") ? QUrl::fromLocalFile(file).toString() : QString();
 }
 
 void QmlTestEnvironment::setTmdbKeys(const QString &stored, const QString &environment) const

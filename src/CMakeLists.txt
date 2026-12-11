@@ -70,6 +70,8 @@ add_library(makara_services STATIC
     library/FolderInfo.h
     library/FolderService.cpp
     library/FolderService.h
+    library/LibraryQueries.cpp
+    library/LibraryQueries.h
     library/MatchService.cpp
     library/MatchService.h
     library/ScanLog.cpp
@@ -126,10 +128,14 @@ add_library(makara_services STATIC
     player/PlayerLog.h
     ui/FolderListModel.cpp
     ui/FolderListModel.h
+    ui/HomeViewModel.cpp
+    ui/HomeViewModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
+    ui/RecentShelfModel.cpp
+    ui/RecentShelfModel.h
     ui/Router.cpp
     ui/Router.h
     ui/TmdbSettingsViewModel.cpp

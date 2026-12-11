@@ -45,3 +45,7 @@ gezilebilen yatay raf.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-016 review, karar 3) Bekleyen poster: "Eşleşme bekliyor" rozeti (`awaiting_match`), el imlecini kaldır (tıklama bir şey yapmaz; rozet geri bildirim), `Accessible.name`'e durum ekle. Poster köşe yuvarlatması burada.

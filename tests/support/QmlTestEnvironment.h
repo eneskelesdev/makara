@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantMap>
 
 class TestAppContext;
 
@@ -39,6 +40,19 @@ public:
     Q_INVOKABLE bool addMediaFiles(qint64 folderId, int count) const;
     // Removes every library folder (test isolation between test functions).
     Q_INVOKABLE void clearLibrary() const;
+
+    // Library rows for Home (T-016; LibraryFixtureBuilder). addLibraryFolder(): a path-mode folder row (the directory
+    // is created) and FolderService picks it up; returns its id. addShelfItem(): kind "movie" | "series" (matched,
+    // one file / one S01E01 file) | "pendingMovie" | "pendingSeries" | "unmatched" | "extra" | "missing" (a matched
+    // movie whose file is missing), with the file added at `addedAt`; returns the movie / series id (matched kinds)
+    // or the file id. `images` holds poster, backdrop and overview: { poster: "posters/a.png", backdrop: ..., overview:
+    // ... }. refreshLibrary(): Library reloads at once (otherwise on its next event loop turn).
+    Q_INVOKABLE qint64 addLibraryFolder(const QString &relative) const;
+    Q_INVOKABLE qint64 addShelfItem(qint64 folderId, const QString &kind, const QString &title, int year,
+                                    qint64 addedAt, const QVariantMap &images = {}) const;
+    Q_INVOKABLE void refreshLibrary() const;
+    // Writes a small PNG below the images directory ("posters/a.png"); returns its file:// URL.
+    Q_INVOKABLE QString writeImage(const QString &relativePath) const;
 
     // TMDB key (T-014). setTmdbKeys(): the stored key ("" = none) and the MAKARA_TMDB_API_KEY value, then the key is
     // loaded again (asynchronous: wait for TmdbSettings.keySource); also resets the store's failure / storage and

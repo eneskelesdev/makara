@@ -294,18 +294,30 @@ QString FolderService::remove(qint64 id)
     return {};
 }
 
+QString FolderService::addFromUrlId(const QUrl &url)
+{
+    const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
+    const auto added = addFolder(path);
+    return added ? QString() : QString::fromLatin1(errorMessageId(added.error()));
+}
+
 QString FolderService::errorMessage(AddError error)
+{
+    return qtTrId(errorMessageId(error));
+}
+
+const char *FolderService::errorMessageId(AddError error)
 {
     switch (error) {
     case AddError::Unreadable:
         //% "Folder can’t be read"
-        return qtTrId("err_folder_read");
+        return QT_TRID_NOOP("err_folder_read");
     case AddError::Duplicate:
         //% "This folder is already in the library"
-        return qtTrId("err_folder_dup");
+        return QT_TRID_NOOP("err_folder_dup");
     case AddError::Storage:
         break;
     }
     //% "Couldn’t update the library"
-    return qtTrId("err_library_db");
+    return QT_TRID_NOOP("err_library_db");
 }

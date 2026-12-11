@@ -46,8 +46,11 @@ add_library(makara_test_fakes STATIC
     support/FakePlayerEngine.h
     support/InMemorySecretStore.cpp
     support/InMemorySecretStore.h
+    support/LibraryFixtureBuilder.cpp
+    support/LibraryFixtureBuilder.h
 )
 target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
+target_compile_options(makara_test_fakes PRIVATE -Wno-missing-field-initializers)
 
 # Fake TMDB server (QHttpServer) for the network tests and the fake_services demo executable (ADR-004, T-013).
 # Qt HttpServer is linked by test targets only, never by the makara executable. Required: install qt6-httpserver-dev
@@ -651,3 +654,31 @@ makara_add_test(NAME tst_match_service_qa
     LIBS makara_test_fakes makara_test_servers
 )
 target_compile_options(tst_match_service_qa PRIVATE -Wno-missing-field-initializers)
+
+# ---------------------------------------------------------------------------------------------------- T-016 (Home)
+# LibraryQueries "Recently added" + "Play" rules, RecentShelfModel updates, HomeViewModel modes / hero / navigation,
+# scan -> match -> poster end to end against the fake TMDB server.
+makara_add_test(NAME tst_library_home
+    SOURCES integration/tst_library_home.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+target_compile_options(tst_library_home PRIVATE -Wno-missing-field-initializers)
+# Home opening on a 2,000-item / 5,000-file library (AppContext + HomePage.qml until the shelf is filled) <= 2 s.
+makara_add_test(NAME tst_home_perf
+    SOURCES integration/tst_home_perf.cpp
+    LABELS perf
+    LIBS makara_test_fakes makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+)
+target_compile_options(tst_home_perf PRIVATE -Wno-missing-field-initializers)
+# Home in the shell at 1024 x 640: setup screen, add errors as toasts, preparing, hero, "Recently added", TR / EN fit.
+makara_add_qml_test(NAME tst_HomePage QML_FILE qml/tst_HomePage.qml)
+# QA (T-016): archive never written, main-thread reloads, pending hero "Play", unreachable folder, nothing displayable.
+makara_add_test(NAME tst_library_home_qa
+    SOURCES integration/tst_library_home_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+target_compile_options(tst_library_home_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-016): preparing page fit TR / EN, rescan keeps Home, pending posters, accessible names, toast language.
+makara_add_qml_test(NAME tst_HomeQa QML_FILE qml/tst_HomeQa.qml)

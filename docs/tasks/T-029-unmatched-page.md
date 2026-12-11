@@ -41,3 +41,4 @@ Otomatik eşleşemeyen dosyalar tek bir listede görünsün; üst gezinmede say�
 ## Önceki görevlerden aktarılan notlar
 
 - (T-011 review) Unknown dosyada düzeltme diyaloğunun başlık alanını `cleanMediaTitle(stem)` ile ön doldur. Ekstralar Eşleşmeyenler'de ayrı, katlanmış "Ekstralar (N)" grubunda; rozet sayısına girmez (kullanıcı kararına bağlı).
+- (T-016 review, karar 4; kullanıcıya Batch 3 raporunda sorulacak) Klasör var ama rafta gösterilecek öğe yokken (yalnız eşleşmeyen/ayrıştırılamayan dosyalar ya da video yok) bugün "Kütüphanen boş" kurulum ekranı geliyor; aynı klasörü yeniden eklemek `err_folder_dup` veriyor. Öneri: kurulum ekranında klasör adımı "tamam", düğme "Klasörleri yönet" (`manage_folders` → `Router.openSettings("library")`), eşleşmeyen dosya varsa Eşleşmeyenler'e bağlantı (`unmatched_count`). Mod kuralı C++'ta kalır. Mevcut davranış testi: `tst_library_home_qa::folderWithNothingDisplayableShowsSetup` (güncellenmeli).

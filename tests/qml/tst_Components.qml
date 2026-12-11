@@ -313,7 +313,7 @@ Item {
                                                 });
             const closed = spy(toast, "closed");
             //% "Close"
-            toast.show(qsTrId("close"), "success");
+            toast.show("close", "success");
             verify(toast.visible);
             compare(toast.kind, "success");
             // Bottom center of its parent.
@@ -328,7 +328,7 @@ Item {
                                                     duration: 150
                                                 });
             //% "Close"
-            toast.show(qsTrId("close"), "error");
+            toast.show("close", "error");
             mouseMove(toast, toast.width / 2, toast.height / 2);
             tryCompare(toast, "countingDown", false);
             wait(400);
@@ -343,11 +343,11 @@ Item {
                                                     duration: 150
                                                 });
             //% "Close"
-            toast.show(qsTrId("close"), "error");
+            toast.show("close", "error");
             mouseMove(toast, toast.width / 2, toast.height / 2);
             tryCompare(toast, "countingDown", false);
             //% "OK"
-            toast.show(qsTrId("ok"), "success");
+            toast.show("ok", "success");
             verify(!toast.countingDown, "countdown started under the pointer");
             wait(400);
             verify(toast.visible, "closed while hovered");
@@ -355,6 +355,19 @@ Item {
             mouseMove(root, 5, 5);
             tryCompare(toast, "countingDown", true);
             tryCompare(toast, "visible", false, 2000);
+        }
+
+        // T-016 review: the arguments are put in at once; one that contains "%2" (a folder path) does not swallow
+        // the next one, and an unused placeholder stays.
+        function test_toastArgumentsAreSubstitutedTogether() {
+            const toast = createTemporaryObject(toastComponent, root);
+            //% "%1 / %2 files"
+            toast.showMessage("scan_progress", "error", ["/media/%2 Arşiv/%1", "9"], "/media/%2 Arşiv");
+            compare(toast.text, "/media/%2 Arşiv/%1 / 9 files");
+            compare(toast.detail, "/media/%2 Arşiv");
+            toast.showMessage("scan_progress", "error", ["7"], "");
+            compare(toast.text, "7 / %2 files");
+            toast.close();
         }
 
         // ------------------------------------------------------------------ AppDialog

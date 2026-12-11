@@ -42,3 +42,4 @@
 ## Önceki görevlerden aktarılan notlar
 
 - (T-008 review) `AppIcon` her ikon için bir `MultiEffect` kullanıyor; poster ızgarasında yüzlerce örnekte maliyetli olabilir, ölç.
+- (T-016 review) Yer tutucu posterdeki `AppIcon` her örnekte bir `MultiEffect` kullanıyor; yüzlerce posterlik ızgarada ölç, gerekirse tek paylaşılan efekt ya da önceden renklendirilmiş SVG kullan.

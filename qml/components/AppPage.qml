@@ -28,6 +28,9 @@ FocusScope {
     // The window's focused item: the page scrolls it into view when it lies in the page's content (NFR-11, keyboard).
     readonly property Item focusedItem: page.Window.activeFocusItem
 
+    // Asks the shell to show a toast (AppShell.toast.showMessage; the message is a translation ID, see Toast.qml).
+    signal toastRequested(string messageId, string kind, list<string> args, string detail)
+
     // Scrolls the flickable so `item` (a descendant of the content) is fully visible below the top bar, with a margin.
     function ensureVisible(item: Item) {
         let ancestor = item;

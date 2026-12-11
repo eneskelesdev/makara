@@ -48,3 +48,5 @@ Göz atma ekranlarının ihtiyaç duyduğu tüm sorguları (`LibraryQueries`) ve
 
 - (T-012) Bir filme birden fazla dosya düşebilir (ör. `Inception (2010)/Trailer.mkv`). Hangisinin oynatılacağı açık soru: "en son eklenen" yerine "en büyük dosya" önerildi (T-022 ile birlikte karar ver).
 - (T-015 review) Görsel kolonları `images/`'a göreli yol tutar ("posters/abc.jpg"); `ImageCache::absolutePath()` / `imagesDir` ile çöz. Boş değer → yer tutucu. Bekleyen (`pending`) öğe `parsedTitle` + yer tutucu posterle gösterilir (T-015 AC 6'nın UI kısmı).
+- (T-016 review, minor) `src/library/LibraryQueries.cpp:28-40`: eşleşmiş bir öğeye yeni dosya eklenince o dosya eşleşene kadar geçici ikinci bir "bekleyen" poster çıkabiliyor. Aynı başlık+yıl (film) ya da `series_group_key` (dizi) ile eşleşmiş dosyası olan bekleyen dosyaları o öğenin grubuna kat; regresyon testi ekle.
+- (T-016 review) Raf kimliği değişince model reset ediliyor ve odak kaybolabiliyor; satır ekleme/taşıma (`beginInsertRows`/`beginMoveRows`) ile güncellemeyi düşün.

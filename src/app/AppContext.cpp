@@ -17,6 +17,7 @@
 #include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
+#include "ui/HomeViewModel.h"
 #include "ui/Router.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/WindowGeometry.h"
@@ -69,6 +70,8 @@ AppContext::AppContext(Parts parts)
     m_matches = std::make_unique<MatchService>(
         *m_parts.database, *m_tmdb, *m_images, *m_tmdbKeys, m_scans.get(), *m_parts.clock,
         MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
+    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
+                                             m_images->imagesDir(), HomeViewModel::Options{});
 }
 
 AppContext::~AppContext()
@@ -76,6 +79,8 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
+    // Home follows the services below.
+    m_home.reset();
     // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
     // its file writes.
     m_matches.reset();
@@ -185,6 +190,11 @@ ImageCache &AppContext::images() const
 MatchService &AppContext::matches() const
 {
     return *m_matches;
+}
+
+HomeViewModel &AppContext::home() const
+{
+    return *m_home;
 }
 
 AppContext *AppContext::current()

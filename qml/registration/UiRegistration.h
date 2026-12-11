@@ -5,6 +5,7 @@
 
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
+#include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/PlayerPageModel.h"
 #include "ui/Router.h"
@@ -99,5 +100,43 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->tmdbSettings(), QJSEngine::CppOwnership);
         return &context->tmdbSettings();
+    }
+};
+
+// `Library.homeHero` (valid, kind, itemId, pending, title, year, overview, backdropUrl): read-only value type (T-016).
+struct HomeHeroRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(HomeHero)
+    QML_VALUE_TYPE(homeHero)
+};
+
+// `Library.recentModel` (roles: itemId, kind, title, year, posterUrl, pending).
+struct RecentShelfModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(RecentShelfModel)
+    QML_NAMED_ELEMENT(RecentShelfModel)
+    QML_UNCREATABLE("RecentShelfModel is provided by Library.recentModel")
+};
+
+// Singleton `Library`: Home's view-model (HomeViewModel: mode, homeHero, recentModel, scanState, scanning, itemCount,
+// openRecent(row), openHeroDetails(), playHero()). Like `Folders`, there is none without an AppContext.
+struct LibrarySingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(HomeViewModel)
+    QML_NAMED_ELEMENT(Library)
+    QML_SINGLETON
+
+public:
+    static HomeViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->home(), QJSEngine::CppOwnership);
+        return &context->home();
     }
 };

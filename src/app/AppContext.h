@@ -16,6 +16,7 @@ class Clock;
 class Database;
 class FileSystemProbe;
 class FolderService;
+class HomeViewModel;
 class HttpClient;
 class ImageCache;
 class MatchService;
@@ -98,6 +99,8 @@ public:
     // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
     [[nodiscard]] ImageCache &images() const;
     [[nodiscard]] MatchService &matches() const;
+    // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
+    [[nodiscard]] HomeViewModel &home() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -116,4 +119,5 @@ private:
     std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
+    std::unique_ptr<HomeViewModel> m_home;
 };

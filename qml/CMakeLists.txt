@@ -29,10 +29,15 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/FocusRing.qml
+        components/Hero.qml
         components/IconButton.qml
         components/NavTab.qml
+        components/Poster.qml
         components/ProgressLine.qml
         components/RadioRow.qml
+        components/ScanProgressCard.qml
+        components/ScanStatusPill.qml
+        components/Shelf.qml
         components/Skeleton.qml
         components/Spinner.qml
         components/Toast.qml
@@ -43,6 +48,7 @@ qt_add_qml_module(makara_qml
         pages/PlayerScreen.qml
         pages/SeriesDetailPage.qml
         pages/SettingsPage.qml
+        pages/SetupView.qml
         pages/settings/GeneralSection.qml
         pages/settings/LibrarySection.qml
         pages/settings/TmdbSection.qml
@@ -64,6 +70,7 @@ qt_add_resources(makara_qml "makara_icons"
     BASE "${PROJECT_SOURCE_DIR}/assets/icons"
     FILES
         ${PROJECT_SOURCE_DIR}/assets/icons/captions.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/check.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
@@ -76,6 +83,7 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/key.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/play.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/trash-2.svg

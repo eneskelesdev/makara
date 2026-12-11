@@ -81,11 +81,16 @@ public:
 
     // QML: `Folders.addFromUrl(folderDialog.selectedFolder)`. Returns "" on success, else the translated error.
     Q_INVOKABLE QString addFromUrl(const QUrl &url);
+    // QML (Home's setup screen, toast): like addFromUrl() but returns the translation ID of the error ("" on success),
+    // so an open toast follows a language change (qsTrId(id)).
+    Q_INVOKABLE QString addFromUrlId(const QUrl &url);
     // QML: removes after the user confirmed. Returns "" on success, else the translated error.
     Q_INVOKABLE QString remove(qint64 id);
 
     // Translated message of an add error (err_folder_read, err_folder_dup, err_library_db).
     [[nodiscard]] static QString errorMessage(AddError error);
+    // Translation ID of errorMessage(): "err_folder_read", "err_folder_dup" or "err_library_db".
+    [[nodiscard]] static const char *errorMessageId(AddError error);
 
 signals:
     // Folders were added or removed, or a folder's data (state, path, disk name, count) changed.
