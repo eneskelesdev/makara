@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress       # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 3         # build aşamasında: 1, 2, ...
 ```
@@ -22,7 +22,7 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
-| 3 | T-048, T-011–T-016, T-047, T-049 | in_progress (görevler done; rapor bekliyor) | batch-03 | - |
+| 3 | T-048, T-011–T-016, T-047, T-049 | awaiting_approval (9/9 done) | batch-03 | docs/reviews/batch-03.md |
 
 ## Açık sorular (kullanıcı için)
 
@@ -36,7 +36,10 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
   T-016, T-047, T-049 (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme
   turu yok; T-016 ve T-047: 1'er düzeltme turu; T-049: Codex ile pipeline dışında geliştirildi, QA + review orkestratörce,
   düzeltme turu yok).
-- **Sıradaki:** `docs/04-architecture.md` senkronu ve Batch 3 raporu (`docs/reviews/batch-03.md`) → G5 onayı → main'e merge.
+- **Sıradaki:** Batch 3 raporu yazıldı (`docs/reviews/batch-03.md`), **G5 onayı bekleniyor**. Raporda 4 karar sorusu
+  (T-029 kurulum ekranı, "Ultra" ayrıştırıcı görevi T-051, DB'siz oynatma, göçlerde tek transaction) ve kalan elle
+  doğrulamalar (internetsiz açılış, Anahtarı kaldır, hata penceresi). Onaydan sonra: `docs/04-architecture.md` Batch 3
+  senkronu → main'e `--no-ff` merge → Batch 4 (T-017–T-021).
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
@@ -121,6 +124,7 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
   - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
   - i18n_check takip görevi: açıklama sonrası kullanıcı onayladı → T-048, Batch 3'ün başına.
 - 2026-12-09: Batch 3 başladı (batch-03). T-048 eklendi. Başta architect `docs/04-architecture.md`'yi Batch 1–2 gerçekleriyle günceller.
+- 2026-12-13: Batch 3 tamamlandı (9/9). Batch raporu yazıldı, G5 onayı bekleniyor.
 - 2026-12-13: T-049 Codex ile ayrı dalda (`codex/t-049-remove-tmdb-key`) geliştirildi; orkestratör inceledi (APPROVE), batch-03'e fast-forward alındı. main'e merge Batch 3 G5 onayından sonra.
 - 2026-12-09: T-011 için süreçteki 2 düzeltme turu sınırı bir tur aşıldı (review'ın küçük, net major bulgusu; blocked yapmak T-012/T-015/T-016'yı durdururdu). Orkestratör kararı, Batch 3 raporunda kullanıcıya bildirilecek.
 - 2026-12-10: T-012 done (QA tur 1: UTF-8 olmayan ad, queued → developer turu; QA tur 2: U+FEFF ile başlayan ad → orkestratör turu: uyarıyla atlama, QA testleri bu karara uyarlandı). Review APPROVE (5 minor, T-015/T-016/T-034/T-042/T-017/T-022'ye aktarıldı).
