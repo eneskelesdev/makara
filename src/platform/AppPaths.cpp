@@ -24,6 +24,11 @@ QString configDir()
     return overriddenOr("MAKARA_CONFIG_DIR", QStandardPaths::AppConfigLocation);
 }
 
+bool ensureConfigDir()
+{
+    return QDir().mkpath(configDir(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+}
+
 QString settingsFile()
 {
     return QDir(configDir()).filePath(QStringLiteral("makara.conf"));

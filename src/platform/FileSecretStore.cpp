@@ -294,7 +294,7 @@ SecretStore::WriteResult FileSecretStore::createIfMissing() const
         return {};
     }
     const QString dir = QFileInfo(m_filePath).absolutePath();
-    if (!QDir().mkpath(dir)) {
+    if (!QDir().mkpath(dir, kOwnerOnly | QFileDevice::ExeOwner)) {
         return std::unexpected(ioError(u"cannot create %1"_s.arg(dir)));
     }
     QFile file(m_filePath);

@@ -81,6 +81,9 @@ public:
     // keyBecameValid(). One call at a time: a call while one is running finishes at once with StoreFailed.
     [[nodiscard]] QFuture<SaveOutcome> saveAndTest(const QString &key);
 
+    // Shares the save lock. Only a successful deletion changes the active key.
+    [[nodiscard]] QFuture<bool> removeStoredKey();
+
 signals:
     void loadedChanged();
     // source(), hasKey() or the key in use changed.

@@ -61,6 +61,21 @@ private slots:
         QCOMPARE(AppPaths::settingsFile(), QDir(dir.configPath()).filePath(QStringLiteral("makara.conf")));
     }
 
+    void configDirectoryIsPrivateOnlyOnCreation()
+    {
+        const TempDataDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.configFilePath(QStringLiteral("new/makara"));
+        qputenv("MAKARA_CONFIG_DIR", QFile::encodeName(path));
+        QVERIFY(AppPaths::ensureConfigDir());
+        const auto owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+        const auto user = QFileDevice::ReadUser | QFileDevice::WriteUser | QFileDevice::ExeUser;
+        QCOMPARE(QFile::permissions(path) & ~user, owner);
+        QVERIFY(QFile::setPermissions(path, owner | QFileDevice::ExeGroup));
+        QVERIFY(AppPaths::ensureConfigDir());
+        QCOMPARE(QFile::permissions(path) & ~user, owner | QFileDevice::ExeGroup);
+    }
+
     void overrideIsCleaned()
     {
         const TempDataDir dir;

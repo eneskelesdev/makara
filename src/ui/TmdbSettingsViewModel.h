@@ -22,6 +22,8 @@ class TmdbSettingsViewModel : public QObject
     Q_PROPERTY(QString environmentVariable READ environmentVariable CONSTANT FINAL)
     Q_PROPERTY(bool keychainAvailable READ keychainAvailable NOTIFY keychainAvailableChanged FINAL)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool removing READ removing NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool removeFailed READ removeFailed NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool busy READ busy NOTIFY stateChanged FINAL)
 
 public:
@@ -35,7 +37,10 @@ public:
     [[nodiscard]] static QString environmentVariable();
     [[nodiscard]] bool keychainAvailable() const;
     [[nodiscard]] QString state() const { return m_state; }
-    [[nodiscard]] bool busy() const { return m_state == QLatin1String("testing"); }
+    [[nodiscard]] bool removing() const { return m_removing; }
+    [[nodiscard]] bool removeFailed() const { return m_removeFailed; }
+    Q_INVOKABLE void removeStoredKey();
+    [[nodiscard]] bool busy() const { return m_removing || m_state == QLatin1String("testing"); }
 
     // Validates and stores `key` (TmdbKeyProvider::saveAndTest); state follows: testing -> verified | invalid |
     // offline | failed. Ignored while a test is running.
@@ -55,5 +60,7 @@ private:
     void setState(const QString &state);
 
     TmdbKeyProvider &m_keys;
+    bool m_removing = false;
+    bool m_removeFailed = false;
     QString m_state = QStringLiteral("idle");
 };

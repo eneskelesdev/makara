@@ -99,6 +99,47 @@ private:
     }
 
 private slots:
+    void removalRestoresEnvironmentAcrossRestarts()
+    {
+        auto run = fileRun(kEnvironmentKey);
+        QVERIFY(run->load());
+        QCOMPARE(run->save(kKey), TmdbKeyProvider::SaveOutcome::Verified);
+        QCOMPARE(run->settings->keySource(), u"settings"_s);
+        run->settings->removeStoredKey();
+        QVERIFY(run->settings->busy());
+        run->settings->saveAndTest(kOtherKey);
+        QTRY_VERIFY(!run->settings->busy());
+        QCOMPARE(run->settings->keySource(), u"env"_s);
+        QVERIFY(run->settings->maskedKey().isEmpty());
+        QCOMPARE(run->keys->maskedKey(), TmdbKeyProvider::maskKey(kEnvironmentKey));
+        run.reset();
+        auto restarted = fileRun();
+        QVERIFY(restarted->load());
+        QVERIFY(!restarted->tmdb->hasApiKey());
+    }
+
+    void failedRemovalPreservesVerifiedKey()
+    {
+        auto store = std::make_unique<InMemorySecretStore>();
+        auto *memory = store.get();
+        Run run(m_server->apiBaseUrl(), std::move(store), kEnvironmentKey);
+        QVERIFY(run.load());
+        run.settings->saveAndTest(kKey);
+        QTRY_COMPARE(run.settings->state(), u"verified"_s);
+        memory->setFailing(true);
+        run.settings->removeStoredKey();
+        QTRY_VERIFY(run.settings->removeFailed());
+        QCOMPARE(run.settings->state(), u"verified"_s);
+        QCOMPARE(run.settings->keySource(), u"settings"_s);
+        QVERIFY(memory->values().value(SecretStore::kTmdbApiKey.toString()) == kKey);
+        memory->setFailing(false);
+        run.settings->removeStoredKey();
+        QTRY_VERIFY(!run.settings->busy());
+        QVERIFY(!run.settings->removeFailed());
+        QCOMPARE(run.settings->state(), u"idle"_s);
+        QCOMPARE(run.settings->keySource(), u"env"_s);
+    }
+
     void init()
     {
         m_profile = std::make_unique<TempDataDir>();

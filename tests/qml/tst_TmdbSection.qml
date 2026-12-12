@@ -100,6 +100,53 @@ Item {
             Router.start("");
         }
 
+        function test_removeKeyWithKeyboard() {
+            const section = openTmdb();
+            const button = section.removeButton;
+            const dialog = section.removeDialog;
+            verify(button.visible);
+            compare(button.Accessible.name, "Remove key");
+            section.keyField.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Tab);
+            tryVerify(() => button.activeFocus);
+            keyClick(Qt.Key_Return);
+            tryVerify(() => dialog.rejectButton.activeFocus);
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !dialog.visible);
+            verify(TestEnv.storedTmdbKeyIs(validKey));
+            keyClick(Qt.Key_Return);
+            tryVerify(() => dialog.rejectButton.activeFocus);
+            keyClick(Qt.Key_Tab);
+            tryVerify(() => dialog.acceptButton.activeFocus);
+            keyClick(Qt.Key_Return);
+            tryCompare(TmdbSettings, "keySource", "none");
+            verify(!TestEnv.hasStoredTmdbKey());
+            verify(!button.visible);
+            verify(Router.back());
+            const home = page();
+            tryVerify(() => home.noKeyBanner.visible);
+        }
+
+        function test_removeFailureAndEnvironmentFallback() {
+            setKeys(validKey, envKey);
+            const section = openTmdb();
+            TestEnv.setSecretStoreFailing(true);
+            mouseClick(section.removeButton);
+            tryVerify(() => section.removeDialog.opened);
+            mouseClick(section.removeDialog.acceptButton);
+            tryCompare(section.helpLine, "kind", "removeFailed");
+            compare(helpText(section), "Couldn’t remove the saved key.");
+            verify(TestEnv.storedTmdbKeyIs(validKey));
+            verify(section.removeButton.visible);
+            TestEnv.setSecretStoreFailing(false);
+            mouseClick(section.removeButton);
+            tryVerify(() => section.removeDialog.opened);
+            mouseClick(section.removeDialog.acceptButton);
+            tryCompare(section.helpLine, "kind", "env");
+            verify(!section.removeButton.visible);
+            verify(!TestEnv.hasStoredTmdbKey());
+        }
+
         // ------------------------------------------------------------------ Home banner
         function test_noKeyBannerOpensTmdbSettings() {
             const home = page();

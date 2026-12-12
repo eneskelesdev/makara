@@ -7,8 +7,9 @@
 #include <memory>
 
 // The application's SecretStore (ADR-007): the keychain first; once it fails (no Secret Service, access denied, the
-// user cancelled the unlock prompt) every operation of the session goes to the file store, and storage() turns File
+// user cancelled the unlock prompt) reads and writes go to the file store, and storage() turns File
 // (Settings > TMDB says so). The switch is announced with a warning and storageChanged().
+// Removal always needs both stores to prevent a stale copy from returning on restart.
 //
 // While the keychain works, a read also looks in the file: a value there was saved while the keychain was unavailable
 // and is newer than the keychain's (a successful keychain write removes the file copy). It is returned, moved into the

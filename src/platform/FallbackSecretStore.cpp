@@ -110,22 +110,19 @@ void FallbackSecretStore::write(const QString &key, const QString &value, WriteC
 
 void FallbackSecretStore::remove(const QString &key, WriteCallback done)
 {
-    if (m_usingFallback) {
-        m_fallback->remove(key, std::move(done));
-        return;
-    }
-    QPointer<FallbackSecretStore> self(this);
-    m_primary->remove(key, [self, key, done = std::move(done)](WriteResult result) mutable {
-        if (!self) {
-            return;
-        }
-        if (!result) {
-            self->switchToFallback(result.error());
-        }
-        // Remove the file copy in any case; the result is the file's when the keychain failed.
-        self->m_fallback->remove(key,
-                                 [done = std::move(done), keychainOk = result.has_value()](WriteResult fileResult) {
-                                     done(keychainOk ? WriteResult() : std::move(fileResult));
-                                 });
-    });
+    // A copy in either store could become active on restart. Delete the inactive copy first so
+    // a failure in either store leaves the current key available for a retry.
+    SecretStore *active = m_usingFallback ? m_fallback : m_primary;
+    SecretStore *inactive = m_usingFallback ? m_primary : m_fallback;
+    inactive->remove(key,
+                     [active = QPointer<SecretStore>(active), key, done = std::move(done)](WriteResult result) mutable {
+                         if (!active) {
+                             return;
+                         }
+                         if (!result) {
+                             done(std::move(result));
+                             return;
+                         }
+                         active->remove(key, std::move(done));
+                     });
 }

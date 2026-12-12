@@ -1038,6 +1038,18 @@
         <source>Read from environment variable (%1)</source>
         <translation>Read from environment variable (%1)</translation>
     </message>
+    <message id="tmdb_remove">
+        <source>Remove key</source>
+        <translation>Remove key</translation>
+    </message>
+    <message id="tmdb_remove_title">
+        <source>Remove the saved TMDB API key?</source>
+        <translation>Remove the saved TMDB API key?</translation>
+    </message>
+    <message id="tmdb_remove_failed">
+        <source>Couldn’t remove the saved key.</source>
+        <translation>Couldn’t remove the saved key.</translation>
+    </message>
     <message id="tmdb_save_failed">
         <source>Couldn’t save the key.</source>
         <translation>Couldn’t save the key.</translation>

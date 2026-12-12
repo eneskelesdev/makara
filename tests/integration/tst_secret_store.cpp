@@ -308,6 +308,56 @@ private slots:
         QCOMPARE(storageChanged.count(), 1);
     }
 
+    void removeClearsBothCopiesAndReportsFailures()
+    {
+        auto keychain = std::make_unique<InMemorySecretStore>();
+        auto file = std::make_unique<InMemorySecretStore>();
+        auto *primary = keychain.get();
+        auto *backup = file.get();
+        primary->setValues({{kKeyName, kSecret}});
+        backup->setValues(primary->values());
+        FallbackSecretStore store(std::move(keychain), std::move(file));
+
+        backup->setFailing(true);
+        QVERIFY(!removeSync(store, kKeyName).value().has_value());
+        QVERIFY(primary->values().contains(kKeyName));
+        backup->setFailing(false);
+        primary->setFailing(true);
+        QVERIFY(!removeSync(store, kKeyName).value().has_value());
+        QVERIFY(primary->values().contains(kKeyName));
+        primary->setFailing(false);
+        backup->setValues(primary->values());
+        QVERIFY(removeSync(store, kKeyName).value().has_value());
+        QVERIFY(primary->values().isEmpty());
+        QVERIFY(backup->values().isEmpty());
+    }
+
+    void removalInFileModeCannotLeaveAnOlderKeychainKey()
+    {
+        auto keychain = std::make_unique<InMemorySecretStore>();
+        auto *primary = keychain.get();
+        primary->setValues({{kKeyName, u"test-key-old-1111"_s}});
+        primary->setFailing(true);
+        FallbackSecretStore store(std::move(keychain), std::make_unique<FileSecretStore>(secretsFile()));
+        QVERIFY(writeSync(store, kKeyName, kSecret).value().has_value());
+        QVERIFY(store.usingFallback());
+        QVERIFY(!removeSync(store, kKeyName).value().has_value());
+        QVERIFY(readSync(store, kKeyName).value().value() == kSecret);
+        primary->setFailing(false);
+        QVERIFY(removeSync(store, kKeyName).value().has_value());
+        QVERIFY(primary->values().isEmpty());
+        QVERIFY(!FileSecretStore(secretsFile()).readNow(kKeyName).value().has_value());
+    }
+
+    void standaloneFileStoreCreatesPrivateDirectory()
+    {
+        const QString dir = m_profile->configFilePath(u"new"_s);
+        const QString path = dir + u"/secrets.ini"_s;
+        QVERIFY(FileSecretStore(path).writeNow(kKeyName, kSecret).has_value());
+        QCOMPARE(modeOf(dir), kOwnerOnly | QFileDevice::ExeOwner);
+        QCOMPARE(modeOf(path), kOwnerOnly);
+    }
+
     void keychainWriteRemovesTheFileCopy()
     {
         QVERIFY(FileSecretStore(secretsFile()).writeNow(kKeyName, u"test-key-old-1111"_s).has_value());

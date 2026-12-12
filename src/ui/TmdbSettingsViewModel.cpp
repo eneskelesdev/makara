@@ -78,6 +78,24 @@ void TmdbSettingsViewModel::saveAndTest(const QString &key)
     });
 }
 
+void TmdbSettingsViewModel::removeStoredKey()
+{
+    if (busy() || m_keys.source() != TmdbKeyProvider::Source::Settings) {
+        return;
+    }
+    m_removeFailed = false;
+    m_removing = true;
+    emit stateChanged();
+    m_keys.removeStoredKey().then(this, [this](bool removed) {
+        m_removing = false;
+        m_removeFailed = !removed;
+        if (removed) {
+            m_state = u"idle"_s;
+        }
+        emit stateChanged();
+    });
+}
+
 void TmdbSettingsViewModel::resetState()
 {
     if (!busy()) {
@@ -87,7 +105,8 @@ void TmdbSettingsViewModel::resetState()
 
 void TmdbSettingsViewModel::setState(const QString &state)
 {
-    if (m_state != state) {
+    if (m_state != state || m_removeFailed) {
+        m_removeFailed = false;
         m_state = state;
         emit stateChanged();
     }

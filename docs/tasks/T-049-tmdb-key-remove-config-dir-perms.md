@@ -1,6 +1,6 @@
 # T-049: Ayarlar > TMDB'de "Anahtarı kaldır" + config dizini 0700
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 3
 - **Story:** US-001, NFR-07
 - **Bağımlılık:** T-014
@@ -29,6 +29,19 @@ tests/qml/tst_TmdbSection.qml, tests/integration/tst_secret_store.cpp
 
 ---
 ## Developer notları
+
+- `TmdbKeyProvider::removeStoredKey()` kaydetme ile aynı işlem kilidini kullanır. Başarılı silme, daha önce
+  başlayan okumaları geçersiz kılar ve etkin anahtarı yeniden belirler. Hata durumunda son doğrulama sonucu korunur.
+- Ayarlar yalnızca kayıtlı anahtar için kaldırma düğmesini gösterir. Onay penceresinde ilk odak İptal düğmesindedir.
+- Yeniden başlatmada eski bir anahtarın geri gelmemesi için önce etkin olmayan depodaki kopya, sonra etkin
+  kayıt silinir. Anahtarlığa erişilemiyorsa işlem başarısız olur ve dosyadaki kayıt korunur. Erişim geri
+  geldiğinde kullanıcı yeniden deneyebilir.
+- Yapılandırma klasörü ilk QSettings kullanımından önce 0700 ile oluşturulur. Dosya deposu bağımsız kullanıldığında
+  da eksik üst klasörleri 0700 ile oluşturur. Var olan klasörlerin izinlerine dokunulmaz.
+- Otomatik kontroller için `tst_app_paths`, `tst_secret_store`, `tst_tmdb_key_settings` ve `tst_TmdbSection` genişletildi.
+- Elle doğrulama için gerçek GNOME Anahtarlığı üzerinde silme denenmedi. Bu işlem kullanıcının kayıtlı anahtarını siler.
+
+- Geliştirici doğrulaması (2026-12-13) kapsamında dev derlemesi uyarısız tamamlandı, 97/97 test geçti ve lint temiz çıktı.
 
 ## QA sonucu
 

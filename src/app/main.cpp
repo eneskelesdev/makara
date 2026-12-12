@@ -8,6 +8,7 @@
 #include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "platform/SecretLog.h"
 #include "player/HwdecConfig.h"
 #include "ui/LaunchContext.h"
 
@@ -45,6 +46,11 @@ int main(int argc, char *argv[])
 
     // --hwdec beats MAKARA_HWDEC beats auto-safe (ADR-002); read by every VideoSurface.
     HwdecConfig::setCommandLineValue(options->hwdec);
+
+    // Create the private directory before QSettings can create it with default permissions.
+    if (!AppPaths::ensureConfigDir()) {
+        qCWarning(lcSecrets) << "Cannot create the configuration directory";
+    }
 
     // Translators are installed before any QML is loaded (ADR-008); --lang overrides the stored choice for this run.
     LanguageManager languages({.settingsFile = AppPaths::settingsFile()});

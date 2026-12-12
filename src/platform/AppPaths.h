@@ -15,6 +15,9 @@ namespace AppPaths {
 // MAKARA_CONFIG_DIR if set, otherwise QStandardPaths::AppConfigLocation (~/.config/makara).
 [[nodiscard]] QString configDir();
 
+// Create missing directories with mode 0700, leaving existing permissions untouched.
+[[nodiscard]] bool ensureConfigDir();
+
 // <configDir>/makara.conf: QSettings INI file. Always open it as QSettings(settingsFile(), QSettings::IniFormat);
 // the default QSettings constructor would write to ~/.config/makara.local/ (organizationName is empty).
 [[nodiscard]] QString settingsFile();

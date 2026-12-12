@@ -188,3 +188,29 @@ QFuture<TmdbKeyProvider::SaveOutcome> TmdbKeyProvider::saveAndTest(const QString
     });
     return future;
 }
+
+QFuture<bool> TmdbKeyProvider::removeStoredKey()
+{
+    if (m_saving || source() != Source::Settings) {
+        return QtFuture::makeReadyValueFuture(false);
+    }
+    auto promise = std::make_shared<QPromise<bool>>();
+    promise->start();
+    auto future = promise->future();
+    setSaving(true);
+    QPointer<TmdbKeyProvider> self(this);
+    m_store.remove(SecretStore::kTmdbApiKey.toString(), [self, promise](const SecretStore::WriteResult &result) {
+        if (!self) {
+            return;
+        }
+        if (result) {
+            ++self->m_generation;
+            self->m_storedKey.clear();
+            self->apply();
+        }
+        self->setSaving(false);
+        promise->addResult(result.has_value());
+        promise->finish();
+    });
+    return future;
+}

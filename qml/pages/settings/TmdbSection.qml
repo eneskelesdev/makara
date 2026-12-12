@@ -12,6 +12,8 @@ Column {
     id: section
 
     readonly property alias keyField: keyField
+    readonly property alias removeButton: removeButton
+    readonly property alias removeDialog: removeDialog
     readonly property alias saveButton: saveButton
     readonly property alias helpLine: helpLine
     readonly property alias keychainNotice: keychainNotice
@@ -63,6 +65,19 @@ Column {
         text: qsTrId("tmdb_lead")
         color: Theme.colorTextSecondary
         wrapMode: Text.Wrap
+    }
+
+    AppDialog {
+        id: removeDialog
+
+        iconName: "trash-2"
+        tone: "error"
+        //% "Remove the saved TMDB API key?"
+        title: qsTrId("tmdb_remove_title")
+        //% "Remove"
+        acceptText: qsTrId("remove")
+        acceptVariant: "danger"
+        onAccepted: TmdbSettings.removeStoredKey()
     }
 
     // proto.css .card
@@ -127,8 +142,8 @@ Column {
                     variant: "primary"
                     //% "Save and test"
                     text: qsTrId("save_test")
-                    loading: TmdbSettings.busy
-                    enabled: keyField.text.trim() !== "" || TmdbSettings.busy
+                    loading: TmdbSettings.state === "testing"
+                    enabled: !TmdbSettings.removing && (keyField.text.trim() !== "" || loading)
                     onClicked: section.save()
                 }
             }
@@ -139,6 +154,8 @@ Column {
 
                 // hint | testing | verified | invalid | offline | failed | env
                 readonly property string kind: {
+                    if (TmdbSettings.removeFailed)
+                    return "removeFailed";
                     switch (TmdbSettings.state) {
                         case "testing":
                         case "verified":
@@ -156,6 +173,7 @@ Column {
                         case "env":
                         return Theme.colorSuccess;
                         case "invalid":
+                        case "removeFailed":
                         case "failed":
                         return Theme.colorDanger;
                         case "offline":
@@ -188,6 +206,7 @@ Column {
                             case "env":
                             return "circle-check";
                             case "invalid":
+                            case "removeFailed":
                             case "failed":
                             return "circle-x";
                             case "offline":
@@ -220,6 +239,9 @@ Column {
                             case "offline":
                             //% "Couldn’t verify, no network. The key was saved anyway."
                             return qsTrId("tmdb_offline");
+                            case "removeFailed":
+                            //% "Couldn’t remove the saved key."
+                            return qsTrId("tmdb_remove_failed");
                             case "failed":
                             //% "Couldn’t save the key."
                             return qsTrId("tmdb_save_failed");
@@ -281,6 +303,20 @@ Column {
                 lineHeight: Theme.typeCaptionLine
                 lineHeightMode: Text.FixedHeight
                 wrapMode: Text.Wrap
+            }
+
+            AppButton {
+                id: removeButton
+
+                visible: TmdbSettings.keySource === "settings"
+                enabled: !TmdbSettings.busy
+                loading: TmdbSettings.removing
+                variant: "danger"
+                size: "sm"
+                iconName: "trash-2"
+                //% "Remove key"
+                text: qsTrId("tmdb_remove")
+                onClicked: removeDialog.open()
             }
         }
     }
