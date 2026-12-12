@@ -45,4 +45,17 @@ tests/qml/tst_TmdbSection.qml, tests/integration/tst_secret_store.cpp
 
 ## QA sonucu
 
+- **PASS (orkestratör, 2026-12-13).** Görev pipeline dışında (Codex) geliştirildi; ayrı qa ajanı çalıştırılmadı.
+  Kabul kriterleri diff ve testlerle eşleştirildi: buton görünürlüğü ve klavye/onay akışı (`tst_TmdbSection`), ortam
+  değişkenine dönüş ve yeniden başlatma (`tst_tmdb_key_settings`), hata enjeksiyonunda anahtar/durum korunması
+  (iki katmanda), 0700 oluşturma ve var olan dizine dokunmama (`tst_app_paths`, `tst_secret_store`). `ctest --preset dev`
+  97/97, `tools/lint.sh` temiz, dev derlemesi uyarısız.
+
 ## Review sonucu
+
+- **APPROVE (orkestratör, 2026-12-13).** Kapsam görevle sınırlı, mimari kurallara uygun; anahtar loga girmiyor.
+  Kullanıcının dikkatine:
+  - Silme artık iki depoda da başarı istiyor. Secret Service hiç olmayan bir sistemde anahtar arayüzden silinemez
+    (bu makinede anahtarlık çalışıyor; sorun değil). Eksik girdi silme iki depoda da başarı sayılıyor.
+  - Var olan `~/.config/makara` bu makinede 0775; kriter gereği dokunulmadı. İstenirse elle `chmod 700 ~/.config/makara`.
+  - Elle doğrulama (gerçek GNOME Anahtarlığı'nda kaldırma) yapılmadı; Batch 3 raporunda kullanıcıya bırakılacak.

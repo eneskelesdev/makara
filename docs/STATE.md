@@ -22,7 +22,7 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
-| 3 | T-048, T-011–T-016, T-047 | in_progress | batch-03 | - |
+| 3 | T-048, T-011–T-016, T-047, T-049 | in_progress (görevler done; rapor bekliyor) | batch-03 | - |
 
 ## Açık sorular (kullanıcı için)
 
@@ -30,23 +30,26 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-047 commit edildi).
+Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-key` dalından fast-forward alındı).
 
-- **Durum:** Batch 3 sürüyor. Sıra: [architect doküman güncellemesi ∥ T-048] → T-011 → T-012 → T-013 → T-014 → T-015 →
-  T-016 → T-047 → T-049. Commit edilenler: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015, T-016, T-047
-  (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme turu yok; T-016 ve T-047: 1'er düzeltme turu).
-- **Sıradaki: T-049** ("Anahtarı kaldır" + config dizini 0700). Ardından `docs/04-architecture.md` senkronu ve Batch 3 raporu.
+- **Durum:** Batch 3'ün tüm görevleri commit edildi: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015,
+  T-016, T-047, T-049 (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme
+  turu yok; T-016 ve T-047: 1'er düzeltme turu; T-049: Codex ile pipeline dışında geliştirildi, QA + review orkestratörce,
+  düzeltme turu yok).
+- **Sıradaki:** `docs/04-architecture.md` senkronu ve Batch 3 raporu (`docs/reviews/batch-03.md`) → G5 onayı → main'e merge.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
-  sonu), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
+  sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
 - **Diğer TODO:** ayrıştırıcı takip işi (T-015 review): kalite etiketiyle kesilen yılsız başlıklarda ("Ultra 4K (2019)" → "Ultra") klasör adındaki yıl korunmalı; Batch 3 raporunda kullanıcıya görev olarak öner. `docs/04-architecture.md` senkronu (batch sonunda; T-047: "Başlangıç sırası" adım 4 = hata penceresi, `--diag-run` istisnası, sürüm kontrolü WAL'dan önce; ADR-010 "`errorMessageId` henüz yok" notu artık `src/core/ErrorMessages`; T-015: `TmdbMatcher`, `ImageCache`, `MatchService` mevcut, `Matcher` singleton + `matchState`) (`src/net/`
   "planlanan" değil; callback'li `SecretStore` imzası, `TmdbSettings` singleton, `AppPage.header`, `MAKARA_TMDB_API_KEY`).
   Duvar saati eşikli testler (`tst_database_perf`, `tst_scan_service`, `tst_http_client::rateLimiterPacesRequests`) `-j8`
   altında dalgalanıyor; sağlamlaştırma için ayrı iş.
 - **Elle doğrulama (kullanıcı, T-014): 2026-12-11'de yapıldı, geçti (keychain girdisi).** Eski not: seahorse'ta `makara` girdisi, `~/.config/makara/` altında düz metin anahtar yok;
   adımlar T-014 görev dosyasında "Developer notları > Elle doğrulama (kullanıcı)".
-- **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-047: DB açılamazsa `makara <video>` oynatmaz, pencere gösterir (DB'siz oynatma istenirse T-023 sonrası görev); `--diag-run` pencere açmaz, çıkış 1; T-009'dan kalan veri güvenliği açığı kapatıldı (daha yeni şemalı DB başarısız açılışta WAL'a çevrilip değiştiriliyordu); isteğe bağlı takip: migration'ları tek transaction'da uygulamak. T-016: **karar sor**: klasör var ama gösterilecek öğe yokken kurulum ekranı geliyor (öneri: T-029'da "klasör tamam / Klasörleri yönet" + Eşleşmeyenler bağlantısı); tasarım sapmaları: ilerleme kartı yalnız boş kütüphanenin ilk taramasında, 1024 px'te durum hapının mini çubuğu düşüyor; bekleyen posterde tıklama sessiz (T-018 rozet); Toast API kimlik + argüman; elle doğrulama gerçek TMDB anahtarıyla (posterler, internetsiz açılış). T-015: TMDB'nin sunamadığı (404) ya da güvensiz yollu görseller kalıcı görselsiz kalır (yer tutucu; T-031 yenilemede tekrar denenir); "Ultra" yanlış eşleşme riski; eşleştirme logları `makara.scan` kategorisinde ("match:" öneki); `src/net/HttpClient.cpp`'de 2xx sonrası kopan gövde artık ağ hatası. T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
+- **Batch 3 raporuna yazılacaklar (kullanıcıya):** T-049: elle doğrulama (gerçek anahtarlıkta "Anahtarı kaldır";
+  kayıtlı anahtarı siler, sonra yeniden girilmeli); var olan `~/.config/makara` 0775 kaldı (kriter gereği), istenirse
+  `chmod 700`; Secret Service olmayan sistemde kaldırma başarısız olur (iki depo da silinmeli). T-047: DB açılamazsa `makara <video>` oynatmaz, pencere gösterir (DB'siz oynatma istenirse T-023 sonrası görev); `--diag-run` pencere açmaz, çıkış 1; T-009'dan kalan veri güvenliği açığı kapatıldı (daha yeni şemalı DB başarısız açılışta WAL'a çevrilip değiştiriliyordu); isteğe bağlı takip: migration'ları tek transaction'da uygulamak. T-016: **karar sor**: klasör var ama gösterilecek öğe yokken kurulum ekranı geliyor (öneri: T-029'da "klasör tamam / Klasörleri yönet" + Eşleşmeyenler bağlantısı); tasarım sapmaları: ilerleme kartı yalnız boş kütüphanenin ilk taramasında, 1024 px'te durum hapının mini çubuğu düşüyor; bekleyen posterde tıklama sessiz (T-018 rozet); Toast API kimlik + argüman; elle doğrulama gerçek TMDB anahtarıyla (posterler, internetsiz açılış). T-015: TMDB'nin sunamadığı (404) ya da güvensiz yollu görseller kalıcı görselsiz kalır (yer tutucu; T-031 yenilemede tekrar denenir); "Ultra" yanlış eşleşme riski; eşleştirme logları `makara.scan` kategorisinde ("match:" öneki); `src/net/HttpClient.cpp`'de 2xx sonrası kopan gövde artık ağ hatası. T-011'de 2-tur sınırı bir tur aşıldı; T-012'de UTF-8 olmayan ya da
   U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmıyor (yalnız log uyarısı; kök neden Qt 6.10.2 dizin listeleme hatası
   ve SQLite'ın UTF-16 bağlamada BOM silmesi); şema v2 (`parsed_season_assumed`, `is_extra`); `Qt6::Concurrent` bağımlılığı
   (qtbase, yeni paket yok); T-011'e not: "Extended" sürüm etiketi başlıkta kalıyor; T-013: yeni geliştirme bağımlılığı
@@ -118,6 +121,7 @@ Son güncelleme: 2026-12-10. `batch-03` dalı, çalışma ağacı temiz (T-047 c
   - T-008'in tokens.css'e eklediği 52 bileşen değeri ve `--tooltip-delay: 600ms` şimdilik kalır; designer tokenlaştırması ertelendi.
   - i18n_check takip görevi: açıklama sonrası kullanıcı onayladı → T-048, Batch 3'ün başına.
 - 2026-12-09: Batch 3 başladı (batch-03). T-048 eklendi. Başta architect `docs/04-architecture.md`'yi Batch 1–2 gerçekleriyle günceller.
+- 2026-12-13: T-049 Codex ile ayrı dalda (`codex/t-049-remove-tmdb-key`) geliştirildi; orkestratör inceledi (APPROVE), batch-03'e fast-forward alındı. main'e merge Batch 3 G5 onayından sonra.
 - 2026-12-09: T-011 için süreçteki 2 düzeltme turu sınırı bir tur aşıldı (review'ın küçük, net major bulgusu; blocked yapmak T-012/T-015/T-016'yı durdururdu). Orkestratör kararı, Batch 3 raporunda kullanıcıya bildirilecek.
 - 2026-12-10: T-012 done (QA tur 1: UTF-8 olmayan ad, queued → developer turu; QA tur 2: U+FEFF ile başlayan ad → orkestratör turu: uyarıyla atlama, QA testleri bu karara uyarlandı). Review APPROVE (5 minor, T-015/T-016/T-034/T-042/T-017/T-022'ye aktarıldı).
 - 2026-12-10: Kullanıcı `qt6-websockets-dev` kurdu; CLAUDE.md ve `04-architecture.md` kurulum listelerine eklendi.
