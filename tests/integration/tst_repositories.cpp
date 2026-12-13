@@ -212,13 +212,15 @@ private slots:
         QVERIFY((*folder)->previousAbsPath.isNull());
 
         m_clock.advance(60);
-        REQUIRE_OK(m_folders->markScanned(id));
+        QCOMPARE((*folder)->parserVersion, 0);
+        REQUIRE_OK(m_folders->markScanned(id, 7));
         folder = m_folders->find(id);
         QCOMPARE((*folder)->lastScanAt, std::optional<qint64>(1'700'000'060));
+        QCOMPARE((*folder)->parserVersion, 7);
 
         QCOMPARE(m_folders->updatePath(4242, u"/x"_s).error().code, ErrorCode::NotFound);
         QCOMPARE(m_folders->setPreviousPath(4242, u"/x"_s).error().code, ErrorCode::NotFound);
-        QCOMPARE(m_folders->markScanned(4242).error().code, ErrorCode::NotFound);
+        QCOMPARE(m_folders->markScanned(4242, 1).error().code, ErrorCode::NotFound);
         QCOMPARE(m_folders->updatePath(id, QString()).error().code, ErrorCode::InvalidArgument);
     }
 

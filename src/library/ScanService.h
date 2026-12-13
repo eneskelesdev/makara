@@ -56,17 +56,20 @@ public:
 // files missing at all (US-030 is T-042's).
 //
 // Worker thread (QtConcurrent::run): walkVideoFiles() (listing, sample filter) -> total known -> per file: unchanged
-// known rows (same size, mtime, present) are skipped, every other file is parsed (parseMediaPath(), isExtra()) and
-// sent to the main thread in batches (<= Options::batchSize files and as many handled files). The worker reads only a
-// value copy of the folder's known rows; it never touches the database or a QObject.
+// known rows (same size, mtime, present) are skipped (unless the folder's parser_version is below
+// kMediaNameParserVersion: then they are parsed again too, except rows matched by hand), every other file is parsed
+// (parseMediaPath(), isExtra()) and sent to the main thread in batches (<= Options::batchSize files and as many handled
+// files). The worker reads only a value copy of the folder's known rows; it never touches the database or a QObject.
 // Main thread: each batch is written in one transaction (MediaFileRepository::upsertBatch(): new rows pending, or
 // unmatched / parse_failed when the parse gave Unknown, extras included), then `done` grows. At the end
-// library_folders.last_scan_at is set, the folder list is refreshed (item count) and scanFinished() is emitted.
+// library_folders.last_scan_at and parser_version (= kMediaNameParserVersion) are set, the folder list is refreshed
+// (item count) and scanFinished() is emitted.
 //
 // Rows are keyed by (folder_id, rel_path) with rel_path relative to the folder, so a disk mounted at another path
 // (US-033) finds the same rows: nothing is duplicated. Playback state and manual matches are never touched.
 //
-// A scan is cancelled when its folder is removed or stops being Online; files written by then stay. Never writes into
+// A scan is cancelled when its folder is removed or stops being Online; files written by then stay, parser_version
+// does not change (the next scan parses everything again). Never writes into
 // a library folder (NFR-08). Main thread only. QML singleton `Scanner` (qml/registration/LibraryRegistration.h).
 class ScanService : public QObject
 {
@@ -102,8 +105,8 @@ public:
 
 signals:
     void scanStateChanged();
-    // The folder's scan completed (not emitted for a skipped or cancelled scan). `addedCount`: new rows (T-015 matches
-    // the pending ones).
+    // The folder's scan completed (not emitted for a skipped or cancelled scan). `addedCount`: new rows only, not the
+    // ones parsed again (T-015 matches every pending row of the folder).
     void scanFinished(qint64 folderId, int addedCount);
     // The queue ran empty.
     void idle();

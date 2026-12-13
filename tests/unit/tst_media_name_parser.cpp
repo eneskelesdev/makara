@@ -203,6 +203,49 @@ private slots:
     }
     void yearlessMovie() { checkRow(); }
 
+    // T-051: a parenthesised year after a quality tag is kept (the title is still cut at the tag).
+    void yearAfterQualityTag_data()
+    {
+        addColumns();
+        row("file = folder", u"Filmler/Ultra 4K (2019)/Ultra 4K (2019).mkv"_s, Kind::Movie, u"Ultra"_s, 2019, kNone,
+            kNone);
+        row("at the root", u"Ultra 4K (2019).mkv"_s, Kind::Movie, u"Ultra"_s, 2019, kNone, kNone);
+        row("folder year", u"Filmler/Ultra 4K (2019)/ultra.mkv"_s, Kind::Movie, u"Ultra"_s, 2019, kNone, kNone);
+        row("folder year, tagged file", u"Filmler/Ultra 4K (2019)/Ultra.2160p.HDR.mkv"_s, Kind::Movie, u"Ultra"_s, 2019,
+            kNone, kNone);
+        row("square brackets", u"Filmler/Ultra 4K [2019]/Ultra 4K [2019].mkv"_s, Kind::Movie, u"Ultra"_s, 2019, kNone,
+            kNone);
+        row("roman numeral title", u"Planet Earth II 4K (2016).mkv"_s, Kind::Movie, u"Planet Earth II"_s, 2016, kNone,
+            kNone);
+        row("series root folder year", u"Planet Earth II 4K (2016)/Season 1/Planet Earth II - S01E01.mkv"_s,
+            Kind::Episode, u"Planet Earth II"_s, 2016, 1, 1);
+        row("year before the tag unchanged", u"Inception.2010.1080p.BluRay.x264.mkv"_s, Kind::Movie, u"Inception"_s,
+            2010, kNone, kNone);
+        row("year before the tag wins", u"Film.2010.1080p.(2019).mkv"_s, Kind::Movie, u"Film"_s, 2010, kNone, kNone);
+        row("first parenthesised year of the tail", u"Ultra 4K (2019) (2020).mkv"_s, Kind::Movie, u"Ultra"_s, 2019,
+            kNone, kNone);
+        row("file year wins over folder year", u"Filmler/Ultra 4K (2019)/Ultra 1080p (2018).mkv"_s, Kind::Movie,
+            u"Ultra"_s, 2018, kNone, kNone);
+        row("yearless tagged name unchanged", u"Filmler/Ultra 4K/Ultra 4K.mkv"_s, Kind::Movie, u"Ultra"_s, kNone, kNone,
+            kNone);
+        row("bare year after the tag is no year", u"Film 1080p 2019.mkv"_s, Kind::Unknown, QString(), kNone, kNone,
+            kNone);
+        row("bare year after the tag in a folder", u"Filmler/Ultra 4K 2019/Ultra 4K 2019.mkv"_s, Kind::Movie,
+            u"Ultra"_s, kNone, kNone, kNone);
+    }
+    void yearAfterQualityTag() { checkRow(); }
+
+    // T-051: the year never enters the series group key; the title stays cut at the tag.
+    void yearAfterQualityTagKeepsKeyAndTitle()
+    {
+        QCOMPARE(parseMediaPath(u"Planet Earth II 4K (2016)/Season 1/Planet Earth II - S01E01.mkv"_s).seriesGroupKey,
+                 seriesGroupKey(u"Planet Earth II", u"Planet Earth II 4K (2016)"));
+        QCOMPARE(cleanMediaTitle(u"Ultra 4K (2019)"), u"Ultra"_s);
+        QCOMPARE(cleanMediaTitle(u"Ultra 4K [2019]"), u"Ultra"_s);
+    }
+
+    void parserVersion() { QCOMPARE(kMediaNameParserVersion, 1); }
+
     // Fix round 1 (QA finding 3): Turkish episodes without a season folder or with plain numbers.
     void turkishEpisodeLayouts_data()
     {

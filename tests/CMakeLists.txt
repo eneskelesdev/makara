@@ -547,6 +547,8 @@ makara_add_test(NAME tst_text_normalize SOURCES unit/tst_text_normalize.cpp LABE
 makara_add_test(NAME tst_media_name_parser SOURCES unit/tst_media_name_parser.cpp LABELS unit LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_perf SOURCES unit/tst_media_name_parser_perf.cpp LABELS perf LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_qa SOURCES unit/tst_media_name_parser_qa.cpp LABELS unit LIBS makara_core)
+# QA (T-051): a parenthesised year after a quality tag (edge cases, group key, reentrancy).
+makara_add_test(NAME tst_parser_folder_year_qa SOURCES unit/tst_parser_folder_year_qa.cpp LABELS unit LIBS makara_core)
 
 # ---------------------------------------------------------------------------------------------------- T-012 (scan)
 makara_add_test(NAME tst_file_walker SOURCES integration/tst_file_walker.cpp LABELS integration LIBS makara_services)

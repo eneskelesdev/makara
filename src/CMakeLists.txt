@@ -54,6 +54,7 @@ qt_add_resources(makara_data "makara_migrations"
     FILES
         data/migrations/0001_initial.sql
         data/migrations/0002_scan.sql
+        data/migrations/0003_parser_version.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).

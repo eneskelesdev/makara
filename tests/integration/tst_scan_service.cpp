@@ -7,6 +7,7 @@
 #include "Clock.h"
 #include "Database.h"
 #include "FakeVolumeSource.h"
+#include "MediaNameParser.h"
 #include "TempDataDir.h"
 #include "library/FolderService.h"
 #include "library/ScanService.h"
@@ -148,6 +149,14 @@ private:
         auto found = MediaFileRepository(*m_database, m_clock).findByPath(folderId, relPath);
         return found ? *found : std::nullopt;
     }
+
+    int parserVersion(qint64 folderId) const
+    {
+        auto found = FolderRepository(*m_database, m_clock).find(folderId);
+        return found && found->has_value() ? (*found)->parserVersion : -1;
+    }
+
+    bool execute(const QString &sql) const { return m_database->execute(sql).has_value(); }
 
     std::unique_ptr<TempDataDir> m_dir;
     QString m_root;
@@ -302,6 +311,8 @@ private slots:
         } else {
             mountArsiv(u"klon"_s, 99); // another device with the same UUID
         }
+        // T-051: an outdated parser version does not make a folder that is not Online scanned either.
+        QVERIFY(m_database->execute(u"UPDATE library_folders SET parser_version = 0"_s));
         const QStringList before = dump();
         QSignalSpy finished(m_scans.get(), &ScanService::scanFinished);
 
@@ -431,6 +442,124 @@ private slots:
         QCOMPARE(files(id), first);
         QCOMPARE(m_folders->folders().size(), 1);
         QCOMPARE(m_folders->folder(id)->itemCount, 2);
+    }
+
+    // T-051: a folder scanned with an older parser (parser_version below kMediaNameParserVersion) has its unchanged
+    // files parsed again once: a changed parse goes back to pending (added_at, id, playback kept), an unchanged parse
+    // keeps its match, a manual match is not touched, addedCount counts new files only, parser_version is updated. With
+    // the version current, unchanged files are skipped again.
+    void outdatedParserVersionParsesUnchangedFilesAgain()
+    {
+        mountArsiv();
+        const QString filmler = makeDir(u"arsiv/Filmler"_s);
+        const QString ultraPath = u"Ultra 4K (2019)/Ultra 4K (2019).mkv"_s;
+        touch(u"arsiv/Filmler/"_s + ultraPath);
+        touch(u"arsiv/Filmler/Matrix (1999).mkv"_s);
+        touch(u"arsiv/Filmler/rastgele.mp4"_s);
+        const qint64 id = addAndScan(filmler);
+        QVERIFY(id > 0);
+        QCOMPARE(parserVersion(id), kMediaNameParserVersion);
+        QCOMPARE(file(id, ultraPath)->parsedYear, std::optional<int>(2019));
+
+        MetadataRepository metadata(*m_database, m_clock);
+        const auto wrong = metadata.upsertMovie(
+            MovieRecord{.tmdbId = 990001, .title = u"Ultra"_s, .year = 2008, .metaLanguage = u"tr"_s});
+        QVERIFY(wrong);
+        const auto matrix =
+            metadata.upsertMovie(MovieRecord{.tmdbId = 603, .title = u"Matrix"_s, .metaLanguage = u"tr"_s});
+        QVERIFY(matrix);
+        MediaFileRepository repository(*m_database, m_clock);
+        const qint64 ultraId = file(id, ultraPath)->id;
+        // What the old parser left: "Ultra" without a year, bound to the wrong film; a manual match with an old parse.
+        QVERIFY(execute(u"UPDATE media_files SET parsed_year = NULL WHERE id = %1"_s.arg(ultraId)));
+        QVERIFY(repository.setMatch(ultraId, MatchUpdate{.state = MatchState::Matched, .movieId = *wrong}));
+        QVERIFY(repository.setMatch(file(id, u"Matrix (1999).mkv"_s)->id,
+                                    MatchUpdate{.state = MatchState::Matched, .movieId = *matrix}));
+        const qint64 manualId = file(id, u"rastgele.mp4"_s)->id;
+        QVERIFY(execute(u"UPDATE media_files SET parsed_title = 'Eski' WHERE id = %1"_s.arg(manualId)));
+        QVERIFY(repository.setMatch(manualId,
+                                    MatchUpdate{.state = MatchState::Matched, .movieId = *matrix, .manual = true}));
+        QVERIFY(
+            execute(u"INSERT INTO playback_state (file_id, position_s, watched) VALUES (%1, 42.5, 0)"_s.arg(ultraId)));
+        QVERIFY(execute(u"UPDATE library_folders SET parser_version = 0"_s));
+        const QStringList before = dump();
+        const QString ultraBefore = before.filter(u"media_files|"_s + QString::number(ultraId) + u"|"_s).value(0);
+        QVERIFY(!ultraBefore.isEmpty());
+
+        touch(u"arsiv/Filmler/Yeni (2024).mkv"_s);
+        QSignalSpy finished(m_scans.get(), &ScanService::scanFinished);
+        m_clock.advance(86'400);
+        m_scans->rescanAll();
+        QVERIFY(waitIdle());
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(finished.first().at(1).toInt(), 1); // the new file only
+        QCOMPARE(parserVersion(id), kMediaNameParserVersion);
+
+        const auto ultra = file(id, ultraPath);
+        QCOMPARE(ultra->id, ultraId);
+        QCOMPARE(ultra->parsedTitle, u"Ultra"_s);
+        QCOMPARE(ultra->parsedYear, std::optional<int>(2019));
+        QCOMPARE(ultra->matchState, MatchState::Pending);
+        QCOMPARE(ultra->movieId, std::nullopt);
+        QCOMPARE(ultra->addedAt, 1'700'000'000);
+        // Everything else is as it was: the same parse keeps its match, the manual row keeps even its old parse,
+        // playback state stays.
+        const qint64 newId = file(id, u"Yeni (2024).mkv"_s)->id;
+        QStringList after = dump();
+        QStringList expected = before;
+        for (QStringList *rows : {&after, &expected}) {
+            rows->removeIf([&](const QString &row) {
+                return row.startsWith(u"library_folders|"_s) ||
+                       row.startsWith(u"media_files|"_s + QString::number(ultraId) + u"|"_s) ||
+                       row.startsWith(u"media_files|"_s + QString::number(newId) + u"|"_s);
+            });
+        }
+        QCOMPARE(after, expected);
+        QCOMPARE(file(id, u"rastgele.mp4"_s)->parsedTitle, u"Eski"_s);
+
+        // Version current: unchanged rows are skipped again (a stale parse stays as it is).
+        QVERIFY(execute(u"UPDATE media_files SET parsed_title = 'Bozuk' WHERE id = %1"_s.arg(ultraId)));
+        m_scans->rescanAll();
+        QVERIFY(waitIdle());
+        QCOMPARE(file(id, ultraPath)->parsedTitle, u"Bozuk"_s);
+    }
+
+    // T-051: a cancelled scan (disk unplugged) keeps the old parser_version; the folder is parsed again (and the
+    // version stored) once the disk is back.
+    void cancelledScanKeepsTheParserVersion()
+    {
+        mountArsiv();
+        const QString filmler = makeDir(u"arsiv/Filmler"_s);
+        const QString ultraPath = u"Ultra 4K (2019)/Ultra 4K (2019).mkv"_s;
+        touch(u"arsiv/Filmler/"_s + ultraPath);
+        const qint64 id = addAndScan(filmler);
+        QVERIFY(id > 0);
+        const qint64 ultraId = file(id, ultraPath)->id;
+        QVERIFY(execute(u"UPDATE media_files SET parsed_year = NULL WHERE id = %1"_s.arg(ultraId)));
+        QVERIFY(execute(u"UPDATE library_folders SET parser_version = 0"_s));
+        for (int i = 0; i < 200; ++i) {
+            touch(u"arsiv/Filmler/Film %1 (2001).mkv"_s.arg(i));
+        }
+        QSignalSpy finished(m_scans.get(), &ScanService::scanFinished);
+        m_scans->scanFolder(id);
+        QVERIFY(m_scans->scanState().running);
+        QVERIFY(m_volumes->unmount(fsPath(u"arsiv"_s)));
+        QVERIFY(waitIdle());
+        QCOMPARE(finished.count(), 0);
+        QCOMPARE(parserVersion(id), 0);
+
+        // Offline: not scanned, the old row stays as it is.
+        m_scans->rescanAll();
+        QVERIFY(waitIdle());
+        QCOMPARE(parserVersion(id), 0);
+        QCOMPARE(file(id, ultraPath)->parsedYear, std::nullopt);
+
+        mountArsiv();
+        m_scans->rescanAll();
+        QVERIFY(waitIdle());
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(parserVersion(id), kMediaNameParserVersion);
+        QCOMPARE(file(id, ultraPath)->parsedYear, std::optional<int>(2019));
     }
 
     // AC 6: scanState { running, folderName, done, total }: total first (file count), done grows to total.

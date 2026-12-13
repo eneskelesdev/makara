@@ -27,6 +27,12 @@ struct ParsedMedia
     friend bool operator==(const ParsedMedia &, const ParsedMedia &) = default;
 };
 
+// Version of the parse rules below. Raise it with every change that alters what parseMediaPath() or isExtra() returns
+// for some path: ScanService then parses the files of each folder (library_folders.parser_version) again on its next
+// scan, unchanged files included, so existing libraries get the new results (T-051).
+//   1: a parenthesised year after a quality tag is kept ("Ultra 4K (2019)", T-051).
+inline constexpr int kMediaNameParserVersion = 1;
+
 // Parses a path relative to the library folder ('/' separators, e.g. "Dark/Season 2/Dark - S02E05.mkv"). Patterns,
 // in this order (first hit wins):
 //   1. SxxEyy / sxey in the file name ("S01E01E02" -> episode 1),
@@ -43,6 +49,10 @@ struct ParsedMedia
 //      year, a parent folder in the "Name (Year)" form; if neither has a year, a file named exactly like its parent
 //      folder (movie without a year), unless the name is generic (Videos, Downloads, Yeni Klasör, ...), has fewer
 //      than 2 letters, is a number, or reads as an episode/season ("Bölüm 9").
+//   A quality tag cuts the name (see cleanMediaTitle()), but the first parenthesised year after it is kept when the
+//   part before the tag has no year: "Filmler/Ultra 4K (2019)/Ultra 4K (2019).mkv" -> Movie "Ultra" 2019 (file name
+//   first, then the "Name (Year)" folder; the same holds for a series root folder, "Planet Earth II 4K (2016)"). A
+//   bare number after the tag is no year ("Film 1080p 2019").
 // Rules 3 and 3b search the file name without brackets and without anything from the first quality tag on, and a
 // number glued to letters ("1080p") is never an episode. Rule 3b does not apply when a year follows the episode
 // number (a movie of a collection: "Star Wars/Star.Wars.Episode.5.The.Empire.Strikes.Back.1980.mkv"). A series name

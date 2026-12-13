@@ -46,8 +46,8 @@ QVariant scalar(Database &db, const QString &sql)
     return query->value(0);
 }
 
-// Newest built-in schema version (0002_scan.sql since T-012).
-constexpr int kLatestVersion = 2;
+// Newest built-in schema version (0003_parser_version.sql since T-051).
+constexpr int kLatestVersion = 3;
 
 // Copies the built-in v1 migration into `dir` (tests then add 0002_test.sql / 0002_broken.sql from the fixtures, which
 // exercise the migration mechanism on top of schema v1).
@@ -246,6 +246,51 @@ private slots:
             // Applied exactly once, also after reopening.
             QCOMPARE(scalar(**db, u"SELECT count(*) FROM test_v2_runs"_s).toInt(), 1);
         }
+    }
+
+    // T-051: the shipped v2 -> v3 migration (0003_parser_version.sql) keeps folders, files and playback state; the new
+    // library_folders.parser_version column is 0 for existing folders.
+    void migratesV2ToV3KeepingData()
+    {
+        const QString migrations = m_dir.filePath(u"migrations-shipped-v2"_s);
+        const QString path = dbPath(u"upgrade-v3.sqlite"_s);
+        {
+            QVERIFY(makeMigrationsDir(migrations));
+            QVERIFY(QFile::copy(u":/migrations/0002_scan.sql"_s, QDir(migrations).filePath(u"0002_scan.sql"_s)));
+            auto db = Database::open(path, Database::Options{.migrationsDir = migrations});
+            REQUIRE_OK(db);
+            QCOMPARE((*db)->schemaVersion(), 2);
+            const QStringList inserts{
+                u"INSERT INTO library_folders (id, identity_mode, rel_path, last_abs_path, added_at, last_scan_at) "
+                u"VALUES (1, 'path', '/arsiv/Filmler', '/arsiv/Filmler', 10, 20)"_s,
+                u"INSERT INTO movies (id, tmdb_id, title, year, meta_language) VALUES (5, 1, 'Ultra', 2008, 'tr')"_s,
+                u"INSERT INTO media_files (id, folder_id, rel_path, size_bytes, mtime, added_at, parsed_kind, "
+                u"parsed_title, match_state, movie_id) VALUES (1, 1, 'Ultra 4K (2019)/Ultra 4K (2019).mkv', 10, 11, "
+                u"30, 'movie', 'Ultra', 'matched', 5)"_s,
+                u"INSERT INTO playback_state (file_id, position_s, duration_s, watched) VALUES (1, 60.5, 5400, 0)"_s,
+            };
+            for (const QString &sql : inserts) {
+                REQUIRE_OK((*db)->execute(sql));
+            }
+        }
+        auto db = Database::open(path);
+        REQUIRE_OK(db);
+        QCOMPARE((*db)->schemaVersion(), 3);
+        QCOMPARE(scalar(**db, u"SELECT count(*) FROM library_folders"_s).toInt(), 1);
+        QCOMPARE(scalar(**db, u"SELECT parser_version FROM library_folders"_s).toInt(), 0);
+        QCOMPARE(scalar(**db, u"SELECT last_scan_at FROM library_folders"_s).toInt(), 20);
+        QCOMPARE(scalar(**db, u"SELECT count(*) FROM media_files"_s).toInt(), 1);
+        QCOMPARE(
+            scalar(**db, u"SELECT match_state || '|' || movie_id || '|' || parsed_title FROM media_files"_s).toString(),
+            u"matched|5|Ultra"_s);
+        QCOMPARE(scalar(**db, u"SELECT position_s FROM playback_state WHERE file_id = 1"_s).toDouble(), 60.5);
+        QCOMPARE(scalar(**db, u"PRAGMA foreign_key_check"_s), QVariant());
+        const ManualClock clock;
+        auto folder = FolderRepository(**db, clock).find(1);
+        REQUIRE_OK(folder);
+        QVERIFY(folder->has_value());
+        QCOMPARE((*folder)->parserVersion, 0);
+        QCOMPARE((*folder)->lastScanAt, std::optional<qint64>(20));
     }
 
     void failedMigrationLeavesPreviousVersion()

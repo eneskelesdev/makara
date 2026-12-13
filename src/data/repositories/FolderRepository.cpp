@@ -13,7 +13,7 @@ using namespace Qt::StringLiterals;
 namespace {
 
 const QString kSelectColumns = u"SELECT id, identity_mode, volume_uuid, rel_path, last_abs_path, previous_abs_path, "
-                               u"added_at, last_scan_at FROM library_folders "_s;
+                               u"added_at, last_scan_at, parser_version FROM library_folders "_s;
 
 QString modeName(FolderIdentityMode mode)
 {
@@ -31,6 +31,7 @@ FolderRecord readFolder(const QSqlQuery &query)
         .previousAbsPath = SqlValues::text(query.value(5)),
         .addedAt = query.value(6).toLongLong(),
         .lastScanAt = SqlValues::optionalInt64(query.value(7)),
+        .parserVersion = query.value(8).toInt(),
     };
 }
 
@@ -76,6 +77,7 @@ std::expected<FolderRecord, Error> FolderRepository::add(const NewFolder &folder
         .previousAbsPath = {},
         .addedAt = now,
         .lastScanAt = std::nullopt,
+        .parserVersion = 0,
     };
 }
 
@@ -182,9 +184,22 @@ std::expected<void, Error> FolderRepository::setPreviousPath(qint64 id, const QS
                      SqlValues::bindText(previousAbsPath));
 }
 
-std::expected<void, Error> FolderRepository::markScanned(qint64 id)
+std::expected<void, Error> FolderRepository::markScanned(qint64 id, int parserVersion)
 {
-    return updateOne(u"UPDATE library_folders SET last_scan_at = ? WHERE id = ?"_s, id, m_clock.nowSecs());
+    auto query = m_database.prepare(u"UPDATE library_folders SET last_scan_at = ?, parser_version = ? WHERE id = ?"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(m_clock.nowSecs());
+    query->addBindValue(parserVersion);
+    query->addBindValue(id);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    if (query->numRowsAffected() == 0) {
+        return std::unexpected(notFound(id));
+    }
+    return {};
 }
 
 std::expected<void, Error> FolderRepository::upsertVolume(const QString &uuid, const QString &label,

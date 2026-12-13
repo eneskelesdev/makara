@@ -23,7 +23,7 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
-| 4 | T-051, T-017–T-021 | in_progress (0/6) | batch-04 | — |
+| 4 | T-051, T-017–T-021 | in_progress (1/6) | batch-04 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -34,7 +34,8 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 Son güncelleme: 2026-12-13. `batch-04` dalı (main'den, batch-03 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
-- **Sıradaki:** T-051 developer.
+- **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
+- **Sıradaki:** T-017 developer.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3

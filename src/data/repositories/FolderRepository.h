@@ -26,6 +26,7 @@ struct FolderRecord
     QString previousAbsPath; // previous path if it changed (null otherwise)
     qint64 addedAt = 0;
     std::optional<qint64> lastScanAt;
+    int parserVersion = 0; // kMediaNameParserVersion of the last completed scan (0: none, or before T-051)
 };
 
 struct NewFolder
@@ -67,8 +68,8 @@ public:
     [[nodiscard]] std::expected<bool, Error> updatePath(qint64 id, const QString &absPath);
     // Sets (or with a null string clears) previous_abs_path, e.g. once the "moved" notice was acknowledged.
     [[nodiscard]] std::expected<void, Error> setPreviousPath(qint64 id, const QString &previousAbsPath);
-    // last_scan_at = now.
-    [[nodiscard]] std::expected<void, Error> markScanned(qint64 id);
+    // last_scan_at = now and parser_version = `parserVersion` (the parser the completed scan used).
+    [[nodiscard]] std::expected<void, Error> markScanned(qint64 id, int parserVersion);
 
     // Inserts or updates the disk; last_seen_at = now.
     [[nodiscard]] std::expected<void, Error> upsertVolume(const QString &uuid, const QString &label,

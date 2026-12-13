@@ -236,21 +236,45 @@ QString stripExtension(const QString &fileName)
     return looksLikeExtension ? fileName.left(dot) : fileName;
 }
 
-// Brackets and release tags off; "[2019]" is kept as "(2019)" since it is a year, not a tag.
-QString preClean(QStringView raw)
+// "(2019)" anywhere: the first parenthesised year of a cut-off tail (bracketYear() has turned "[2019]" into it).
+const QRegularExpression &parenYear()
 {
-    QString text = raw.toString();
+    static const QRegularExpression re(uR"(\(\s*((?:19|20)\d{2})\s*\))"_s);
+    return re;
+}
+
+// preClean() result: the text, and the first parenthesised year of the part a quality tag cut off ("Ultra 4K (2019)"
+// -> {"Ultra ", 2019}). Bare numbers of the tail are no year ("Film 1080p 2019" -> {"Film ", -}).
+struct Cleaned
+{
+    QString text;
+    std::optional<int> tailYear;
+};
+
+// Brackets and release tags off; "[2019]" is kept as "(2019)" since it is a year, not a tag.
+Cleaned preCleanWithTail(QStringView raw)
+{
+    Cleaned cleaned{.text = raw.toString(), .tailYear = std::nullopt};
+    QString &text = cleaned.text;
     text.replace(bracketYear(), u" (\\1) "_s);
     text.remove(bracketGroup());
     const QRegularExpressionMatch tag = qualityTag().match(text);
     if (tag.hasMatch()) {
         if (hasLetterOrDigit(QStringView(text).left(tag.capturedStart()))) {
+            if (const QRegularExpressionMatch year = parenYear().match(text, tag.capturedEnd()); year.hasMatch()) {
+                cleaned.tailYear = year.captured(1).toInt();
+            }
             text.truncate(tag.capturedStart());
         } else {
             text.remove(qualityTag()); // tags first ("1080p.Name"): drop the tags, keep the words
         }
     }
-    return text;
+    return cleaned;
+}
+
+QString preClean(QStringView raw)
+{
+    return preCleanWithTail(raw).text;
 }
 
 QString capitalizeLowerCaseName(const QString &title)
@@ -297,9 +321,12 @@ QString finishTitle(QString text)
 
 // Name with an optional trailing year: "Severance (2022)" -> {"Severance", 2022}. A name that is only a year stays a
 // name ("1917" -> {"1917", -}).
+// A year kept from behind a quality tag counts when the text before the tag has none ("Planet Earth II 4K (2016)" ->
+// {"Planet Earth II", 2016}).
 NameYear splitNameYear(QStringView raw)
 {
-    const QString text = preClean(raw);
+    const Cleaned cleaned = preCleanWithTail(raw);
+    const QString &text = cleaned.text;
     const QRegularExpressionMatch match = trailingYear().match(text);
     if (match.hasMatch()) {
         QString title = finishTitle(match.captured(1));
@@ -307,7 +334,9 @@ NameYear splitNameYear(QStringView raw)
             return {.title = std::move(title), .year = match.captured(2).toInt()};
         }
     }
-    return {.title = finishTitle(text), .year = std::nullopt};
+    QString title = finishTitle(text);
+    const std::optional<int> year = title.isEmpty() ? std::nullopt : cleaned.tailYear;
+    return {.title = std::move(title), .year = year};
 }
 
 std::optional<int> seasonFromFolder(const QString &folder)
@@ -494,7 +523,8 @@ bool isPlausibleYearlessTitle(const QString &title)
 
 ParsedMedia movie(const QString &stem, const QStringList &dirs, bool inSeasonFolder)
 {
-    const QString text = preClean(stem);
+    const Cleaned cleaned = preCleanWithTail(stem);
+    const QString &text = cleaned.text;
     // The last year with a name before it: "2001.A.Space.Odyssey.1968" -> 1968, "1917 (2019)" -> 2019.
     std::optional<NameYear> found;
     QRegularExpressionMatchIterator it = yearToken().globalMatch(text);
@@ -505,12 +535,22 @@ ParsedMedia movie(const QString &stem, const QStringList &dirs, bool inSeasonFol
             found = NameYear{.title = std::move(title), .year = m.captured(1).toInt()};
         }
     }
+    // No year before the first quality tag: a parenthesised one after it ("Ultra 4K (2019)" -> "Ultra", 2019).
+    if (!found && cleaned.tailYear) {
+        if (QString title = finishTitle(text); !title.isEmpty()) {
+            found = NameYear{.title = std::move(title), .year = cleaned.tailYear};
+        }
+    }
+    // The file name has no year: a "Name (Year)" parent folder, also with a tag before the year ("Ultra 4K (2019)").
     if (!found && !dirs.isEmpty()) {
-        const QRegularExpressionMatch m = movieFolder().match(preClean(dirs.last()).trimmed());
-        if (m.hasMatch()) {
-            QString title = finishTitle(m.captured(1));
-            if (!title.isEmpty()) {
+        const Cleaned folder = preCleanWithTail(dirs.last());
+        if (const QRegularExpressionMatch m = movieFolder().match(folder.text.trimmed()); m.hasMatch()) {
+            if (QString title = finishTitle(m.captured(1)); !title.isEmpty()) {
                 found = NameYear{.title = std::move(title), .year = m.captured(2).toInt()};
+            }
+        } else if (folder.tailYear) {
+            if (QString title = finishTitle(folder.text); !title.isEmpty()) {
+                found = NameYear{.title = std::move(title), .year = folder.tailYear};
             }
         }
     }
