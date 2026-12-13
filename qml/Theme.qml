@@ -325,6 +325,68 @@ QtObject {
     // Shelf track (proto.css .rail-track): room above / below the posters for the hover scale and the focus ring.
     readonly property int shelfPaddingTop: 10
     readonly property int shelfPaddingBottom: 14
+    // Shelf arrows (proto.css .rail-arrow): 44 px round button 8 px inside the shelf edge, surface at 92 %; a click
+    // scrolls by 80 % of the shelf width. "See all" link: 2 px between the text and its chevron.
+    readonly property int shelfArrowSize: 44
+    readonly property int shelfArrowInset: 8
+    readonly property color colorShelfArrowBg: "#EB151922"
+    readonly property real shelfPageFraction: 0.8
+    readonly property int seeAllGap: 2
+    // Poster states (proto.css .poster .cap / .p-badges / .p-progress / .check-dot): badges 8 px inside the corner;
+    // the hover caption is 10 px padded with a 28 px fade above the text (black 88 % -> 0); the progress line sits on a
+    // black 55 % track; the offline badge moves up to 20 px when the progress line is shown; watched = 24 px success
+    // circle with a 14 px check.
+    readonly property int posterBadgeInset: 8
+    readonly property int posterCaptionPadding: 10
+    readonly property int posterCaptionFade: 28
+    readonly property int posterCaptionTitleLine: 18
+    readonly property color colorPosterProgressTrack: "#8C000000"
+    readonly property int posterOfflineBadgeRaised: 20
+    readonly property int watchedDotSize: 24
+    readonly property int watchedDotIconSize: 14
+    readonly property Gradient posterCaptionScrim: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.0
+            color: "#00000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#E0000000"
+        }
+    }
+    // "Continue watching" card (proto.css .land-item; docs/03-design.md "Pencere boyutu"): 16:9, 264 compact / 300
+    // wide; text 12 px from the sides and 14 px from the bottom over a shade (black 80 % at the bottom -> 0 at 60 %);
+    // full-width 4 px progress line on a white 20 % track; play hint = 48 px black 60 % circle with a 2 px white ring.
+    readonly property int landscapeCardWidthSm: 264
+    readonly property real landscapeRatio: 0.5625
+    readonly property int cardTextInset: 12
+    readonly property int cardTextBottom: 14
+    readonly property color colorCardProgressTrack: "#33FFFFFF"
+    readonly property int playHintSize: 48
+    readonly property int playHintBorder: 2
+    readonly property color colorPlayHintBg: "#99000000"
+    readonly property color colorPlayHintRing: "#FFFFFF"
+    readonly property Gradient cardShade: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.4
+            color: "#00000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#CC000000"
+        }
+    }
+    // Context menu (proto.css .menu): at least 220 px wide, 6 px padding, 36 px items with 10 px padding and icon gap,
+    // separators 6 px above / below and 4 px in from the sides.
+    readonly property int menuMinWidth: 220
+    readonly property int menuPadding: 6
+    readonly property int menuItemHeight: 36
+    readonly property int menuItemPadding: 10
+    readonly property int menuItemGap: 10
+    readonly property int menuSeparatorMargin: 6
+    readonly property int menuSeparatorInset: 4
     // Placeholder poster (proto.css .placeholder): 32 px icon, 14 px padding, 10 px gap, title 18 px lines.
     readonly property int placeholderIconSize: 32
     readonly property int placeholderPadding: 14

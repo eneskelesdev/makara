@@ -2,8 +2,8 @@
 #pragma once
 
 #include "library/LibraryQueries.h"
+#include "ui/InPlaceListModel.h"
 
-#include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -27,7 +27,7 @@ class FolderService;
 // removed / moved rows), so a poster that arrived keeps the grid's scroll position and focus. Only a mode or sort
 // change (and a language change while sorting by title / year) resets the model. `available` follows
 // FolderService::statusChanged with dataChanged on the affected rows. Main thread only.
-class GridModel : public QAbstractListModel
+class GridModel : public InPlaceListModel
 {
     Q_OBJECT
 

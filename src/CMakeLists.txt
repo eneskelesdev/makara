@@ -114,6 +114,8 @@ add_library(makara_services STATIC
     platform/LanguageManager.h
     platform/LinuxVolumeSource.cpp
     platform/LinuxVolumeSource.h
+    platform/MotionPreference.cpp
+    platform/MotionPreference.h
     platform/SecretLog.cpp
     platform/SecretLog.h
     platform/SecretStore.h
@@ -138,6 +140,7 @@ add_library(makara_services STATIC
     ui/GridModel.h
     ui/HomeViewModel.cpp
     ui/HomeViewModel.h
+    ui/InPlaceListModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
     ui/LibraryPresentation.cpp

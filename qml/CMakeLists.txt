@@ -26,6 +26,8 @@ qt_add_qml_module(makara_qml
         components/AppToolTip.qml
         components/Badge.qml
         components/Banner.qml
+        components/ContextMenu.qml
+        components/ContinueCard.qml
         components/ControlBase.qml
         components/ElevationShadow.qml
         components/EmptyState.qml
@@ -33,6 +35,7 @@ qt_add_qml_module(makara_qml
         components/Hero.qml
         components/IconButton.qml
         components/NavTab.qml
+        components/OfflineBadge.qml
         components/Poster.qml
         components/ProgressLine.qml
         components/RadioRow.qml
@@ -72,13 +75,17 @@ qt_add_resources(makara_qml "makara_icons"
     FILES
         ${PROJECT_SOURCE_DIR}/assets/icons/captions.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/check.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/chevron-left.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/chevron-right.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/clock.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/eye-off.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
-        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-plus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/globe.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/hard-drive.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
@@ -90,6 +97,7 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/trash-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/unplug.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
 )
 

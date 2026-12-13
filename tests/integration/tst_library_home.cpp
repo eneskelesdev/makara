@@ -368,13 +368,14 @@ private slots:
         const QHash<int, QByteArray> roles = model.roleNames();
         QCOMPARE(roles.value(RecentShelfModel::ItemIdRole), "itemId");
         QCOMPARE(roles.value(RecentShelfModel::PosterUrlRole), "posterUrl");
+        QCOMPARE(roles.value(RecentShelfModel::MatchPendingRole), "matchPending");
         QCOMPARE(model.data(model.index(0), RecentShelfModel::PosterUrlRole).toString(),
                  QUrl::fromLocalFile(u"/data/images/posters/a.jpg"_s).toString());
         QCOMPARE(model.data(model.index(0), RecentShelfModel::KindRole).toString(), u"movie"_s);
         QCOMPARE(model.data(model.index(0), RecentShelfModel::YearRole).toInt(), 2001);
         QCOMPARE(model.data(model.index(1), RecentShelfModel::PosterUrlRole).toString(), QString());
         QCOMPARE(model.data(model.index(1), RecentShelfModel::KindRole).toString(), u"series"_s);
-        QCOMPARE(model.data(model.index(1), RecentShelfModel::PendingRole).toBool(), true);
+        QCOMPARE(model.data(model.index(1), RecentShelfModel::MatchPendingRole).toBool(), true);
         QCOMPARE(model.data(model.index(1), RecentShelfModel::YearRole).toInt(), 0);
 
         // The same posters with a new image: dataChanged only (scroll position and focus stay).
@@ -386,11 +387,33 @@ private slots:
         QCOMPARE(changed.constFirst().at(0).toModelIndex().row(), 0);
         model.setItems(second);
         QCOMPARE(changed.size(), 1);
-        // A new poster in front: reset.
+        // A new poster in front: one inserted row, no reset (T-018: the shelf keeps its scroll position and focus).
+        QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        QSignalSpy moved(&model, &QAbstractItemModel::rowsMoved);
         second.prepend({.kind = ShelfItem::Kind::Movie, .itemId = 7, .title = u"New"_s});
         model.setItems(second);
-        QCOMPARE(reset.size(), 2);
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(inserted.size(), 1);
+        QCOMPARE(inserted.constFirst().at(1).toInt(), 0);
         QCOMPARE(count.size(), 2);
+        QCOMPARE(model.rowCount(), 3);
+        QCOMPARE(model.data(model.index(0), RecentShelfModel::TitleRole).toString(), u"New"_s);
+        // The oldest one leaves the shelf and the pending series moves to the front: removed + moved rows.
+        QList<ShelfItem> third{second.at(2), second.at(0)};
+        model.setItems(third);
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(removed.size(), 1);
+        QCOMPARE(moved.size(), 1);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.items(), third);
+        QCOMPARE(model.data(model.index(0), RecentShelfModel::MatchPendingRole).toBool(), true);
+        // Most rows replaced: reset.
+        const QList<ShelfItem> fourth{{.kind = ShelfItem::Kind::Movie, .itemId = 20, .title = u"X"_s},
+                                      {.kind = ShelfItem::Kind::Movie, .itemId = 21, .title = u"Y"_s}};
+        model.setItems(fourth);
+        QCOMPARE(reset.size(), 2);
+        QCOMPARE(model.items(), fourth);
     }
 
     // ------------------------------------------------------------------ HomeViewModel
@@ -536,7 +559,7 @@ private slots:
         QStringList shown;
         for (int row = 0; row < model->rowCount(); ++row) {
             const QModelIndex index = model->index(row);
-            QVERIFY(!model->data(index, RecentShelfModel::PendingRole).toBool());
+            QVERIFY(!model->data(index, RecentShelfModel::MatchPendingRole).toBool());
             shown.append(model->data(index, RecentShelfModel::TitleRole).toString());
             const QUrl poster(model->data(index, RecentShelfModel::PosterUrlRole).toString());
             QVERIFY2(poster.isLocalFile(), qPrintable(poster.toString()));

@@ -4,11 +4,9 @@
 #include "library/FolderService.h"
 #include "platform/LanguageManager.h"
 #include "ui/LibraryPresentation.h"
-#include "ui/RecentShelfModel.h"
 #include "ui/UiLog.h"
 
 #include <QCollator>
-#include <QSet>
 
 #include <algorithm>
 #include <utility>
@@ -16,20 +14,6 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-
-// Identity of a row across reloads: a matched movie / series by id, a pending movie by parsed title + year, a pending
-// series by its group key.
-QString itemKey(const ShelfItem &item)
-{
-    const bool series = item.kind == ShelfItem::Kind::Series;
-    if (!item.pending) {
-        return (series ? u"s:"_s : u"m:"_s) + QString::number(item.itemId);
-    }
-    if (series) {
-        return u"ps:"_s + item.groupKey;
-    }
-    return u"pm:"_s + (item.year ? QString::number(*item.year) : QString()) + u'\x1f' + item.title;
-}
 
 // Tie-break of equal sort values, so every order is total and stable over reloads.
 bool identityLess(const ShelfItem &a, const ShelfItem &b)
@@ -40,16 +24,13 @@ bool identityLess(const ShelfItem &a, const ShelfItem &b)
     if (a.itemId != b.itemId) {
         return a.itemId < b.itemId;
     }
-    return itemKey(a) < itemKey(b);
+    return LibraryPresentation::itemKey(a) < LibraryPresentation::itemKey(b);
 }
-
-// Above this share of inserted / removed rows a reload resets the model instead of updating rows one by one.
-constexpr double kResetShare = 0.5;
 
 } // namespace
 
 GridModel::GridModel(Database &database, FolderService &folders, QString imagesDir, QObject *parent)
-    : QAbstractListModel(parent)
+    : InPlaceListModel(parent)
     , m_database(database)
     , m_folders(folders)
     , m_imagesDir(std::move(imagesDir))
@@ -78,7 +59,7 @@ QVariant GridModel::data(const QModelIndex &index, int role) const
     case ItemIdRole:
         return grid.item.itemId;
     case KindRole:
-        return RecentShelfModel::kindName(grid.item.kind);
+        return LibraryPresentation::kindName(grid.item.kind);
     case Qt::DisplayRole:
     case TitleRole:
         return grid.item.title;
@@ -268,61 +249,11 @@ void GridModel::resetTo(QList<GridItem> items)
 
 void GridModel::updateTo(const QList<GridItem> &items)
 {
-    QSet<QString> nextKeys;
-    nextKeys.reserve(items.size());
-    for (const GridItem &grid : items) {
-        nextKeys.insert(itemKey(grid.item));
-    }
-    QStringList keys;
-    keys.reserve(m_items.size());
-    qsizetype removed = 0;
-    for (const GridItem &grid : std::as_const(m_items)) {
-        keys.append(itemKey(grid.item));
-        removed += nextKeys.contains(keys.constLast()) ? 0 : 1;
-    }
-    const QSet<QString> currentKeys(keys.cbegin(), keys.cend());
-    const qsizetype inserted = std::ranges::count_if(
-        items, [&currentKeys](const GridItem &grid) { return !currentKeys.contains(itemKey(grid.item)); });
-    const qsizetype largest = qMax(items.size(), m_items.size());
-    if (largest > 0 && static_cast<double>(removed + inserted) > kResetShare * static_cast<double>(largest)) {
+    const qsizetype oldCount = m_items.size();
+    if (!updateRowsInPlace(m_items, items,
+                           [](const GridItem &grid) { return LibraryPresentation::itemKey(grid.item); })) {
         resetTo(items);
         return;
-    }
-
-    const qsizetype oldCount = m_items.size();
-    // 1. Rows that are gone, from the end so the indexes stay valid.
-    for (auto row = static_cast<int>(m_items.size()) - 1; row >= 0; --row) {
-        if (!nextKeys.contains(keys.at(row))) {
-            beginRemoveRows({}, row, row);
-            m_items.removeAt(row);
-            keys.removeAt(row);
-            endRemoveRows();
-        }
-    }
-    // 2. Every target position: keep, move an existing row up, or insert a new one; then update its data.
-    for (int row = 0; row < items.size(); ++row) {
-        const GridItem &next = items.at(row);
-        const QString key = itemKey(next.item);
-        if (row >= m_items.size() || keys.at(row) != key) {
-            const auto from = static_cast<int>(keys.indexOf(key, row + 1));
-            if (from > row) {
-                beginMoveRows({}, from, from, {}, row);
-                m_items.move(from, row);
-                keys.move(from, row);
-                endMoveRows();
-            } else {
-                beginInsertRows({}, row, row);
-                m_items.insert(row, next);
-                keys.insert(row, key);
-                endInsertRows();
-                continue;
-            }
-        }
-        if (m_items.at(row) != next) {
-            m_items[row] = next;
-            const QModelIndex changed = index(row);
-            emit dataChanged(changed, changed);
-        }
     }
     if (oldCount != m_items.size()) {
         emit countChanged();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "library/LibraryQueries.h"
 #include "platform/FolderLocator.h"
 
 #include <QList>
@@ -14,6 +15,13 @@ namespace LibraryPresentation {
 // file:// URL of an image column value ("posters/abc.jpg") below imagesDir; empty for an empty value (QML shows the
 // placeholder).
 [[nodiscard]] QString imageUrl(const QString &imagesDir, const QString &relativePath);
+
+// QML name of an item kind: "movie" | "series".
+[[nodiscard]] QString kindName(ShelfItem::Kind kind);
+
+// Identity of a shelf / grid row across reloads (InPlaceListModel keys): a matched movie / series by id, a pending
+// movie by parsed title + year, a pending series by its group key.
+[[nodiscard]] QString itemKey(const ShelfItem &item);
 
 // Current state of a library folder; Offline for an unknown id.
 [[nodiscard]] FolderStatus folderStatus(const FolderService &folders, qint64 folderId);

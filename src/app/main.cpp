@@ -8,6 +8,7 @@
 #include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "platform/MotionPreference.h"
 #include "platform/SecretLog.h"
 #include "player/HwdecConfig.h"
 #include "ui/LaunchContext.h"
@@ -64,6 +65,11 @@ int main(int argc, char *argv[])
         options->positional.isEmpty() ? QString() : QFileInfo(options->positional.constFirst()).absoluteFilePath();
     LaunchContext launch(initialFile);
     LaunchContext::setCurrent(&launch);
+
+    // The system's reduce-motion choice (QML singleton `Motion`), read through the XDG Settings portal.
+    MotionPreference motion;
+    motion.followSystem();
+    MotionPreference::setCurrent(&motion);
 
     // Composition root (ADR-010): data directories, database (migrated), mounted disks (ADR-006) and the services on
     // them. It outlives the QML engine below, whose singletons return its objects.

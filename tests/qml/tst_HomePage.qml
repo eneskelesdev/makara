@@ -49,8 +49,9 @@ Item {
         id: testCase
 
         // Text items that may end in "…" (the full text is in their tool tip): everything else must fit.
+        // T-018: the poster caption (hover / keyboard focus) is one elided line, like proto.css .cap .clamp.
         readonly property var elideAllowed: ["heroTitle", "heroOverview", "placeholderTitle", "scanTitle",
-            "statusPillText"]
+            "statusPillText", "captionTitle"]
 
         function page() {
             tryCompare(shell.stack, "busy", false);
@@ -131,7 +132,8 @@ Item {
                     verify(testCase.elideAllowed.indexOf(text.objectName) >= 0, tag + ": " + name + " is cut off");
                 const p = text.mapToItem(root, 0, 0);
                 // Shelf posters may scroll past the window edge; everything else stays inside.
-                if (text.objectName !== "placeholderTitle")
+                if (text.objectName !== "placeholderTitle" && text.objectName !== "captionTitle" && text.objectName
+                        !== "captionYear")
                     verify(p.x >= 0 && p.x + text.width <= root.width + 0.5, tag + ": " + name + " leaves the window ("
                            + p.x + " + " + text.width + ")");
             }
@@ -153,7 +155,9 @@ Item {
             Router.start("");
             compare(page().objectName, "homePage");
             compare(Library.mode, "setup");
-            // The shell keeps Home between tests: no focus or scroll position left over from the previous one.
+            // The shell keeps Home between tests: no focus or scroll position left over from the previous one (the
+            // shelf would take the focus back, and scroll the page to it, once it is shown again).
+            page().recentShelf.list.focus = false;
             shell.forceActiveFocus();
             page().flickable.contentY = 0;
         }
@@ -457,6 +461,16 @@ Item {
             keyClick(Qt.Key_Tab);
             verify(home.recentShelf.list.activeFocus, "Tab did not reach the shelf");
             compare(home.recentShelf.list.Accessible.name, qsTrId("recently_added"));
+            // T-018: Right moves inside the shelf, Shift+Tab goes back through the regions.
+            keyClick(Qt.Key_Right);
+            compare(home.recentShelf.list.currentIndex, 1);
+            verify(home.recentShelf.list.activeFocus);
+            keyClick(Qt.Key_Backtab);
+            verify(home.hero.detailsButton.activeFocus, "Shift+Tab did not go back to Details");
+            keyClick(Qt.Key_Backtab);
+            verify(home.hero.playButton.activeFocus, "Shift+Tab did not go back to Play");
+            keyClick(Qt.Key_Backtab);
+            verify(findChild(shell.topBar, "navSettings").activeFocus, "Shift+Tab did not go back to the top bar");
         }
 
         function test_compactAndWideSizes() {

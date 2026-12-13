@@ -20,6 +20,23 @@ QString imageUrl(const QString &imagesDir, const QString &relativePath)
     return QUrl::fromLocalFile(QDir(imagesDir).filePath(relativePath)).toString();
 }
 
+QString kindName(ShelfItem::Kind kind)
+{
+    return kind == ShelfItem::Kind::Series ? u"series"_s : u"movie"_s;
+}
+
+QString itemKey(const ShelfItem &item)
+{
+    const bool series = item.kind == ShelfItem::Kind::Series;
+    if (!item.pending) {
+        return (series ? u"s:"_s : u"m:"_s) + QString::number(item.itemId);
+    }
+    if (series) {
+        return u"ps:"_s + item.groupKey;
+    }
+    return u"pm:"_s + (item.year ? QString::number(*item.year) : QString()) + u'\x1f' + item.title;
+}
+
 FolderStatus folderStatus(const FolderService &folders, qint64 folderId)
 {
     const QList<FolderInfo> all = folders.folders(); // implicitly shared, no copy of the rows

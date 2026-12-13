@@ -736,3 +736,17 @@ makara_add_test(NAME tst_library_home_qa
 target_compile_options(tst_library_home_qa PRIVATE -Wno-missing-field-initializers)
 # QA (T-016): preparing page fit TR / EN, rescan keeps Home, pending posters, accessible names, toast language.
 makara_add_qml_test(NAME tst_HomeQa QML_FILE qml/tst_HomeQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-018 (shelves)
+# Reduce-motion preference (portal values), in-place list updates (GridModel / RecentShelfModel), Poster / ContinueCard
+# states, Shelf arrows / wheel / keyboard / sizes, ContextMenu.
+makara_add_test(NAME tst_motion_preference SOURCES unit/tst_motion_preference.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_in_place_list_model SOURCES unit/tst_in_place_list_model.cpp LABELS unit
+                LIBS makara_services)
+makara_add_qml_test(NAME tst_Poster QML_FILE qml/tst_Poster.qml)
+makara_add_qml_test(NAME tst_Shelf QML_FILE qml/tst_Shelf.qml)
+# QA (T-018): random in-place edit rounds, Poster / ContinueCard edge cases, Shelf focus / wheel / empty / fit.
+makara_add_test(NAME tst_in_place_list_model_qa SOURCES unit/tst_in_place_list_model_qa.cpp LABELS unit
+                LIBS makara_services)
+makara_add_qml_test(NAME tst_PosterQa QML_FILE qml/tst_PosterQa.qml)
+makara_add_qml_test(NAME tst_ShelfQa QML_FILE qml/tst_ShelfQa.qml)

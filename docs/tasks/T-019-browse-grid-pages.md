@@ -43,3 +43,5 @@
 
 - (T-008 review) `AppIcon` her ikon için bir `MultiEffect` kullanıyor; poster ızgarasında yüzlerce örnekte maliyetli olabilir, ölç.
 - (T-016 review) Yer tutucu posterdeki `AppIcon` her örnekte bir `MultiEffect` kullanıyor; yüzlerce posterlik ızgarada ölç, gerekirse tek paylaşılan efekt ya da önceden renklendirilmiş SVG kullan.
+- (T-018 review, minor) Her Poster/ContinueCard delegesi iki ekran dışı doku (kendi `layer` + aynı maske katmanı) ve bir `MultiEffect` taşıyor; delegeler yeniden kullanılmıyor. 2.000 öğelik ızgarada takılma riski: GridView'de `reuseItems: true`, maskeyi ızgara başına tek öğe olarak paylaş ya da katmanı yalnız görsel hazırken aç. Perf/FPS ölçümüyle karar ver.
+- (T-018 review, nit) `Shelf.qml`: `contentY: -Theme.shelfPaddingTop` → `-list.topMargin`'e bağla; `indexAt`'e verilen y `shelf.itemHeight / 2` olmalı (satır ~232); 1440 px'te odak halkası üstten ~1 px kırpılıyor, `shelfPaddingTop`'u poster yüksekliği ve halka payından türet; hover'da katman dokusu 1,05 büyütüldüğü için hafif bulanıklık (`layer.textureSize`).
