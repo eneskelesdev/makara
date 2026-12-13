@@ -55,6 +55,7 @@ qt_add_resources(makara_data "makara_migrations"
         data/migrations/0001_initial.sql
         data/migrations/0002_scan.sql
         data/migrations/0003_parser_version.sql
+        data/migrations/0004_browse_indexes.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).
@@ -129,18 +130,28 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    ui/EpisodeListModel.cpp
+    ui/EpisodeListModel.h
     ui/FolderListModel.cpp
     ui/FolderListModel.h
+    ui/GridModel.cpp
+    ui/GridModel.h
     ui/HomeViewModel.cpp
     ui/HomeViewModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
+    ui/LibraryPresentation.cpp
+    ui/LibraryPresentation.h
+    ui/MovieDetailModel.cpp
+    ui/MovieDetailModel.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
     ui/RecentShelfModel.cpp
     ui/RecentShelfModel.h
     ui/Router.cpp
     ui/Router.h
+    ui/SeriesDetailModel.cpp
+    ui/SeriesDetailModel.h
     ui/TmdbSettingsViewModel.cpp
     ui/TmdbSettingsViewModel.h
     ui/UiLog.cpp

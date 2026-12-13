@@ -39,3 +39,7 @@ Dizi detay sayfası sezon seçici ve bölüm listesiyle, sıradaki bölümü hed
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+- (T-017 QA/review) Dizi ızgarasının watched/progress değeri eşleşmiş diziye katılmış bekleyen bölümleri de sayıyor; dizi detayındaki N/M yalnız eşleşmişleri. Izgara toplamlarında yalnız `match_state='matched'` dosyaları say (US-017 N/M ile birebir).
+- (T-017 QA/review) `EpisodeListModel.load()` aynı sezonda dosya kümesi değişince reset ediyor (kaydırma kaybolur). T-018'deki ortak yerinde güncelleme yardımcısını burada da kullan.

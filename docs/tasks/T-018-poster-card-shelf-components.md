@@ -49,3 +49,4 @@ gezilebilen yatay raf.
 ## Önceki görevlerden aktarılan notlar
 
 - (T-016 review, karar 3) Bekleyen poster: "Eşleşme bekliyor" rozeti (`awaiting_match`), el imlecini kaldır (tıklama bir şey yapmaz; rozet geri bildirim), `Accessible.name`'e durum ekle. Poster köşe yuvarlatması burada.
+- (T-017 review) `GridModel::updateTo`'daki yerinde güncellemeyi ortak bir yardımcıya çıkar ve `RecentShelfModel`'de kullan (bugün sıra değişince reset ediyor). `KindRole` için `RecentShelfModel::kindName` `LibraryPresentation`'a taşınabilir.

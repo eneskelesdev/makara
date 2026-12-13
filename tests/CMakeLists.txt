@@ -702,6 +702,29 @@ makara_add_test(NAME tst_home_perf
     LIBS makara_test_fakes makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
 )
 target_compile_options(tst_home_perf PRIVATE -Wno-missing-field-initializers)
+# T-017: LibraryQueries grids / details, GridModel sorts and in-place reloads, SeriesDetailModel + EpisodeListModel,
+# MovieDetailModel, `available` following folder state changes, pending files joining matched items, v4 indexes.
+makara_add_test(NAME tst_library_queries
+    SOURCES integration/tst_library_queries.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+target_compile_options(tst_library_queries PRIVATE -Wno-missing-field-initializers)
+# QA (T-017): Turkish collation + LanguageManager switch, exclusions on grids and shelf, pending join boundaries,
+# specials after season 10, episodes on disk only, `available` runs, persistent indexes over reloads, v1/v2/v3 -> v4.
+makara_add_test(NAME tst_library_queries_qa
+    SOURCES integration/tst_library_queries_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+target_compile_options(tst_library_queries_qa PRIVATE -Wno-missing-field-initializers)
+# 2,000 items / 5,000 files: movie grid first fill <= 1 s, Home's shelves <= 2 s, grid sort change <= 300 ms.
+makara_add_test(NAME tst_library_perf
+    SOURCES integration/tst_library_perf.cpp
+    LABELS perf
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_library_perf PRIVATE -Wno-missing-field-initializers)
 # Home in the shell at 1024 x 640: setup screen, add errors as toasts, preparing, hero, "Recently added", TR / EN fit.
 makara_add_qml_test(NAME tst_HomePage QML_FILE qml/tst_HomePage.qml)
 # QA (T-016): archive never written, main-thread reloads, pending hero "Play", unreachable folder, nothing displayable.

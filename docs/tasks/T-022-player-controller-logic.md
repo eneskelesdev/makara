@@ -54,3 +54,4 @@ QML bu sınıfı yalnızca çağırır ve gösterir.
 - (T-008 review) `pushDetail` oynatıcının üstüne detay sayfası itebiliyor; StackView alttaki sayfaları canlı tuttuğu için oynatıcı altta çalmaya devam eder. Engelle ya da oynatıcıyı kapat.
 - (T-012) Aynı filme birden fazla dosya düştüğünde oynatılacak dosya: öneri en büyük dosya (T-017 ile birlikte karar ver).
 - (T-052, 2026-12-13) `PlayerController` AppContext'e bağlı olmayan bir kurucuyla (yalnız `PlayerEngine` + gerekli arayüzler) yazılsın; T-052'de profil/DB açılamadığında da `Player` singleton'ı oluşturulabilmeli. DB'ye bağlı işler (kalınan yer vb.) isteğe bağlı bağımlılık olsun.
+- (T-017 review) `firstPlayable`: Online klasördeki dosyaları öne al (bkz. T-020 notu).

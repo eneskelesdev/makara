@@ -38,3 +38,6 @@ Bir filme tıklayınca arka plan görseli, poster, bilgiler ve oynatma seçenekl
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+- (T-017 review) `MovieDetailModel.available` yalnız en büyük dosyanın klasörüne bakıyor, ızgara 'herhangi bir klasör Online' diyor. Film iki diskteyse ve büyük kopya çevrimdışıysa tutarsız. Oynatılacak dosya seçimi (`firstPlayable`) Online klasörleri öne alsın; T-022 ile birlikte netleştir.

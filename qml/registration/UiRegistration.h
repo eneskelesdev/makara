@@ -5,10 +5,14 @@
 
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
+#include "ui/EpisodeListModel.h"
+#include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
+#include "ui/MovieDetailModel.h"
 #include "ui/PlayerPageModel.h"
 #include "ui/Router.h"
+#include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/WindowGeometry.h"
 
@@ -118,6 +122,40 @@ struct RecentShelfModelRegistration
     QML_FOREIGN(RecentShelfModel)
     QML_NAMED_ELEMENT(RecentShelfModel)
     QML_UNCREATABLE("RecentShelfModel is provided by Library.recentModel")
+};
+
+// Browsing models (T-017). The view-models of the browse and detail pages (T-019 - T-021) provide them; registered
+// here so QML knows their types and enums (GridModel.ByTitle, ...).
+struct GridModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(GridModel)
+    QML_NAMED_ELEMENT(GridModel)
+    QML_UNCREATABLE("GridModel is provided by a view-model")
+};
+
+struct EpisodeListModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(EpisodeListModel)
+    QML_NAMED_ELEMENT(EpisodeListModel)
+    QML_UNCREATABLE("EpisodeListModel is provided by SeriesDetailModel.episodes")
+};
+
+struct MovieDetailModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(MovieDetailModel)
+    QML_NAMED_ELEMENT(MovieDetailModel)
+    QML_UNCREATABLE("MovieDetailModel is provided by a view-model")
+};
+
+struct SeriesDetailModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(SeriesDetailModel)
+    QML_NAMED_ELEMENT(SeriesDetailModel)
+    QML_UNCREATABLE("SeriesDetailModel is provided by a view-model")
 };
 
 // Singleton `Library`: Home's view-model (HomeViewModel: mode, homeHero, recentModel, scanState, scanning, itemCount,
