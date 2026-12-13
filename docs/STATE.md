@@ -23,7 +23,7 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
-| 4 | T-051, T-017–T-021 | in_progress (2/6; T-018 düzeltme turunda) | batch-04 | — |
+| 4 | T-051, T-017–T-021 | in_progress (2/6; T-018 QA tekrarı bekliyor) | batch-04 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -37,7 +37,7 @@ Son güncelleme: 2026-12-13. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
 - **T-017 done** (QA PASS 101/101, review APPROVE 5 minor + 3 nit; şema v4 indeksler; notlar T-018/T-020/T-021/T-022/T-031/T-042'ye aktarıldı; `04-architecture.md`: şema v4, yeni `LibraryQueries` metotları, `src/ui` modelleri, bekleyen dosya katılma kuralı batch sonunda).
 - **T-018 devam ediyor (commit edilmedi, değişiklikler çalışma ağacında):** developer uyguladı (105/105); QA FAIL (2 hata, `qml/components/Shelf.qml`: (1) yatay ListView `topMargin` posterleri itmiyor → odak halkası/1.05 ölçek üstten kesiliyor, oklar 10 px aşağıda; (2) model küçülünce `currentIndex` geçersiz, boş rafta Enter `activated` yayıyor). QA testleri `tests/qml/tst_ShelfQa.qml` (değiştirme, yeşile çevrilmeli), `tst_PosterQa.qml`, `tests/unit/tst_in_place_list_model_qa.cpp`.
-  **Düzeltme turu 1 developer'a verildi; oturum limit nedeniyle kesildi, yarıda kalmış olabilir.** Devam: `git diff qml/components/Shelf.qml` ile bak, `ctest --preset dev -R ShelfQa` çalıştır; kırmızıysa developer düzeltme turu 1'i tamamlasın → QA yeniden → reviewer → commit `T-018: ...`. Sonra T-019, T-020, T-021.
+  **Düzeltme turu 1 tamamlandı** (developer: `Shelf.qml` `contentY: -shelfPaddingTop`, `clampCurrent()`, okta shadow-1; `tst_ShelfQa` 16/16, ctest 108/108, lint temiz; commit edilmedi). Devam: QA yeniden (tur 1 düzeltmesi + Ana sayfa Son eklenenler rafında kesilme) → reviewer → commit `T-018: ...`. Sonra T-019, T-020, T-021.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
