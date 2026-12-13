@@ -23,6 +23,7 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
+| 4 | T-051, T-017–T-021 | in_progress (0/6) | batch-04 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -30,16 +31,10 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-key` dalından fast-forward alındı).
+Son güncelleme: 2026-12-13. `batch-04` dalı (main'den, batch-03 merge'ünden sonra).
 
-- **Durum:** Batch 3'ün tüm görevleri commit edildi: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015,
-  T-016, T-047, T-049 (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme
-  turu yok; T-016 ve T-047: 1'er düzeltme turu; T-049: Codex ile pipeline dışında geliştirildi, QA + review orkestratörce,
-  düzeltme turu yok).
-- **Sıradaki:** Batch 3 raporu yazıldı (`docs/reviews/batch-03.md`), **G5 onayı bekleniyor**. Raporda 4 karar sorusu
-  (T-029 kurulum ekranı, "Ultra" ayrıştırıcı görevi T-051, DB'siz oynatma, göçlerde tek transaction) ve kalan elle
-  doğrulamalar (internetsiz açılış, Anahtarı kaldır, hata penceresi). Onaydan sonra: `docs/04-architecture.md` Batch 3
-  senkronu → main'e `--no-ff` merge → Batch 4 (T-017–T-021).
+- **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
+- **Sıradaki:** T-051 developer.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
