@@ -43,3 +43,5 @@ taramada korunsun.
 ## Önceki görevlerden aktarılan notlar
 
 - (T-006 review) `MediaFileRepository::setMatch(manual=false)` elle yapılmış eşleşmenin `manual_match` bayrağını sessizce siliyor (`MediaFileRepository.cpp:306-317`). Otomatik eşleştirme kullanıcının düzeltmesini ezmemeli (US-027): koşullu bir metot ya da açık sözleşme gerekli.
+- (T-011 review) Unknown dosyada düzeltme diyaloğunun başlık alanını `cleanMediaTitle(stem)` ile ön doldur. Ekstralar Eşleşmeyenler'de ayrı, katlanmış "Ekstralar (N)" grubunda; rozet sayısına girmez (kullanıcı kararına bağlı).
+- (T-015 review) Elle eşleştirme `MediaFileRepository::setMatch(manual=true)` kullanmalı; otomatik eşleştirme (`setAutoMatch`) `manual_match = 0` satırlara yazar, elle düzeltmeyi ezmez. Kalite etiketiyle kesilen yılsız başlıklar (ör. "Ultra 4K (2019)" → "Ultra") yanlış filme eşleşebilir; düzeltme yolu burası.

@@ -44,3 +44,7 @@ listelensin; ilk açılışta altyazı dil tercih sırasına göre seçilsin.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-016 review) Toast artık çevrilmiş metin değil kimlik + argüman alıyor (`Toast.show(id, args)`); açık toast dil değişince çevrilir. Argümanlar tek geçişte `%N` ile yerleşir.

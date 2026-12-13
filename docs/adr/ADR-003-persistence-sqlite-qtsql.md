@@ -34,3 +34,21 @@ kalıcı tutulmalı (NFR-04, NFR-09). Uygulama arşiv klasörlerine hiçbir şey
 ## Sonuçlar (artı/eksi)
 - Artı: Sıfır ek bağımlılık, kolay test (`:memory:`), atomik yazma, çökmeye dayanıklı (WAL).
 - Eksi: Ana thread'de sorgu; ağır sorgular (2.000 öğe ızgarası) için indeks ve ölçüm şart (perf testleri T-016).
+
+## Güncelleme (2026-12-09, Batch 1–2 uyumu; T-006/T-009)
+Karar değişmedi; uygulamadaki ayrıntılar (ayrıntı: `docs/04-architecture.md` "Veri modeli" → "Göç ve erişim kuralları"):
+- **Gömme:** Göçler `data.qrc` ile değil `qt_add_resources(makara_data "makara_migrations" PREFIX "/migrations" ...)`
+  ile gömülür (`src/CMakeLists.txt`). Yeni göç dosyası bu listeye elle eklenir; adlar 1..N boşluksuz olmalıdır.
+- **Şema v1'e eklenenler:** `library_folders` için uuid/mod tutarlılık `CHECK`'i, path modu için kısmi UNIQUE
+  `idx_folders_path`, `external_subtitles(file_id)` için `idx_subtitles_file`.
+- **Boş string → NULL:** Repository'ler boş metni NULL saklar, NULL'ı null `QString` okur.
+- **Göçlerde yabancı anahtar uyarısı:** Göçler `foreign_keys=ON` iken transaction içinde çalışır; transaction içinde
+  `PRAGMA foreign_keys=OFF` etkisizdir. "Tabloyu yeniden kur" kalıbındaki `DROP TABLE` (ör. `media_files`) `ON DELETE
+  CASCADE` ile bağlı satırları (`playback_state`, `external_subtitles`) siler. Böyle bir göç yazılmadan önce `Database`'e
+  göç başına bir işaretle "FK'yi transaction dışında kapat → göç → `PRAGMA foreign_key_check` → FK'yi aç" adımı ve
+  veri koruma testi eklenmelidir. `ADD COLUMN`, yeni tablo/indeks göçleri etkilenmez.
+- **Ek hata kodu:** DB, uygulamanın bildiğinden yeni bir şemadaysa `DatabaseSchemaTooNew` döner ve dosyaya dokunulmaz.
+- **Repository listesi:** `FolderRepository`, `MediaFileRepository`, `MetadataRepository`, `PlaybackStateRepository`,
+  `SubtitleRepository` (yukarıdaki `LibraryRepository` adı kullanılmadı).
+- **QSettings:** Her zaman `QSettings(AppPaths::settingsFile(), QSettings::IniFormat)` ile açılır (varsayılan kurucu
+  `organizationName` boş olduğu için yanlış dizine yazar). Kullanılan gruplar: `ui/language`, `window/`.

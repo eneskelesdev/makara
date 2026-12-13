@@ -1029,6 +1029,26 @@
         <source>Read from environment variable (%1)</source>
         <translation>Ortam değişkeninden okunuyor (%1)</translation>
     </message>
+    <message id="tmdb_remove">
+        <source>Remove key</source>
+        <translation>Anahtarı kaldır</translation>
+    </message>
+    <message id="tmdb_remove_title">
+        <source>Remove the saved TMDB API key?</source>
+        <translation>Kayıtlı TMDB API anahtarı kaldırılsın mı?</translation>
+    </message>
+    <message id="tmdb_remove_failed">
+        <source>Couldn’t remove the saved key.</source>
+        <translation>Kayıtlı anahtar kaldırılamadı.</translation>
+    </message>
+    <message id="tmdb_save_failed">
+        <source>Couldn’t save the key.</source>
+        <translation>Anahtar kaydedilemedi.</translation>
+    </message>
+    <message id="keychain_unavailable">
+        <source>The keyring is unavailable; credentials are kept in a file only you can read.</source>
+        <translation>Anahtar zinciri kullanılamıyor; bilgiler yalnızca sizin okuyabileceğiniz bir dosyada saklanıyor.</translation>
+    </message>
     <message id="tmdb_get_key">
         <source>You can get a key from Settings &gt; API in your themoviedb.org account.</source>
         <translation>Anahtarı themoviedb.org hesabının Ayarlar &gt; API bölümünden alabilirsin.</translation>
@@ -1212,6 +1232,70 @@
     <message id="search_shortcut_hint">
         <source>Ctrl F</source>
         <translation>Ctrl F</translation>
+    </message>
+    <message id="startup_error_title">
+        <source>Makara couldn’t start</source>
+        <translation>Makara açılamadı</translation>
+    </message>
+    <message id="startup_error_profile_dir">
+        <source>Profile folder</source>
+        <translation>Profil klasörü</translation>
+    </message>
+    <message id="startup_error_database_file">
+        <source>Database file</source>
+        <translation>Veritabanı dosyası</translation>
+    </message>
+    <message id="err_unknown">
+        <source>An unexpected error occurred.</source>
+        <translation>Beklenmeyen bir hata oluştu.</translation>
+    </message>
+    <message id="err_not_found">
+        <source>The file or folder wasn’t found.</source>
+        <translation>Dosya ya da klasör bulunamadı.</translation>
+    </message>
+    <message id="err_io">
+        <source>A folder or file couldn’t be created or read. Check the permissions and the free disk space.</source>
+        <translation>Bir klasör ya da dosya oluşturulamadı veya okunamadı. İzinleri ve boş disk alanını kontrol et.</translation>
+    </message>
+    <message id="err_db_open">
+        <source>The database is damaged or can’t be read.</source>
+        <translation>Veritabanı bozuk ya da okunamıyor.</translation>
+    </message>
+    <message id="err_db_migration">
+        <source>The database couldn’t be upgraded to this version of Makara. Your library data was not deleted.</source>
+        <translation>Veritabanı Makara’nın bu sürümüne yükseltilemedi. Kütüphane verilerin silinmedi.</translation>
+    </message>
+    <message id="err_db_too_new">
+        <source>The database was created by a newer version of Makara. Update Makara to open it.</source>
+        <translation>Veritabanı Makara’nın daha yeni bir sürümüyle oluşturulmuş. Açmak için Makara’yı güncelle.</translation>
+    </message>
+    <message id="err_db_query">
+        <source>A database operation failed.</source>
+        <translation>Bir veritabanı işlemi başarısız oldu.</translation>
+    </message>
+    <message id="err_offline">
+        <source>No connection. Check your internet connection and try again.</source>
+        <translation>Bağlantı yok. İnternet bağlantını kontrol edip tekrar dene.</translation>
+    </message>
+    <message id="err_timeout">
+        <source>The server didn’t answer in time. Try again later.</source>
+        <translation>Sunucu zamanında yanıt vermedi. Daha sonra tekrar dene.</translation>
+    </message>
+    <message id="err_unauthorized">
+        <source>The API key or the sign-in details are invalid.</source>
+        <translation>API anahtarı ya da giriş bilgileri geçersiz.</translation>
+    </message>
+    <message id="err_rate_limited">
+        <source>Too many requests. Try again in a little while.</source>
+        <translation>Çok fazla istek gönderildi. Biraz sonra tekrar dene.</translation>
+    </message>
+    <message id="err_server">
+        <source>The server reported an error. Try again later.</source>
+        <translation>Sunucu bir hata bildirdi. Daha sonra tekrar dene.</translation>
+    </message>
+    <message id="err_parse">
+        <source>The server sent an unexpected answer.</source>
+        <translation>Sunucudan beklenmeyen bir yanıt geldi.</translation>
     </message>
 </context>
 </TS>

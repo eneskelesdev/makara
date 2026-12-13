@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Makara
@@ -14,6 +15,7 @@ FocusScope {
     readonly property int gutter: bar.compact ? Theme.pageGutterSm : Theme.pageGutterLg
     property string activeTab: Router.activeTab
     property int unmatchedCount: 0
+    readonly property alias statusPill: statusPill
 
     implicitHeight: Theme.topbarHeight
     Accessible.role: Accessible.ToolBar
@@ -49,6 +51,8 @@ FocusScope {
     }
 
     RowLayout {
+        id: row
+
         anchors.fill: parent
         anchors.leftMargin: bar.gutter
         anchors.rightMargin: bar.gutter
@@ -105,6 +109,8 @@ FocusScope {
         }
 
         Row {
+            id: navRow
+
             spacing: Theme.space1
 
             NavTab {
@@ -149,6 +155,8 @@ FocusScope {
 
         // Place of the search field; T-041 makes it work (Ctrl+F, results).
         Rectangle {
+            id: searchField
+
             objectName: "searchField"
             Layout.preferredWidth: bar.compact ? Theme.searchWidthSm : Theme.searchWidth
             Layout.preferredHeight: Theme.searchHeight
@@ -211,6 +219,25 @@ FocusScope {
             ghost: true
             highlighted: bar.activeTab === "settings"
             onClicked: Router.openSettings()
+        }
+    }
+
+    // Status pill while the library is scanned (US-003), right before the search field in the free space after the
+    // tabs (outside the RowLayout: it never squeezes the tabs; when the room is short it drops its bar, then elides).
+    // Gone when the scan ends. There is no Library without an AppContext (tools, QML loaded on its own).
+    Loader {
+        id: statusPill
+
+        readonly property real availableWidth: Math.max(0, searchField.x - (navRow.x + navRow.width) - 2 * Theme.space6)
+
+        objectName: "scanStatusPill"
+        x: row.x + searchField.x - Theme.space6 - statusPill.width
+        anchors.verticalCenter: parent.verticalCenter
+        active: !!Library && Library.scanning
+        visible: statusPill.active
+        sourceComponent: ScanStatusPill {
+            scanState: Library.scanState
+            availableWidth: statusPill.availableWidth
         }
     }
 }

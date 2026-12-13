@@ -6,7 +6,9 @@
 #include <memory>
 
 class AppContext;
+class FakeTmdbServer;
 class FakeVolumeSource;
+class InMemorySecretStore;
 class LanguageManager;
 class QmlTestEnvironment;
 class QQmlEngine;
@@ -18,6 +20,9 @@ class QQmlEngine;
 // data directory, FakeVolumeSource, real file system) installed as AppContext::current(), so the QML singletons'
 // create() functions (Router, WindowGeometry, Folders, ...) return its objects. QmlTestEnvironment (`import
 // MakaraTest`, singleton `TestEnv`) lets QML tests script the fakes.
+// TMDB (T-014): a FakeTmdbServer on a free local port is the AppContext's TMDB endpoint, secrets live in an
+// InMemorySecretStore that starts with the key "test-key-0000" (so Home shows no "no key" banner unless a test clears
+// it), MAKARA_TMDB_API_KEY is ignored (empty environment key) and the key is loaded at once.
 class TestAppContext
 {
 public:
@@ -33,6 +38,13 @@ public:
     [[nodiscard]] AppContext &appContext() const;
     [[nodiscard]] FakeVolumeSource &volumes() const;
     [[nodiscard]] QmlTestEnvironment &environment() const;
+    [[nodiscard]] InMemorySecretStore &secrets() const;
+    // nullptr while the server is "offline" (setTmdbOnline(false)).
+    [[nodiscard]] FakeTmdbServer *tmdbServer() const;
+    // false: the fake server stops listening (connections refused = no network); true: it listens on the same port.
+    bool setTmdbOnline(bool online);
+
+    static constexpr const char *kTestTmdbKey = "test-key-0000";
 
     // The context of the engine that is currently running a QML test (nullptr outside qmlEngineAvailable..cleanup).
     [[nodiscard]] static TestAppContext *current();
@@ -41,7 +53,10 @@ private:
     QQmlEngine *m_engine;
     TempDataDir m_dataDir;
     std::unique_ptr<LanguageManager> m_languages;
-    FakeVolumeSource *m_volumes = nullptr; // owned by m_appContext
+    FakeVolumeSource *m_volumes = nullptr;    // owned by m_appContext
+    InMemorySecretStore *m_secrets = nullptr; // owned by m_appContext
+    std::unique_ptr<FakeTmdbServer> m_tmdbServer;
+    quint16 m_tmdbPort = 0;
     std::unique_ptr<AppContext> m_appContext;
     std::unique_ptr<QmlTestEnvironment> m_environment;
     TestAppContext *m_previous;

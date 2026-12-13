@@ -75,3 +75,21 @@ NVIDIA'da render için PRIME offload ortam değişkenleri gerekir. hwdec yollar�
   kaydeden bir tekrar ölçümü takip işi.
 - MpvQt'nin `ready` sinyalinden (render bağlamı hazır) önce `loadfile` yapılırsa `vo=libmpv` render bağlamı bulamaz ve
   video izi kapanır (yalnızca ses çalar). `PlayerPage` motoru `ready`'den sonra bağlar; T-023 bunu korumalı.
+
+## Güncelleme (2026-12-09, T-004/T-005 arayüz ekleri)
+Karar değişmedi. Yukarıdaki `PlayerEngine` taslağına göre gerçek arayüzdeki farklar (`src/player/PlayerEngine.h`;
+özet: `docs/04-architecture.md` "Oynatıcı"):
+- `SeekMode {Absolute, Relative}` ve `EndReason {Eof, Stopped, Error}` sınıf içi `Q_ENUM`'lardır; `seek`'in varsayılanı
+  `Absolute`.
+- `virtual PlaybackDiagnostics diagnostics() const = 0` eklendi: son yayılan değeri geç bağlanan gözlemcilere verir.
+- `PlaybackDiagnostics`'e `hwdecRequested` (uygulanan `hwdec` seçeneği), `glVendor` (GL_VENDOR; `glRenderer` ile
+  birlikte render thread'inde bir kez okunur) ve `firstFrameMs` (`load()` → ilk `video-reconfig`, ms; -1 = yok) eklendi.
+- **Weak client:** MpvQt 1.1.1 `endFile` yalnız "eof"/"error" verdiği için `MpvEngine` aynı çekirdeğe yalnız
+  `MPV_EVENT_END_FILE` dinleyen bir `mpv_create_weak_client` açar (neden + hata kodu). `~MpvEngine` bu istemciyi
+  controller yok edilmeden önce kapatır (`mpv_terminate_destroy` tüm istemcileri bekler).
+- **Kesik dosya kuralı:** EOF, bilinen en ileri konum süreden ≥2 sn önce ve %90'dan önce gelirse `EndReason::Error`.
+- `load()` sonrası önceki dosyanın gecikmiş konum/süre sinyalleri ve `endOfFile(Stopped)` gelebilir; tüketiciler
+  yeni dosyanın `fileLoaded`'ına kadar konum/süreyi yok sayar.
+- Seçenekler `mpv_initialize` sonrası uygulanır (MpvQt araya girme izni vermez); bu yüzden `load-scripts=no` yerleşik
+  Lua betiklerini (stats/console) engellemez. Gerekirse geri dönüş planı (kendi controller'ımız) değerlendirilir.
+- hwdec önceliği `HwdecConfig` ile uygulanır: `--hwdec` > `MAKARA_HWDEC` > `auto-safe` (boş değerler yok sayılır).

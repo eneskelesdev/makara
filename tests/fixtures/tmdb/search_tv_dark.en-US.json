@@ -1,0 +1,74 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/dark_backdrop.jpg",
+      "genre_ids": [
+        80,
+        18,
+        10765,
+        9648
+      ],
+      "id": 70523,
+      "origin_country": [
+        "DE"
+      ],
+      "original_language": "de",
+      "original_name": "Dark",
+      "overview": "The disappearance of two children in a small town exposes the secrets of four families across time.",
+      "popularity": 90.0,
+      "poster_path": "/dark_poster_default.jpg",
+      "first_air_date": "2017-12-01",
+      "name": "Dark",
+      "vote_average": 8.4,
+      "vote_count": 7000
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/tv61889_backdrop.jpg",
+      "genre_ids": [
+        10765,
+        18,
+        10759
+      ],
+      "id": 61889,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Dark Matter",
+      "overview": "",
+      "popularity": 30.0,
+      "poster_path": "/tv61889_poster_default.jpg",
+      "first_air_date": "2015-06-12",
+      "name": "Dark Matter",
+      "vote_average": 7.0,
+      "vote_count": 900
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/tv154521_backdrop.jpg",
+      "genre_ids": [
+        80,
+        18,
+        9648
+      ],
+      "id": 154521,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Dark Winds",
+      "overview": "",
+      "popularity": 25.0,
+      "poster_path": "/tv154521_poster_default.jpg",
+      "first_air_date": "2022-06-12",
+      "name": "Dark Winds",
+      "vote_average": 7.6,
+      "vote_count": 300
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 3
+}

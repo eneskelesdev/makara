@@ -156,7 +156,7 @@ Item {
         }
 
         function test_placeholdersForUnbuiltSections() {
-            for (const key of ["tmdb", "subtitles", "about"]) {
+            for (const key of ["subtitles", "about"]) {
                 Router.openSettings(key);
                 const section = part(key + "Section");
                 verify(section.visible);

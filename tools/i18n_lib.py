@@ -160,5 +160,187 @@ def make_message(msg_id, source, forms, numerus, finished=True):
     return element
 
 
-# qsTrId("id") (QML), qtTrId("id") (C++) and the deferred QT_TRID_NOOP("id") / QT_TRID_N_NOOP("id") (both).
-ID_CALL = re.compile(r"""\b(?:q[st]TrId|QT_TRID(?:_N)?_NOOP)\s*\(\s*(["'])((?:\\.|(?!\1).)*)\1""")
+# Names of the ID-based calls: qsTrId("id") (QML), qtTrId("id") (C++) and the deferred QT_TRID_NOOP("id") /
+# QT_TRID_N_NOOP("id") (both).
+ID_CALL_NAME = re.compile(r"q[st]TrId|QT_TRID(?:_N)?_NOOP")
+
+
+class Token:
+    """One significant token of a source file (comments and whitespace are not tokens).
+
+    kind: "id" (identifier/keyword), "num", "str" (quote is ' or "), "tpl" (template literal), "regex", "op".
+    For "str" and "tpl", `body` is the text between the delimiters, escapes kept as written.
+    `nl_before` is true when a line break (or a comment containing one) separates the token from the previous one.
+    """
+
+    __slots__ = ("kind", "text", "line", "nl_before", "quote", "body")
+
+    def __init__(self, kind, text, line, nl_before, quote=None, body=None):
+        self.kind = kind
+        self.text = text
+        self.line = line
+        self.nl_before = nl_before
+        self.quote = quote
+        self.body = body
+
+    def is_op(self, *texts):
+        return self.kind == "op" and self.text in texts
+
+    def __repr__(self):
+        return f"Token({self.kind}, {self.text!r}, line {self.line})"
+
+
+class Comment:
+    """A // or /* */ comment; `index` is the number of tokens before it (its position in the token stream)."""
+
+    __slots__ = ("text", "line", "index")
+
+    def __init__(self, text, line, index):
+        self.text = text
+        self.line = line
+        self.index = index
+
+
+_SPACE = re.compile(r"[ \t\r\f\v]+")
+_LINE_COMMENT = re.compile(r"//[^\n]*")
+_BLOCK_COMMENT = re.compile(r"/\*.*?(?:\*/|\Z)", re.S)
+_IDENT = re.compile(r"(?:[^\W\d]|\$)[\w$]*")
+_NUMBER_JS = re.compile(r"\d[\w.]*")
+_NUMBER_CPP = re.compile(r"\d(?:[\w.]|'(?=\w))*")  # digit separators: 1'000'000
+_STRING = {q: re.compile(q + r"(?:\\.|[^" + q + r"\\\n])*" + q + "?", re.S) for q in "\"'"}
+_RAW_PREFIXES = {"R", "LR", "uR", "UR", "u8R"}
+_RAW_STRING = re.compile(r'"([^()\\\s]{0,16})\(')
+_REGEX = re.compile(r"/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[\w$]*")
+_OPERATOR = re.compile(
+    r">>>=|===|!==|\*\*=|<<=|>>=|>>>|\.\.\.|->\*|::|->|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.(?!\d)|\+\+|--"
+    r"|[-+*/%&|^]=|\*\*|<<|>>|."
+)
+# Keywords after which `/` starts a regular expression literal rather than a division (JS).
+_REGEX_AFTER_KEYWORDS = {"return", "typeof", "case", "in", "of", "new", "delete", "void", "throw", "else", "do"}
+
+
+def _skip_template(text, i):
+    """End index (exclusive) of the template literal starting at text[i] == '`'; unterminated runs to the end."""
+    n = len(text)
+    i += 1
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+        elif ch == "`":
+            return i + 1
+        elif text.startswith("${", i):
+            i = _skip_substitution(text, i + 2)
+        else:
+            i += 1
+    return n
+
+
+def _skip_substitution(text, i):
+    """End index (exclusive) of a `${ ... }` substitution whose body starts at text[i]."""
+    n = len(text)
+    depth = 1
+    while i < n:
+        ch = text[i]
+        if ch in "\"'":
+            i = _STRING[ch].match(text, i).end()
+            continue
+        if ch == "`":
+            i = _skip_template(text, i)
+            continue
+        if text.startswith("//", i):
+            i = _LINE_COMMENT.match(text, i).end()
+            continue
+        if text.startswith("/*", i):
+            i = _BLOCK_COMMENT.match(text, i).end()
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def tokenize_source(text, cpp=False):
+    """Splits C++ (cpp=True) or QML/JS source into (tokens, comments).
+
+    Comments and string/template/regex literals are recognised as a whole, so text inside them is never mistaken for
+    code and vice versa. Not a full lexer: it only has to be right about where literals and comments start and end.
+    C++: raw strings (R"x(...)x") and digit separators. JS: template literals (with nested `${}`) and regex literals.
+    """
+    tokens, comments = [], []
+    n = len(text)
+    i = 0
+    line = 1
+    nl_before = True
+    number = _NUMBER_CPP if cpp else _NUMBER_JS
+
+    def add(kind, end, **extra):
+        nonlocal i, line, nl_before
+        tok_text = text[i:end]
+        tokens.append(Token(kind, tok_text, line, nl_before, **extra))
+        line += tok_text.count("\n")
+        nl_before = False
+        i = end
+
+    while i < n:
+        ch = text[i]
+        if ch == "\n":
+            line += 1
+            nl_before = True
+            i += 1
+            continue
+        match = _SPACE.match(text, i)
+        if match:
+            i = match.end()
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] in "/*":
+            match = (_LINE_COMMENT if text[i + 1] == "/" else _BLOCK_COMMENT).match(text, i)
+            comment = match.group()
+            comments.append(Comment(comment, line, len(tokens)))
+            if "\n" in comment:
+                line += comment.count("\n")
+                nl_before = True
+            i = match.end()
+            continue
+        if ch in "\"'":
+            end = _STRING[ch].match(text, i).end()
+            closed = end - i >= 2 and text[end - 1] == ch
+            add("str", end, quote=ch, body=text[i + 1 : end - 1 if closed else end])
+            continue
+        if ch == "`" and not cpp:
+            end = _skip_template(text, i)
+            closed = text[end - 1] == "`" and end - i >= 2
+            add("tpl", end, quote=ch, body=text[i + 1 : end - 1 if closed else end])
+            continue
+        match = _IDENT.match(text, i)
+        if match:
+            raw = _RAW_STRING.match(text, match.end()) if cpp and match.group() in _RAW_PREFIXES else None
+            if raw:
+                closing = ")" + raw.group(1) + '"'
+                stop = text.find(closing, raw.end())
+                end = n if stop < 0 else stop + len(closing)
+                add("str", end, quote='"', body=text[raw.end() : stop if stop >= 0 else n])
+            else:
+                add("id", match.end())
+            continue
+        match = number.match(text, i)
+        if match:
+            add("num", match.end())
+            continue
+        if ch == "/" and not cpp:
+            prev = tokens[-1] if tokens else None
+            regex_allowed = (
+                prev is None
+                or (prev.kind == "op" and prev.text not in (")", "]", "}", "++", "--"))
+                or (prev.kind == "id" and prev.text in _REGEX_AFTER_KEYWORDS)
+            )
+            match = _REGEX.match(text, i) if regex_allowed else None
+            if match:
+                add("regex", match.end())
+                continue
+        add("op", _OPERATOR.match(text, i).end())
+    return tokens, comments

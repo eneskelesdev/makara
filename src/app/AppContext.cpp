@@ -4,11 +4,25 @@
 #include "Clock.h"
 #include "Database.h"
 #include "library/FolderService.h"
+#include "library/MatchService.h"
+#include "library/ScanService.h"
+#include "library/TmdbKeyProvider.h"
+#include "net/HttpClient.h"
+#include "net/ImageCache.h"
 #include "platform/AppPaths.h"
+#include "platform/FallbackSecretStore.h"
+#include "platform/FileSecretStore.h"
 #include "platform/FileSystemProbe.h"
+#include "platform/KeychainSecretStore.h"
+#include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
+#include "platform/SecretStore.h"
+#include "ui/HomeViewModel.h"
 #include "ui/Router.h"
+#include "ui/TmdbSettingsViewModel.h"
 #include "ui/WindowGeometry.h"
+
+#include <QNetworkAccessManager>
 
 #include <utility>
 
@@ -21,6 +35,7 @@ AppContext::AppContext(Parts parts)
 {
     Q_ASSERT(m_parts.database);
     Q_ASSERT(m_parts.volumes);
+    Q_ASSERT(m_parts.secrets);
     if (!m_parts.clock) {
         m_parts.clock = &SystemClock::instance();
     }
@@ -32,6 +47,31 @@ AppContext::AppContext(Parts parts)
     // Resolves every folder against the first volume list right away (start-up order, step 2).
     m_folders = std::make_unique<FolderService>(*m_parts.database, *m_parts.volumes, *m_parts.clock, *m_parts.probe,
                                                 FolderService::Options{.subtitlesDir = m_parts.subtitlesDir});
+    m_scans = std::make_unique<ScanService>(
+        *m_parts.database, *m_folders, *m_parts.clock,
+        ScanService::Options{.batchSize = m_parts.scanBatchSize, .followScanRequests = m_parts.scanAddedFolders});
+    m_network = std::make_unique<QNetworkAccessManager>();
+    m_http = std::make_unique<HttpClient>(*m_network, HttpClient::Options{});
+    m_tmdb = std::make_unique<TmdbClient>(*m_http, m_parts.tmdbEndpoints ? *m_parts.tmdbEndpoints
+                                                                         : TmdbClient::Endpoints::fromEnvironment());
+    m_tmdbKeys = std::make_unique<TmdbKeyProvider>(*m_parts.secrets, *m_tmdb,
+                                                   m_parts.tmdbEnvironmentKey ? *m_parts.tmdbEnvironmentKey
+                                                                              : TmdbKeyProvider::environmentKey());
+    m_tmdbSettings = std::make_unique<TmdbSettingsViewModel>(*m_tmdbKeys);
+    m_images = std::make_unique<ImageCache>(*m_http, *m_tmdb,
+                                            m_parts.imagesDir.isEmpty() ? AppPaths::imagesDir() : m_parts.imagesDir);
+    std::function<QString()> language = m_parts.metadataLanguage;
+    if (!language) {
+        language = [] {
+            const LanguageManager *languages = LanguageManager::current();
+            return languages ? languages->effectiveLanguage() : QStringLiteral("en");
+        };
+    }
+    m_matches = std::make_unique<MatchService>(
+        *m_parts.database, *m_tmdb, *m_images, *m_tmdbKeys, m_scans.get(), *m_parts.clock,
+        MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
+    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
+                                             m_images->imagesDir(), HomeViewModel::Options{});
 }
 
 AppContext::~AppContext()
@@ -39,7 +79,21 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
-    // Services go before the database and the volume source they use.
+    // Home follows the services below.
+    m_home.reset();
+    // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
+    // its file writes.
+    m_matches.reset();
+    m_images.reset();
+    // The key owner and its view-model before the client and the store they use.
+    m_tmdbSettings.reset();
+    m_tmdbKeys.reset();
+    // Network clients first (pending requests are cancelled), the manager they use after them.
+    m_tmdb.reset();
+    m_http.reset();
+    m_network.reset();
+    // Services go before the database and the volume source they use; the scan (waits for its worker) first.
+    m_scans.reset();
     m_folders.reset();
     m_windowGeometry.reset();
     m_router.reset();
@@ -61,6 +115,15 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .probe = nullptr,
         .settingsFile = AppPaths::settingsFile(),
         .subtitlesDir = AppPaths::subtitlesDir(),
+        .scanBatchSize = 200,
+        .scanAddedFolders = true,
+        .tmdbEndpoints = std::nullopt,
+        .secrets = std::make_unique<FallbackSecretStore>(std::make_unique<KeychainSecretStore>(),
+                                                         std::make_unique<FileSecretStore>(AppPaths::secretsFile())),
+        .tmdbEnvironmentKey = std::nullopt,
+        .imagesDir = AppPaths::imagesDir(),
+        .metadataLanguage = {},
+        .autoMatch = true,
     });
 }
 
@@ -87,6 +150,51 @@ WindowGeometry &AppContext::windowGeometry() const
 FolderService &AppContext::folders() const
 {
     return *m_folders;
+}
+
+ScanService &AppContext::scans() const
+{
+    return *m_scans;
+}
+
+HttpClient &AppContext::http() const
+{
+    return *m_http;
+}
+
+TmdbClient &AppContext::tmdb() const
+{
+    return *m_tmdb;
+}
+
+SecretStore &AppContext::secrets() const
+{
+    return *m_parts.secrets;
+}
+
+TmdbKeyProvider &AppContext::tmdbKeys() const
+{
+    return *m_tmdbKeys;
+}
+
+TmdbSettingsViewModel &AppContext::tmdbSettings() const
+{
+    return *m_tmdbSettings;
+}
+
+ImageCache &AppContext::images() const
+{
+    return *m_images;
+}
+
+MatchService &AppContext::matches() const
+{
+    return *m_matches;
+}
+
+HomeViewModel &AppContext::home() const
+{
+    return *m_home;
 }
 
 AppContext *AppContext::current()

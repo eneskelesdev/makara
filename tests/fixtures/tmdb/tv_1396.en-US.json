@@ -1,0 +1,158 @@
+{
+  "adult": false,
+  "backdrop_path": "/breaking_bad_backdrop.jpg",
+  "created_by": [],
+  "episode_run_time": [
+    45,
+    47
+  ],
+  "first_air_date": "2008-01-20",
+  "genres": [
+    {
+      "id": 18,
+      "name": "Drama"
+    },
+    {
+      "id": 80,
+      "name": "Crime"
+    }
+  ],
+  "homepage": "",
+  "id": 1396,
+  "in_production": false,
+  "languages": [
+    "en"
+  ],
+  "last_air_date": "2013-09-27",
+  "name": "Breaking Bad",
+  "networks": [],
+  "number_of_episodes": 62,
+  "number_of_seasons": 5,
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_name": "Breaking Bad",
+  "overview": "A chemistry teacher facing a grim diagnosis turns to crime to secure his family's future.",
+  "popularity": 210.0,
+  "poster_path": "/breaking_bad_poster_default.jpg",
+  "seasons": [
+    {
+      "air_date": "2009-02-17",
+      "episode_count": 9,
+      "id": 139600,
+      "name": "Specials",
+      "overview": "",
+      "poster_path": "/breaking_bad_s0_poster.jpg",
+      "season_number": 0,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2008-01-20",
+      "episode_count": 7,
+      "id": 139601,
+      "name": "Season 1",
+      "overview": "",
+      "poster_path": "/breaking_bad_s1_poster.jpg",
+      "season_number": 1,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2009-03-08",
+      "episode_count": 13,
+      "id": 139602,
+      "name": "Season 2",
+      "overview": "",
+      "poster_path": "/breaking_bad_s2_poster.jpg",
+      "season_number": 2,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2010-03-21",
+      "episode_count": 13,
+      "id": 139603,
+      "name": "Season 3",
+      "overview": "",
+      "poster_path": "/breaking_bad_s3_poster.jpg",
+      "season_number": 3,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2011-07-17",
+      "episode_count": 13,
+      "id": 139604,
+      "name": "Season 4",
+      "overview": "",
+      "poster_path": "/breaking_bad_s4_poster.jpg",
+      "season_number": 4,
+      "vote_average": 0
+    },
+    {
+      "air_date": "2012-07-15",
+      "episode_count": 16,
+      "id": 139605,
+      "name": "Season 5",
+      "overview": "",
+      "poster_path": "/breaking_bad_s5_poster.jpg",
+      "season_number": 5,
+      "vote_average": 0
+    }
+  ],
+  "status": "Ended",
+  "tagline": "",
+  "type": "Scripted",
+  "vote_average": 8.9,
+  "vote_count": 15000,
+  "images": {
+    "backdrops": [
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/breaking_bad_backdrop.jpg",
+        "vote_average": 5.4,
+        "vote_count": 4,
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": "en",
+        "file_path": "/breaking_bad_backdrop_en.jpg",
+        "vote_average": 5.1,
+        "vote_count": 4,
+        "width": 3840
+      }
+    ],
+    "logos": [],
+    "posters": [
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "tr",
+        "file_path": "/breaking_bad_poster_tr.jpg",
+        "vote_average": 5.5,
+        "vote_count": 4,
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": null,
+        "file_path": "/breaking_bad_poster_null.jpg",
+        "vote_average": 5.4,
+        "vote_count": 4,
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "en",
+        "file_path": "/breaking_bad_poster_en.jpg",
+        "vote_average": 5.3,
+        "vote_count": 4,
+        "width": 2000
+      }
+    ]
+  }
+}

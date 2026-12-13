@@ -7,7 +7,7 @@ import Makara
 // Settings (S-08): one page with a section navigation on the left (Genel · Kütüphane · TMDB · Altyazılar · Hakkında)
 // and the current section on the right. Router.openSettings(section) opens the page on a section; with the page
 // already open it only switches the section (Router.settingsSectionChanged), so the page object stays. Sections not
-// built yet (TMDB T-014, Subtitles T-038, About T-035) show a placeholder.
+// built yet (Subtitles T-038, About T-035) show a placeholder.
 AppPage {
     id: page
 
@@ -15,6 +15,7 @@ AppPage {
     property string section: "general"
     readonly property alias generalSection: generalSection
     readonly property alias librarySection: librarySection
+    readonly property alias tmdbSection: tmdbSection
     readonly property alias navigation: navigation
 
     objectName: "settingsPage"
@@ -120,11 +121,11 @@ AppPage {
                 visible: page.section === "library"
             }
 
-            PlaceholderSection {
-                objectName: "tmdbSection"
-                key: "tmdb"
-                //% "TMDB"
-                title: qsTrId("set_tmdb")
+            TmdbSection {
+                id: tmdbSection
+
+                width: main.width
+                visible: page.section === "tmdb"
             }
 
             PlaceholderSection {

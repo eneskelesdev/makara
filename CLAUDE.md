@@ -18,7 +18,7 @@ Tüm bağımlılıklar Ubuntu 26.04 apt paketlerinden gelir; vendoring/FetchCont
 sudo apt install \
   cmake ninja-build ccache \
   qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
-  qt6-svg-dev qt6-httpserver-dev \
+  qt6-svg-dev qt6-httpserver-dev qt6-websockets-dev \
   qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window \
   qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-effects qml6-module-qtquick-shapes \
   qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qtcore qml6-module-qttest \
@@ -79,7 +79,7 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
   QML dosyaları `PascalCase.qml`, id'ler `camelCase`.
 - Uyarılar hata gibi ele alınır (`-Wall -Wextra -Wpedantic`; dev preset'te `-Werror`).
 - İş akışında istisna fırlatma yok; başarısız olabilen işlemler `std::expected<T, Error>` döner (ADR-010).
-- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`, `.ui`).
+- `qDebug` yerine kategori logları: `qCInfo(lcScan) << ...` (`makara.player`, `.scan`, `.net`, `.volume`, `.db`, `.i18n`, `.ui`, `.secrets`).
 
 ### Mimari kuralları (ADR-010)
 - QML'de iş kuralı yazma. QML yalnızca C++ view-model/singleton'ları çağırır ve gösterir.
@@ -110,6 +110,7 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Çoğul: `qsTrId("ep_count", n)` + `.ts`'te numerus. Sayı/süre biçimi yalnızca `Fmt` singleton'ı ile (TR virgül, EN nokta).
 - `Fmt` çağıran bağlama dil değişimini `revision` ile izler: `text: { Fmt.revision; return Fmt.speed(x); }` (virgül ifadesi değil; ADR-008).
 - Artık kullanılmayan bir kimliği silmek için iki `.ts` dosyasından elle kaldır (lupdate kataloğu kimlikleri kendiliğinden silmez).
+- `i18n_check` handler içi atamaları (`text = "x"`), `Binding { value: ... }` ve metin adı taşımayan özellikleri taramaz; bunlar review'da elle kontrol edilir. `i18n-allow` gerekçeli olmalı ve mümkünse literal'in kendi satırında durmalı.
 - Rozetlerde büyük harf dönüşümü yok (`font.capitalization` kullanma).
 - İstisna: TMDB atıf cümlesi İngilizce sabit kalır (US-025).
 

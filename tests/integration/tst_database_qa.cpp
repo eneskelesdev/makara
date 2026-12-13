@@ -86,18 +86,17 @@ bool writeFile(const QString &path, const QByteArray &content)
     return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(content) == content.size();
 }
 
+// Newest built-in schema version (0002_scan.sql since T-012).
+constexpr int kLatest = 2;
+
+// Copies the built-in v1 migration (the fixtures' 0002_test.sql builds on schema v1; the shipped 0002 is T-012's).
 bool copyBuiltInMigrations(const QString &dir)
 {
     if (!QDir().mkpath(dir)) {
         return false;
     }
-    const QDir builtIn(u":/migrations"_s);
-    for (const QString &name : builtIn.entryList({u"*.sql"_s}, QDir::Files)) {
-        if (!QFile::copy(builtIn.filePath(name), QDir(dir).filePath(name))) {
-            return false;
-        }
-    }
-    return true;
+    const QString name = u"0001_initial.sql"_s;
+    return QFile::copy(QDir(u":/migrations"_s).filePath(name), QDir(dir).filePath(name));
 }
 
 // Path, size and mtime of everything below `dir` (the library folder must look exactly the same afterwards).
@@ -250,8 +249,10 @@ private slots:
                                   "VALUES ('path', '/dup', '/dup', 2);\n"));
         const QString path = freshPath();
         {
-            // v1 data first (only the shipped migration).
-            auto db = Database::open(path);
+            // v1 data first (only the shipped v1 migration).
+            const QString v1 = m_dir.filePath(u"m-chain-v1"_s);
+            QVERIFY(copyBuiltInMigrations(v1));
+            auto db = Database::open(path, Database::Options{.migrationsDir = v1});
             REQUIRE_OK(db);
             REQUIRE_OK((*db)->execute(u"INSERT INTO library_folders (identity_mode, rel_path, last_abs_path, "
                                       u"added_at) VALUES ('path', '/Filmler', '/Filmler', 1)"_s));
@@ -293,7 +294,7 @@ private slots:
             REQUIRE_OK(db);
             REQUIRE_OK((*db)->execute(u"INSERT INTO library_folders (identity_mode, rel_path, last_abs_path, "
                                       u"added_at) VALUES ('path', '/x', '/x', 1)"_s));
-            REQUIRE_OK((*db)->execute(u"PRAGMA user_version = 2"_s));
+            REQUIRE_OK((*db)->execute(QStringLiteral("PRAGMA user_version = %1").arg(kLatest + 1)));
         }
         const QStringList connectionsBefore = QSqlDatabase::connectionNames();
         for (int round = 0; round < 2; ++round) {
@@ -301,18 +302,19 @@ private slots:
             auto db = Database::open(path);
             QVERIFY(!db);
             QCOMPARE(db.error().code, ErrorCode::DatabaseSchemaTooNew);
-            QVERIFY2(db.error().detail.contains(u"2"_s) && db.error().detail.contains(u"1"_s),
+            QVERIFY2(db.error().detail.contains(QString::number(kLatest + 1)) &&
+                         db.error().detail.contains(QString::number(kLatest)),
                      qPrintable(db.error().detail));
             QCOMPARE(log.count(u"applied migration"_s), 0);
         }
         QCOMPARE(QSqlDatabase::connectionNames(), connectionsBefore);
-        QCOMPARE(rawScalar(path, u"PRAGMA user_version"_s).toInt(), 2);
+        QCOMPARE(rawScalar(path, u"PRAGMA user_version"_s).toInt(), kLatest + 1);
         QCOMPARE(rawScalar(path, u"SELECT rel_path FROM library_folders"_s).toString(), u"/x"_s);
         // Boundary: exactly the latest version opens.
-        QCOMPARE(rawScalar(path, u"PRAGMA user_version = 1"_s), QVariant());
+        QCOMPARE(rawScalar(path, QStringLiteral("PRAGMA user_version = %1").arg(kLatest)), QVariant());
         auto db = Database::open(path);
         REQUIRE_OK(db);
-        QCOMPARE((*db)->schemaVersion(), 1);
+        QCOMPARE((*db)->schemaVersion(), kLatest);
     }
 
     // ------------------------------------------------------------------------------------------- schema
@@ -344,7 +346,9 @@ private slots:
                                                     u"unmatched_reason"_s,
                                                     u"manual_match"_s,
                                                     u"movie_id"_s,
-                                                    u"episode_id"_s};
+                                                    u"episode_id"_s,
+                                                    u"parsed_season_assumed"_s,
+                                                    u"is_extra"_s};
         QTest::newRow("movies") << u"movies"_s
                                 << QStringList{
                                        u"id"_s,          u"tmdb_id"_s,       u"title"_s,         u"original_title"_s,

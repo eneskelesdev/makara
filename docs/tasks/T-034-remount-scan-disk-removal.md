@@ -45,3 +45,6 @@ kaldığı yer kaydedilmeli, uygulama donmamalı ve kullanıcı bilgilendirilmel
 ## Önceki görevlerden aktarılan notlar
 
 - (T-009 review) Ayarlar > Kütüphane'deki yeniden tarama / eksik dosyaları temizle kartı ve `rescanAll()` T-009'da yapılmadı; prototip S-08'e göre burada ekle.
+- (T-012 review) Ayarlar "Yeniden tara" düğmesini `Scanner.rescanAll()`'a bağla. Klasör yeniden `Online` olunca `scanFolder` çağrılmalı; iptal edilen tarama bugün kendiliğinden yeniden başlamıyor.
+- (T-012 review, minor) Askıdaki ağ paylaşımında worker `readdir` içinde takılırsa iptal gerçekleşmez; kuyruk durur, kapanışta `waitForFinished()` süresiz bekler (`ScanService.cpp:132-138`, `:295-303`). Ayrıca tarama her klasör öncesi `FolderService::refresh()` çağırıyor ve bu ana thread'de dosya sistemine dokunuyor (`isReadableDir`; `ScanService.cpp:168`, `:184`): askıdaki paylaşımda UI donabilir. İptal/kapanış zaman aşımı ve refresh'i ana thread'den çıkarmayı ele al.
+- (T-014 review) Her QML testi artık bir `FakeTmdbServer` açıyor (-j8'de yük artışı). Duvar saati eşikli testler (`tst_http_client::rateLimiterPacesRequests`, `tst_database_perf`, `tst_scan_service`, `tst_tmdb_key_settings_qa.cpp:171`) -j8'de dalgalanıyor; sağlamlaştırma ayrı iş.

@@ -68,3 +68,44 @@ birbirine (ör. `MatchService` → `LanguageManager`) hedef döngüsü olmadan b
   bağlı olduğundan saf `core` değildir.
 - **`makara_app` hedefi** (T-005): `src/app/` altındaki `CommandLine` ve `DiagRun` statik kütüphanesi; `main.cpp`
   yürütülebilirin tek kaynağıdır. `makara_app` → `makara_services`. `AppContext` de buraya eklenecektir.
+
+## Güncelleme (2026-12-09, T-009 ve Batch 1–2 uyumu)
+- **`AppContext` yazıldı** (`src/app/AppContext.{h,cpp}`, `makara_app`): `Database`, `VolumeSource`, `Router`,
+  `WindowGeometry`, `FolderService`'in sahibidir; `createDefault()` gerçek grafiği kurar, `current()`/`setCurrent()`
+  QML kayıt struct'larının kaynağıdır. `LanguageManager` ve `LaunchContext` AppContext'e ait değildir; `main.cpp` onları
+  önce kurar (profil açılamazsa da çeviriler hazırdır).
+- **Bağımlılık yönü (T-046 notundaki zincirin tamamı):** `makara_qml` → `makara_app` → `makara_services` →
+  `makara_data` → `makara_core`. `makara_qml`, kayıt struct'larının `AppContext::current()`'i çağırabilmesi için
+  `makara_app`'e bağlanır; `makara_app` QML modülüne bağlanmaz.
+- **Katman listesi düzeltmesi:** Yukarıdaki "Karar" bölümünde `Fmt`'nin `src/core` altında sayılması hatalıdır (T-046);
+  ayrıca `src/ui` `makara_services` içindedir ve `src/app` servislerin **üstündedir** (composition root), madde 3'teki
+  sıra bağımlılık yönünü değil sorumluluk listesini gösterir.
+- **Loglama:** kategori listesine `makara.ui` (`src/ui/UiLog`, T-008) eklendi. ~~`makara.scan` ve `makara.net` henüz yok.~~
+  (Batch 3'te eklendi; aşağıdaki 2026-12-13 güncellemesi.)
+- ~~**`errorMessageId(ErrorCode)`** henüz yazılmadı; kullanıcıya hata gösteren ilk görev (T-047) ekler.~~ Yazıldı (T-047):
+  aşağıdaki 2026-12-13 güncellemesi.
+
+## Güncelleme (2026-12-13, Batch 3 sonu: T-011…T-016, T-047, T-049)
+- **`errorMessageId(ErrorCode)` yazıldı** (T-047): `src/core/ErrorMessages.{h,cpp}` (`makara_core`, yalnız Qt Core;
+  `QT_TRID_NOOP` + `//%`). Her `ErrorCode` kısa bir kullanıcı cümlesinin çeviri kimliğine eşlenir (`err_io`, `err_db_open`,
+  `err_db_migration`, `err_db_too_new`, `err_offline`, `err_timeout`, `err_unauthorized`, ...); gösterim
+  `qtTrId(errorMessageId(code))` (C++) ya da çevrilmiş metnin QML'e verilmesiyle. `Error::detail` hiçbir zaman gösterilmez.
+  Birim testi `tst_error_messages` her kimliğin iki `.ts`'te bitmiş çevirisi olduğunu doğrular. Servise özgü eşlemeler
+  (`FolderService::errorMessage(AddError)`) şimdilik ayrı kalır.
+- **Başlangıç hatası AppContext dışında** (T-047): `src/app/StartupError.{h,cpp}` (`makara_app`) pencere metinlerini C++'ta
+  kurar ve `qml/StartupErrorWindow.qml`'i AppContext'siz bir motorda gösterir; QML yalnız gösterir. `--diag-run` hatada
+  pencere açmaz (log + çıkış 1).
+- **Loglama:** `makara.scan` (`src/library/ScanLog`; eşleştirme logları da burada, `match:` önekiyle), `makara.net`
+  (`src/net/NetLog`) ve `makara.secrets` (`src/platform/SecretLog`) eklendi. Gizli bilgi en fazla son 4 karakter
+  (`src/core/Redact`: `redactSecret`, `redactUrl`, `scrubSecrets`).
+- **Thread modeli uygulandı:** tarama `QtConcurrent::run` worker'ında (`ScanService`: gezinme + ayrıştırma, değer tipi
+  `ScanBatch` ile döner; DB yazması ana thread'de toplu transaction); görsel dosyası yazma `ImageCache`'te worker'da
+  (`QSaveFile`). Bu yüzden `makara_services` `Qt6::Concurrent`'e bağlanır (qtbase; yeni paket yok). Ağ çağrıları
+  `QFuture<std::expected<T, Error>>` döner ve devamları `.then(this, ...)` ile ana thread'de çalışır.
+- **Async gizli bilgi arayüzü callback'lidir:** `SecretStore::read(key, ReadCallback)`, `write(key, value, WriteCallback)`,
+  `remove(key, WriteCallback)` (sinyal değil); callback çağrının içinde değil, daha sonra sahibin thread'inde çalışır
+  (ADR-007).
+- **Yeni QML singleton'ları (QML_FOREIGN deseni):** `Scanner` (`ScanService`, değer tipi `scanState`), `Matcher`
+  (`MatchService`, değer tipi `matchState`), `TmdbSettings` (`TmdbSettingsViewModel`), `Library` (`HomeViewModel`, değer
+  tipi `homeHero`, `RecentShelfModel`). Hepsi `AppContext::current()`'ten döner; AppContext yoksa `nullptr`.
+

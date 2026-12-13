@@ -308,6 +308,50 @@ QtObject {
     readonly property int radioSize: 18
     readonly property int radioBorderWidth: 2
     readonly property int radioDotSize: 8
+    // Form field (proto.css .field, .help): 6 px between label, input and help line, and between a help icon and its
+    // text.
+    readonly property int fieldGap: 6
+    // Home featured item (proto.css .hero, proto.js --hero-h; docs/03-design.md "Pencere boyutu"): height is a share of
+    // the window (74 % compact, 72 % wide); the text column is at most 760 px and 62 % (compact 66 %) of the width,
+    // the overview at most 640 px and 3 lines; the title wraps to at most 2 lines.
+    readonly property real heroHeightRatio: 0.72
+    readonly property real heroHeightRatioSm: 0.74
+    readonly property int heroBodyMaxWidth: 760
+    readonly property real heroBodyWidthRatio: 0.62
+    readonly property real heroBodyWidthRatioSm: 0.66
+    readonly property int heroOverviewMaxWidth: 640
+    readonly property int heroOverviewMaxLines: 3
+    readonly property int heroTitleMaxLines: 2
+    // Shelf track (proto.css .rail-track): room above / below the posters for the hover scale and the focus ring.
+    readonly property int shelfPaddingTop: 10
+    readonly property int shelfPaddingBottom: 14
+    // Placeholder poster (proto.css .placeholder): 32 px icon, 14 px padding, 10 px gap, title 18 px lines.
+    readonly property int placeholderIconSize: 32
+    readonly property int placeholderPadding: 14
+    readonly property int placeholderGap: 10
+    readonly property int placeholderTitleLine: 18
+    readonly property int placeholderTitleMaxLines: 4
+    // Top bar status pill (proto.css .status-pill): 32 px high, 12 px side padding, 56 px progress track.
+    readonly property int statusPillHeight: 32
+    readonly property int statusPillPadding: 12
+    readonly property int statusPillBarWidth: 56
+    readonly property int statusPillMaxWidth: 220
+    // Setup screen (s01-setup .setup, .hello, .step, .fan): 640 px column, 520 px lead text, 32 px step number with a
+    // 2 px ring; the poster fan is three 72 x 108 cards in a 200 x 120 box, the outer ones turned by 12 degrees.
+    readonly property int setupMaxWidth: 640
+    readonly property int setupLeadMaxWidth: 520
+    readonly property int setupStepNumberSize: 32
+    readonly property int setupStepNumberBorder: 2
+    readonly property int setupFanWidth: 200
+    readonly property int setupFanHeight: 120
+    readonly property int setupFanCardWidth: 72
+    readonly property int setupFanCardHeight: 108
+    readonly property int setupFanCardBorder: 2
+    readonly property int setupFanStep: 42
+    readonly property int setupFanFirstX: 22
+    readonly property real setupFanAngle: 12
+    // Dark check mark on a success-colored circle (s01-setup .step.done .s-num).
+    readonly property color colorTextOnSuccess: "#07210F"
     // Diagnostics panel (T-005 spike, Ctrl+Shift+D).
     readonly property int diagnosticsPanelWidth: 360
     readonly property int diagnosticsLabelWidth: 136

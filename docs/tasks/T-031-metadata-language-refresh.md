@@ -37,3 +37,8 @@ yenilensin; ağ/anahtar yoksa sonraki fırsatta denensin.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-015 review) Dil değişiminde `meta_language` farklı olan kayıtları yenile. 404 ya da güvensiz yol yüzünden görselsiz `matched` kalan kayıtların görsellerini de burada yeniden dene (T-015'te bir daha denenmiyor).
+- (T-015 review, minor) `src/library/MatchService.cpp:301-309, 477-485`: `markFiles` içinde `setAutoMatch` hatası transaction'ı geri almıyor, yalnız loglanıyor (sonraki koşuda düzeliyor). Bu koda dokunurken düzelt.

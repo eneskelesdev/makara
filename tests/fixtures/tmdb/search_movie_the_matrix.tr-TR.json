@@ -1,0 +1,88 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/the_matrix_backdrop.jpg",
+      "genre_ids": [
+        28,
+        878
+      ],
+      "id": 603,
+      "original_language": "en",
+      "original_title": "The Matrix",
+      "overview": "Bir bilgisayar korsanı, yaşadığı dünyanın makinelerin kurduğu bir simülasyon olduğunu öğrenir.",
+      "popularity": 80.4,
+      "poster_path": "/the_matrix_poster_default.jpg",
+      "release_date": "1999-03-31",
+      "title": "Matrix",
+      "video": false,
+      "vote_average": 8.2,
+      "vote_count": 26000
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/m604_backdrop.jpg",
+      "genre_ids": [
+        12,
+        28,
+        53,
+        878
+      ],
+      "id": 604,
+      "original_language": "en",
+      "original_title": "The Matrix Reloaded",
+      "overview": "",
+      "popularity": 42.0,
+      "poster_path": "/m604_poster_default.jpg",
+      "release_date": "2003-05-15",
+      "title": "Matrix Reloaded",
+      "video": false,
+      "vote_average": 7.1,
+      "vote_count": 10900
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/m605_backdrop.jpg",
+      "genre_ids": [
+        12,
+        28,
+        53,
+        878
+      ],
+      "id": 605,
+      "original_language": "en",
+      "original_title": "The Matrix Revolutions",
+      "overview": "",
+      "popularity": 38.0,
+      "poster_path": "/m605_poster_default.jpg",
+      "release_date": "2003-11-05",
+      "title": "Matrix Revolutions",
+      "video": false,
+      "vote_average": 6.7,
+      "vote_count": 9800
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/m624860_backdrop.jpg",
+      "genre_ids": [
+        878,
+        28,
+        12
+      ],
+      "id": 624860,
+      "original_language": "en",
+      "original_title": "The Matrix Resurrections",
+      "overview": "",
+      "popularity": 33.0,
+      "poster_path": "/m624860_poster_default.jpg",
+      "release_date": "2021-12-16",
+      "title": "Matrix Resurrections",
+      "video": false,
+      "vote_average": 6.4,
+      "vote_count": 6100
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 4
+}

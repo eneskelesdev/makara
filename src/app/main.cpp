@@ -3,8 +3,12 @@
 #include "AppInfo.h"
 #include "CommandLine.h"
 #include "DiagRun.h"
+#include "StartupError.h"
+#include "library/ScanService.h"
+#include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "platform/SecretLog.h"
 #include "player/HwdecConfig.h"
 #include "ui/LaunchContext.h"
 
@@ -43,6 +47,11 @@ int main(int argc, char *argv[])
     // --hwdec beats MAKARA_HWDEC beats auto-safe (ADR-002); read by every VideoSurface.
     HwdecConfig::setCommandLineValue(options->hwdec);
 
+    // Create the private directory before QSettings can create it with default permissions.
+    if (!AppPaths::ensureConfigDir()) {
+        qCWarning(lcSecrets) << "Cannot create the configuration directory";
+    }
+
     // Translators are installed before any QML is loaded (ADR-008); --lang overrides the stored choice for this run.
     LanguageManager languages({.settingsFile = AppPaths::settingsFile()});
     if (!options->language.isEmpty()) {
@@ -58,14 +67,20 @@ int main(int argc, char *argv[])
 
     // Composition root (ADR-010): data directories, database (migrated), mounted disks (ADR-006) and the services on
     // them. It outlives the QML engine below, whose singletons return its objects.
+    // If the profile cannot be opened, a translated error window is shown instead (T-047), also when a video was
+    // given: the shell and the player page need the AppContext (Router, Library, ...); exit code 1 once it is closed.
+    // A --diag-run measurement (unattended) only logs the error and exits.
     auto context = AppContext::createDefault();
     if (!context) {
-        std::fprintf(stderr, "%s: cannot open the profile in %s: %s (%s)\n",
-                     qPrintable(AppInfo::kExecutableName.toString()), qPrintable(AppPaths::dataDir()),
-                     errorCodeName(context.error().code).data(), qPrintable(context.error().detail));
-        return 1;
+        if (options->diagRunSeconds > 0) {
+            logStartupError(context.error());
+            return kStartupErrorExitCode;
+        }
+        return runStartupErrorWindow(context.error());
     }
     AppContext::setCurrent(context->get());
+    // The stored TMDB key is read asynchronously (keychain); Home shows the "no key" banner only once it is known.
+    (*context)->tmdbKeys().load();
 
     // --diag-run=<s>: plays in the normal window, prints one line of diagnostics JSON and exits (T-005).
     std::unique_ptr<DiagRun> diagRun;
@@ -86,6 +101,12 @@ int main(int argc, char *argv[])
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
         Qt::QueuedConnection);
     engine.loadFromModule(AppInfo::kQmlUri, QStringLiteral("Main"));
+
+    // Background, after the first window (start-up order): incremental scan of every online folder (T-012). Not
+    // during a --diag-run measurement, which should not share the disk.
+    if (!diagRun) {
+        (*context)->scans().rescanAll();
+    }
 
     return QGuiApplication::exec();
 }

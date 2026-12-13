@@ -1,0 +1,49 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/breaking_bad_backdrop.jpg",
+      "genre_ids": [
+        18,
+        80
+      ],
+      "id": 1396,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Breaking Bad",
+      "overview": "A chemistry teacher facing a grim diagnosis turns to crime to secure his family's future.",
+      "popularity": 210.0,
+      "poster_path": "/breaking_bad_poster_default.jpg",
+      "first_air_date": "2008-01-20",
+      "name": "Breaking Bad",
+      "vote_average": 8.9,
+      "vote_count": 15000
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/tv61709_backdrop.jpg",
+      "genre_ids": [
+        18,
+        80
+      ],
+      "id": 61709,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "es",
+      "original_name": "Metástasis",
+      "overview": "",
+      "popularity": 8.0,
+      "poster_path": "/tv61709_poster_default.jpg",
+      "first_air_date": "2014-06-08",
+      "name": "Metástasis",
+      "vote_average": 6.2,
+      "vote_count": 120
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

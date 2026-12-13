@@ -40,6 +40,16 @@ FocusScope {
         target: Router
     }
 
+    // Toasts asked for by the current page (AppPage.toastRequested).
+    Connections {
+        function onToastRequested(messageId: string, kind: string, args: list<string>, detail: string) {
+            toast.showMessage(messageId, kind, args, detail);
+        }
+
+        target: shell.currentPage
+        ignoreUnknownSignals: true
+    }
+
     // Mouse "back" button anywhere in the window (below everything else; other buttons pass through).
     MouseArea {
         anchors.fill: parent

@@ -473,15 +473,344 @@ class QaT046Patterns(CheckFixture):
         used = int(re.search(r"ok \((\d+) IDs", result.stdout).group(1))
         self.assertGreater(used, 0)
 
-    @unittest.expectedFailure
     def test_known_gap_multiline_ternary(self):
-        # Known limitation (developer note): the check is line based, so a ternary split over lines (as qmlformat may
-        # produce for long expressions) is not caught. Remove expectedFailure when the check becomes multi-line.
+        # Was a known gap of the line-based check (T-046); closed by the expression-based scan (T-048).
         self.qml('    Text {\n        text: busy\n              ? "Loading"\n              : "Done"\n    }')
         self.assertEqual(self.check().returncode, 1)
 
     def cpp_file(self, body):
         (self.root / "src" / "Probe.cpp").write_text(body, encoding="utf-8")
+
+
+
+class ExpressionScan(CheckFixture):
+    """T-048: values spread over several lines, and calls/literals hidden in comments or strings."""
+
+    assert_fails = CheckPatterns.assert_fails
+    assert_passes = CheckPatterns.assert_passes
+    cpp = CheckPatterns.cpp
+
+    def problem_lines(self, result, needle="untranslated literal"):
+        return sorted(int(re.search(r"Probe\.qml:(\d+):", line).group(1))
+                      for line in result.stdout.splitlines() if needle in line)
+
+    def test_multiline_values_fail_on_the_literal_line(self):
+        self.qml('    Text {\n'                                    # 3
+                 '        text: busy\n'                            # 4
+                 '              ? "Loading"\n'                     # 5
+                 '              : "Done"\n'                        # 6
+                 '    }\n'                                         # 7
+                 '    Text {\n'                                    # 8
+                 '        text: qsTrId("nav_home") +\n'            # 9
+                 '              " files"\n'                        # 10
+                 '        title: name\n'                           # 11
+                 '            || "Unknown"\n'                      # 12
+                 '        placeholderText: name ??\n'              # 13
+                 '            "None"\n'                            # 14
+                 '        ToolTip.text: shown\n'                   # 15
+                 '            && "Tip"\n'                          # 16
+                 '    }')
+        result = self.assert_fails("untranslated literal", 6)
+        self.assertEqual(self.problem_lines(result), [5, 6, 10, 12, 14, 16])
+        self.assertIn('Probe.qml:5: untranslated literal for text: "Loading"', result.stdout)
+        self.assertIn('Probe.qml:16: untranslated literal for ToolTip.text: "Tip"', result.stdout)
+
+    def test_parenthesised_branch_fails(self):
+        self.qml('    Text { text: c ? qsTrId("nav_home") : ("Done") }\n'      # 3
+                 '    Text {\n'                                                # 4
+                 '        text: c ? qsTrId("nav_home")\n'                      # 5
+                 '                : (other ? ("Later")\n'                      # 6
+                 '                         : qsTrId("nav_movies"))\n'          # 7
+                 '    }\n'
+                 '    Text { text: (("Twice")) }')                             # 9
+        result = self.assert_fails("untranslated literal", 3)
+        self.assertEqual(self.problem_lines(result), [3, 6, 9])
+        self.assertIn('Probe.qml:3: untranslated literal for text: "Done"', result.stdout)
+
+    def test_parenthesised_branch_translated_passes(self):
+        self.qml('    Text { text: c ? qsTrId("nav_home") : (qsTrId("nav_movies")) }\n'
+                 '    Text {\n'
+                 '        text: c ? qsTrId("nav_home")\n'
+                 '                : (kind === "movie" ? qsTrId("nav_movies") : (""))\n'
+                 '    }\n'
+                 '    Text { text: (value.replace("a", "b")) }')
+        self.assert_passes()
+
+    def test_block_binding_return_fails(self):
+        self.qml('    Text {\n'                                  # 3
+                 '        text: {\n'                             # 4
+                 '            if (kind === "movie")\n'           # 5
+                 '                return qsTrId("nav_movies");\n'  # 6
+                 '            return busy ? "Loading"\n'         # 7
+                 '                        : "Done";\n'           # 8
+                 '        }\n'
+                 '    }\n'
+                 '    Text { text: { Fmt.revision; return "Raw"; } }')  # 11
+        result = self.assert_fails("untranslated literal", 3)
+        self.assertEqual(self.problem_lines(result), [7, 8, 11])
+
+    def test_block_binding_translated_passes(self):
+        self.qml('    Text {\n'
+                 '        text: {\n'
+                 '            Fmt.revision;\n'
+                 '            const keys = { kind: "movie", icon: "play" };\n'
+                 '            if (keys.kind === "movie")\n'
+                 '                return qsTrId("nav_movies");\n'
+                 '            return Fmt.clock(position) + " / " + Fmt.clock(duration);\n'
+                 '        }\n'
+                 '        color: "red"\n'
+                 '    }')
+        self.assert_passes()
+
+    def test_value_ends_at_line_break(self):
+        # The next property's literal is not part of the text value, also when it follows on the next line.
+        self.qml('    Text {\n'
+                 '        text: qsTrId("nav_home")\n'
+                 '        color: "red"\n'
+                 '        title: c ? qsTrId("nav_home")\n'
+                 '                 : qsTrId("nav_movies")\n'
+                 '        font.family: "Inter"\n'
+                 '        label: f("arg",\n'
+                 '                 "other")\n'
+                 '        objectName: "probe"\n'
+                 '    }')
+        self.assert_passes()
+
+    def test_multiline_template_and_allow_comment(self):
+        self.qml('    Text {\n'                                          # 3
+                 '        text: busy\n'                                  # 4
+                 '              ? `Loading ${count}\n'                   # 5
+                 '                 items`\n'                             # 6
+                 '              : qsTrId("nav_home")\n'                  # 7
+                 '    }\n'
+                 '    Text {\n'                                          # 9
+                 '        text: credit // i18n-allow: TMDB attribution\n'  # 10
+                 '              ? "Data by TMDB"\n'                      # 11
+                 '              : "TMDB" // i18n-allow: TMDB attribution\n'  # 12
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count("template literal"), 1, result.stdout)
+        self.assertIn("Probe.qml:5: template literal for text", result.stdout)
+        self.assertNotIn("untranslated literal", result.stdout)
+
+    def test_regex_and_template_contents_are_not_code(self):
+        self.qml('    Text { text: value.replace(/"/g, "") }\n'
+                 '    Text { text: `${map["key"]}`.length > 0 ? qsTrId("nav_home") : "" }\n'
+                 '    property string s: `qsTr("x") ${ f({ a: "}" }) }`\n'
+                 '    Text { width: parent.width / 2; text: qsTrId("nav_home") }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count("template literal"), 1, result.stdout)
+        self.assertIn("Probe.qml:4: template literal for text", result.stdout)
+        self.assertNotIn("text-based", result.stdout)
+        self.assertNotIn("untranslated", result.stdout)
+
+    def test_calls_in_block_comments_and_strings_pass(self):
+        self.cpp('/* tr("x") */\n'
+                 '/*\n * QObject::tr("old");\n * qsTr("older")\n */\n'
+                 'auto a = qtTrId("app_name"); /* qsTranslate("C", "x") */\n'
+                 'auto b = QStringLiteral("call qsTr( here and tr(\\"x\\") there");\n'
+                 'auto c = R"(raw tr("x") and qsTr("y"))";\n'
+                 "auto d = '\\'';\n")
+        self.qml('    /* qsTr("old") */\n'
+                 '    property string help: "use qsTr( or tr(\\"x\\") never"\n'
+                 "    property string help2: 'tr(\"x\")'\n"
+                 '    Text { text: qsTrId("nav_home") /* tr("x") */ }')
+        self.assert_passes()
+
+    def test_member_tr_fails(self):
+        self.cpp('auto a = obj->tr("Home");\n'                          # 1
+                 'auto n = 1\'000\'000; auto b = QObject::tr(\n'         # 2
+                 '    "Home");\n'                                       # 3
+                 '/* a\n   b */ auto c = tr("Home");\n')                # 4-5
+        result = self.assert_fails("text-based translation", 3)
+        self.assertIn("Probe.cpp:1: text-based translation tr()", result.stdout)
+        self.assertIn("Probe.cpp:2: text-based translation QObject::tr()", result.stdout)
+        self.assertIn("Probe.cpp:5: text-based translation tr()", result.stdout)
+
+    def test_id_call_split_over_lines(self):
+        self.cpp('//% "Homepage"\nauto s = qtTrId(\n    "nav_home");\nauto t = qtTrId(\n    "multi_line_missing");\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Probe.cpp:2: //% source text for 'nav_home' is \"Homepage\"", result.stdout)
+        self.assertIn("Probe.cpp:4: ID 'multi_line_missing' missing from makara_tr.ts", result.stdout)
+
+    def test_object_key_text_properties_still_checked(self):
+        # Review nit (T-046): label/description/caption/subtitle also match as JS object keys. Kept on purpose: the
+        # shipped QML uses such keys for rows that are shown as text; data keys use other names (see T-048 notes).
+        self.qml('    property var rows: [\n'
+                 '        { label: "Codec",\n'
+                 '          value: codec },\n'
+                 '        { label: qsTrId("nav_home"), description: c ? qsTrId("nav_movies")\n'
+                 '                                                    : "Raw" }\n'
+                 '    ]')
+        result = self.assert_fails("untranslated literal", 2)
+        self.assertEqual(self.problem_lines(result), [4, 7])
+
+
+class QaT048Patterns(CheckFixture):
+    """QA (T-048): independent multi-line cases. Note: the repo's qmlformat settings join wrapped ternary/`+`/`||`
+    chains back onto one line, so in formatted code multi-line values come mostly from `{ ... }` block bindings and
+    wrapped call arguments; both shapes are covered here, plus hand-wrapped (unformatted) code."""
+
+    problem_lines = ExpressionScan.problem_lines
+
+    def cpp_file(self, body):
+        (self.root / "src" / "Probe.cpp").write_text(body, encoding="utf-8")
+
+    def test_operator_at_line_start_or_end(self):
+        self.qml('    Text {\n'                                    # 3
+                 '        text: qsTrId("nav_home")\n'              # 4
+                 '              + " files"\n'                      # 5
+                 '        title: qsTrId("nav_home") +\n'           # 6
+                 '               " items"\n'                       # 7
+                 '        subtitle: name ||\n'                     # 8
+                 '                  "Unknown"\n'                   # 9
+                 '        caption: name\n'                         # 10
+                 '                 ?? "None"\n'                    # 11
+                 '        color: "red"\n'                          # 12
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [5, 7, 9, 11])
+
+    def test_nested_ternary_multiline(self):
+        self.qml('    Text {\n'                                                  # 3
+                 '        text: a ? qsTrId("nav_home")\n'                        # 4
+                 '                : b ? "Mid"\n'                                 # 5
+                 '                    : c ? qsTrId("nav_movies") : "Last"\n'     # 6
+                 '    }\n'
+                 '    Text {\n'                                                  # 8
+                 '        text: a ? (b ? "Inner" : qsTrId("nav_home"))\n'        # 9
+                 '                : qsTrId("nav_movies")\n'                      # 10
+                 '    }\n'
+                 '    Text {\n'
+                 '        text: a ? qsTrId("nav_home")\n'
+                 '                : b ? qsTrId("nav_movies")\n'
+                 '                    : ""\n'
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [5, 6, 9])
+
+    def test_property_declarations_multiline(self):
+        self.qml('    readonly property string label: busy\n'          # 3
+                 '        ? "Loading"\n'                               # 4
+                 '        : qsTrId("nav_home")\n'                      # 5
+                 '    property string subtitle: {\n'                   # 6
+                 '        if (a)\n'                                    # 7
+                 '            return "X";\n'                           # 8
+                 '        return qsTrId("nav_home");\n'                # 9
+                 '    }\n'
+                 '    property string kind: busy\n'                    # not a text property name: out of scope
+                 '        ? "movie"\n'
+                 '        : "series"')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [4, 8])
+        self.assertIn('untranslated literal for label: "Loading"', result.stdout)
+        self.assertIn('untranslated literal for subtitle: "X"', result.stdout)
+
+    def test_translation_plus_literal_chain_multiline(self):
+        self.qml('    Text {\n'                                    # 3
+                 '        text: qsTrId("nav_home")\n'              # 4
+                 '            + " ("\n'                            # 5
+                 '            + Fmt.count(count)\n'                # 6
+                 '            + ")"\n'                             # 7
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [5, 7])
+
+    def test_block_binding_returns_in_if_else_and_switch(self):
+        # qmlformat keeps these shapes (BrowsePage.qml uses a switch in a title binding).
+        self.qml('    Text {\n'                                    # 3
+                 '        text: {\n'                               # 4
+                 '            if (a)\n'                            # 5
+                 '                return qsTrId("nav_home");\n'    # 6
+                 '            else\n'                              # 7
+                 '                return "Nope";\n'                # 8
+                 '        }\n'
+                 '        title: {\n'                              # 10
+                 '            switch (k) {\n'                      # 11
+                 '            case "movie":\n'                     # 12 (case label: not text)
+                 '                return "Alpha";\n'               # 13
+                 '            default:\n'                          # 14
+                 '                return qsTrId("nav_home");\n'    # 15
+                 '            }\n'
+                 '        }\n'
+                 '    }\n'
+                 '    function heading() {\n'                      # plain function: not a text property
+                 '        return "Hello";\n'
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [8, 13])
+
+    def test_qmlformat_shapes_wrapped_call_argument(self):
+        # qmlformat wraps long call arguments (GeneralSection.qml:95); a literal concatenated there is still text.
+        self.qml('    Item {\n'                                                          # 3
+                 '        description: qsTrId("nav_home").arg(Language.name(\n'          # 4
+                 '                                                Language.system))\n'   # 5
+                 '        caption: qsTrId("nav_home").arg(Fmt.count(\n'                  # 6
+                 '                                            n) + " raw")\n'            # 7
+                 '        objectName: "probe"\n'
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [7])
+
+    def test_i18n_allow_only_in_comment_on_the_right_line(self):
+        self.qml('    Text { text: "Raw i18n-allow" }\n'     # 3: inside the string, not a comment
+                 '    // i18n-allow\n'                       # 4: the line before does not count
+                 '    Text { text: "Raw" }\n'                # 5
+                 '    Text {\n'
+                 '        text: credit // i18n-allow: TMDB attribution\n'
+                 '              ? "Data by TMDB" : "TMDB"\n'
+                 '    }')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.problem_lines(result), [3, 5])
+
+    def test_cpp_multiline_id_call_and_source_comment(self):
+        self.cpp_file('//% "Home"\n'                                  # 1
+                      'auto a = qtTrId(\n'                            # 2
+                      '    "nav_home");\n'                            # 3
+                      '//% "Home"\n'                                  # 4
+                      '//% "page"\n'                                  # 5 (concatenated: "Homepage")
+                      'auto b = qtTrId(\n'                            # 6
+                      '    "nav_home");\n'                            # 7
+                      "auto q = '\"'; auto c = tr(\"x\");\n"          # 8 char literal does not open a string
+                      'auto r = R"x(a )" qsTr("y") )x"; auto d = QCoreApplication::translate(\n'  # 9
+                      '    "C", "x");\n'
+                      'const char *e = QT_TRID_NOOP(\n'               # 11
+                      '    "qa_unknown_id");\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        out = result.stdout
+        self.assertNotIn("Probe.cpp:2:", out)
+        self.assertIn("Probe.cpp:6: //% source text for 'nav_home' is \"Homepage\"", out)
+        self.assertIn("Probe.cpp:8: text-based translation tr()", out)
+        self.assertIn("Probe.cpp:9: text-based translation QCoreApplication::translate()", out)
+        self.assertNotIn("qsTr()", out)
+        self.assertIn("Probe.cpp:11: ID 'qa_unknown_id' missing from makara_tr.ts", out)
+        self.assertEqual(len(out.splitlines()), 6, out)  # 4 above + missing from en + summary
+
+    @unittest.expectedFailure
+    def test_known_false_positive_ternary_in_call_argument(self):
+        # Known limit (QA T-048, minor; single-line form existed in T-046): a ternary inside a call argument, index or
+        # object literal of a text value is taken for a text branch.
+        self.qml('    Text { text: Fmt.duration(x, compact ? "short" : "long") }\n'
+                 '    Text { text: model[c ? "title" : "name"] }')
+        self.assertEqual(self.check().returncode, 0)
+
+    @unittest.expectedFailure
+    def test_known_gap_assignments_and_binding_value(self):
+        # Known limit (QA T-048, out of AC scope): imperative assignments and Binding.value are not property heads.
+        self.qml('    Text {\n        id: t\n        Component.onCompleted: text = "Hello"\n    }\n'
+                 '    Binding {\n        target: t\n        property: "text"\n        value: "Hello"\n    }')
+        self.assertEqual(self.check().returncode, 1)
 
 
 if __name__ == "__main__":

@@ -6,8 +6,18 @@ add_library(makara_core STATIC
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
+    core/ErrorMessages.cpp
+    core/ErrorMessages.h
+    core/MediaNameParser.cpp
+    core/MediaNameParser.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/Redact.cpp
+    core/Redact.h
+    core/TextNormalize.cpp
+    core/TextNormalize.h
+    core/TmdbMatcher.cpp
+    core/TmdbMatcher.h
     core/WindowGeometryPolicy.cpp
     core/WindowGeometryPolicy.h
 )
@@ -43,30 +53,68 @@ qt_add_resources(makara_data "makara_migrations"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/data/migrations"
     FILES
         data/migrations/0001_initial.sql
+        data/migrations/0002_scan.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET GLOBAL libudev)
 
+# QtKeychain (Secret Service / GNOME Keyring): storage of the TMDB key and other secrets (ADR-007).
+find_package(Qt6Keychain REQUIRED)
+
 # services: library/, player/, net/, platform/, ui/ (view-models and list models).
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
 # ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
+    library/FileWalker.cpp
+    library/FileWalker.h
     library/FolderInfo.h
     library/FolderService.cpp
     library/FolderService.h
+    library/LibraryQueries.cpp
+    library/LibraryQueries.h
+    library/MatchService.cpp
+    library/MatchService.h
+    library/ScanLog.cpp
+    library/ScanLog.h
+    library/ScanService.cpp
+    library/ScanService.h
+    library/TmdbKeyProvider.cpp
+    library/TmdbKeyProvider.h
+    net/HttpClient.cpp
+    net/HttpClient.h
+    net/ImageCache.cpp
+    net/ImageCache.h
+    net/NetLog.cpp
+    net/NetLog.h
+    net/RateLimiter.cpp
+    net/RateLimiter.h
+    net/TmdbClient.cpp
+    net/TmdbClient.h
+    net/TmdbJson.cpp
+    net/TmdbJson.h
+    net/TmdbTypes.h
     platform/AppPaths.cpp
     platform/AppPaths.h
+    platform/FallbackSecretStore.cpp
+    platform/FallbackSecretStore.h
+    platform/FileSecretStore.cpp
+    platform/FileSecretStore.h
     platform/FileSystemProbe.h
     platform/Fmt.cpp
     platform/Fmt.h
     platform/FolderLocator.cpp
     platform/FolderLocator.h
+    platform/KeychainSecretStore.cpp
+    platform/KeychainSecretStore.h
     platform/LanguageManager.cpp
     platform/LanguageManager.h
     platform/LinuxVolumeSource.cpp
     platform/LinuxVolumeSource.h
+    platform/SecretLog.cpp
+    platform/SecretLog.h
+    platform/SecretStore.h
     platform/VolumeLog.cpp
     platform/VolumeLog.h
     platform/VolumeSource.h
@@ -82,12 +130,18 @@ add_library(makara_services STATIC
     player/PlayerLog.h
     ui/FolderListModel.cpp
     ui/FolderListModel.h
+    ui/HomeViewModel.cpp
+    ui/HomeViewModel.h
     ui/LaunchContext.cpp
     ui/LaunchContext.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
+    ui/RecentShelfModel.cpp
+    ui/RecentShelfModel.h
     ui/Router.cpp
     ui/Router.h
+    ui/TmdbSettingsViewModel.cpp
+    ui/TmdbSettingsViewModel.h
     ui/UiLog.cpp
     ui/UiLog.h
     ui/WindowGeometry.cpp
@@ -97,6 +151,7 @@ target_include_directories(makara_services PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(makara_services PUBLIC
     makara_core
     makara_data
+    Qt6::Concurrent
     Qt6::Gui
     Qt6::Network
     Qt6::DBus
@@ -105,7 +160,10 @@ target_link_libraries(makara_services PUBLIC
     Qt6::Svg
     MpvQt::MpvQt
     PkgConfig::UDEV
+    Qt6Keychain::Qt6Keychain
 )
+# HttpClient's User-Agent carries the application version (AppInfo.h).
+target_link_libraries(makara_services PRIVATE makara_app_info)
 # Metatypes (moc JSON) of the services, so makara_qml can register them with QML_FOREIGN. MpvQt ships no metatypes:
 # moc's JSON for MpvAbstractItem is generated here so QML knows VideoSurface's base classes (QQuickItem properties).
 get_target_property(mpvqt_include_dirs MpvQt::MpvQt INTERFACE_INCLUDE_DIRECTORIES)
@@ -129,6 +187,8 @@ add_library(makara_app STATIC
     app/CommandLine.h
     app/DiagRun.cpp
     app/DiagRun.h
+    app/StartupError.cpp
+    app/StartupError.h
 )
 target_include_directories(makara_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app")
 target_link_libraries(makara_app PUBLIC Qt6::Core makara_services)

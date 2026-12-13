@@ -266,17 +266,20 @@ Item {
         }
 
         // An open toast belongs to "every visible text" (US-034: notifications, error messages). Toast.show() takes a
-        // finished string, so the message keeps the old language until it closes.
+        // translation ID (T-016), so the open message follows the language change.
         function test_openToastFollowsLanguage() {
             //% "Folder can’t be read"
-            shell.toast.show(qsTrId("err_folder_read"), "error");
+            shell.toast.show(QT_TRID_NOOP("err_folder_read"), "error");
             verify(shell.toast.open);
             const english = shell.toast.text;
+            compare(english, qsTrId("err_folder_read"));
             LanguageManager.setLanguage("tr");
             const turkish = qsTrId("err_folder_read");
             verify(turkish !== english, "test premise: the message has a Turkish translation");
-            expectFail("", "Toast.show() stores a translated string; an open toast is not retranslated (QA T-010)");
             tryCompare(shell.toast, "text", turkish, 1000);
+            compare(findChild(shell.toast, "toastText").text, turkish);
+            compare(shell.toast.Accessible.name, turkish);
+            shell.toast.close();
         }
 
         // ------------------------------------------------------------------ 1024 x 640, both languages

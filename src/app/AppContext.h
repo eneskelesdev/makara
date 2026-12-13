@@ -2,17 +2,30 @@
 #pragma once
 
 #include "Error.h"
+#include "net/TmdbClient.h"
 
 #include <QString>
 
+#include <functional>
+
 #include <expected>
 #include <memory>
+#include <optional>
 
 class Clock;
 class Database;
 class FileSystemProbe;
 class FolderService;
+class HomeViewModel;
+class HttpClient;
+class ImageCache;
+class MatchService;
+class QNetworkAccessManager;
 class Router;
+class ScanService;
+class SecretStore;
+class TmdbKeyProvider;
+class TmdbSettingsViewModel;
 class VolumeSource;
 class WindowGeometry;
 
@@ -22,6 +35,8 @@ class WindowGeometry;
 // tests build one from fakes (TestAppContext: temporary database, FakeVolumeSource).
 //
 // Must outlive every QML engine that uses it (the singletons are C++-owned).
+// Added folders are scanned on FolderService::scanRequested (ScanService); the start-up scan of every online folder
+// is main.cpp's call (scans().rescanAll()), so a graph built for a test does not scan on its own.
 class AppContext
 {
 public:
@@ -33,6 +48,23 @@ public:
         const FileSystemProbe *probe = nullptr; // nullptr: RealFileSystemProbe
         QString settingsFile;                   // QSettings INI file (WindowGeometry)
         QString subtitlesDir;                   // subtitle copies (FolderService removes a folder's copies)
+        int scanBatchSize = 200;                // ScanService::Options::batchSize
+        bool scanAddedFolders = true;           // ScanService::Options::followScanRequests (QML tests: false)
+        // TMDB base URLs; nullopt: TmdbClient::Endpoints::fromEnvironment() (MAKARA_TMDB_BASE_URL, ...).
+        std::optional<TmdbClient::Endpoints> tmdbEndpoints;
+        // Secrets (ADR-007): createDefault() uses the keychain with the owner-only file as fallback; tests pass an
+        // InMemorySecretStore or a FileSecretStore. Required.
+        std::unique_ptr<SecretStore> secrets;
+        // MAKARA_TMDB_API_KEY; nullopt: TmdbKeyProvider::environmentKey() (tests pass their own, usually empty).
+        std::optional<QString> tmdbEnvironmentKey;
+        // TMDB images (ImageCache); empty: AppPaths::imagesDir().
+        QString imagesDir;
+        // Interface language for metadata ("tr" | "en"); empty: LanguageManager::current()'s effective language
+        // ("en" without one).
+        std::function<QString()> metadataLanguage;
+        // MatchService::Options::followTriggers: match pending files when the key is loaded / validated and after
+        // every scan (QML tests that script rows themselves: false).
+        bool autoMatch = true;
     };
 
     explicit AppContext(Parts parts);
@@ -52,6 +84,23 @@ public:
     [[nodiscard]] Router &router() const;
     [[nodiscard]] WindowGeometry &windowGeometry() const;
     [[nodiscard]] FolderService &folders() const;
+    [[nodiscard]] ScanService &scans() const;
+    // The one QNetworkAccessManager of the process (ADR-004) and the clients built on it. The TMDB key is set by its
+    // TmdbKeyProvider below; until it has one, TMDB calls fail with Unauthorized without sending a request.
+    [[nodiscard]] HttpClient &http() const;
+    [[nodiscard]] TmdbClient &tmdb() const;
+    // Secret storage and the TMDB key (T-014). Nothing reads the store on construction: the owner starts it with
+    // tmdbKeys().load() (main.cpp; TestAppContext), so a graph built in a test never touches the real keychain.
+    // TMDB work that needs the key waits for tmdbKeys().isLoaded() (T-015).
+    [[nodiscard]] SecretStore &secrets() const;
+    [[nodiscard]] TmdbKeyProvider &tmdbKeys() const;
+    [[nodiscard]] TmdbSettingsViewModel &tmdbSettings() const;
+    // TMDB images below imagesDir and the matching of pending files (T-015). Matching starts by itself once the key
+    // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
+    [[nodiscard]] ImageCache &images() const;
+    [[nodiscard]] MatchService &matches() const;
+    // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
+    [[nodiscard]] HomeViewModel &home() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -62,4 +111,13 @@ private:
     std::unique_ptr<Router> m_router;
     std::unique_ptr<WindowGeometry> m_windowGeometry;
     std::unique_ptr<FolderService> m_folders;
+    std::unique_ptr<ScanService> m_scans;
+    std::unique_ptr<QNetworkAccessManager> m_network;
+    std::unique_ptr<HttpClient> m_http;
+    std::unique_ptr<TmdbClient> m_tmdb;
+    std::unique_ptr<TmdbKeyProvider> m_tmdbKeys;
+    std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
+    std::unique_ptr<ImageCache> m_images;
+    std::unique_ptr<MatchService> m_matches;
+    std::unique_ptr<HomeViewModel> m_home;
 };

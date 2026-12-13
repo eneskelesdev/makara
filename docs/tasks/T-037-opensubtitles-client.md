@@ -38,3 +38,10 @@ OpenSubtitles REST API istemcisini (giriş, kota, arama, indirme), dosya özeti 
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-013 review) OpenSubtitles `Api-Key` başlığı ve oturum token'ı otomatik gizli sayılmaz; her istekte `HttpRequest::secrets`'e ekle (log/hata maskeleme buna dayanır). Ayrı bir `RateLimiter(1, 1000ms)` kullan. `HttpClient` yönlendirme izlemez (3xx → `ServerError`); OpenSubtitles indirme bağlantısı yönlendirme kullanıyorsa ayrı ele al.
+- (T-014 review) Aynı `SecretStore` (`FallbackSecretStore`: keychain, olmazsa 0600 `secrets.ini`) kullanılır.
+- (T-014 yeniden review, nit) `src/platform/FallbackSecretStore.cpp:57-67`: dosyadaki eski değer keychain'e taşınırken aynı anda yeni bir kayıt yapılırsa yeni değer ezilebilir (dar yarış). OpenSubtitles bilgileri de bu yolu kullanacağı için burada kapat.
+- (T-014 yeniden review, nit) `src/platform/FileSecretStore.cpp:101-129,174-188`: yeniden yazımda tanınmayan satırlar düşüyor; `isValidKey` `;`/`#` ile başlayan adı kabul ediyor ama okuyucu yorum sayıyor. Yeni anahtar adı eklerken dikkat.

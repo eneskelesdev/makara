@@ -1,0 +1,27 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/2001_a_space_odyssey_backdrop.jpg",
+      "genre_ids": [
+        878,
+        9648,
+        12
+      ],
+      "id": 62,
+      "original_language": "en",
+      "original_title": "2001: A Space Odyssey",
+      "overview": "",
+      "popularity": 40.7,
+      "poster_path": "/2001_a_space_odyssey_poster_default.jpg",
+      "release_date": "1968-04-02",
+      "title": "2001: Bir Uzay Destanı",
+      "video": false,
+      "vote_average": 8.07,
+      "vote_count": 11000
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 1
+}

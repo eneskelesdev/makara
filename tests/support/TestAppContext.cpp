@@ -3,8 +3,11 @@
 
 #include "AppContext.h"
 #include "Database.h"
+#include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
+#include "InMemorySecretStore.h"
 #include "QmlTestEnvironment.h"
+#include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
 
@@ -43,6 +46,14 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
 
     auto volumes = std::make_unique<FakeVolumeSource>();
     m_volumes = volumes.get();
+    m_tmdbServer = std::make_unique<FakeTmdbServer>();
+    if (!m_tmdbServer->listen()) {
+        qFatal("TestAppContext: the fake TMDB server cannot listen");
+    }
+    m_tmdbPort = m_tmdbServer->port();
+    auto secrets = std::make_unique<InMemorySecretStore>();
+    secrets->setValues({{SecretStore::kTmdbApiKey.toString(), QString::fromLatin1(kTestTmdbKey)}});
+    m_secrets = secrets.get();
     m_appContext = std::make_unique<AppContext>(AppContext::Parts{
         .database = openTestDatabase(),
         .volumes = std::move(volumes),
@@ -50,8 +61,20 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
         .probe = nullptr,
         .settingsFile = AppPaths::settingsFile(),
         .subtitlesDir = AppPaths::subtitlesDir(),
+        .scanBatchSize = 200,
+        // The QML tests script folders and rows themselves; a background scan would race their checks.
+        .scanAddedFolders = false,
+        .tmdbEndpoints =
+            TmdbClient::Endpoints{.apiBase = m_tmdbServer->apiBaseUrl(), .imageBase = m_tmdbServer->imageBaseUrl()},
+        .secrets = std::move(secrets),
+        .tmdbEnvironmentKey = QString(),
+        .imagesDir = AppPaths::imagesDir(),
+        .metadataLanguage = {},
+        // Like scans: the QML tests script rows themselves; background matching would race their checks.
+        .autoMatch = false,
     });
     AppContext::setCurrent(m_appContext.get());
+    m_appContext->tmdbKeys().load();
     m_environment = std::make_unique<QmlTestEnvironment>(*this);
 }
 
@@ -60,6 +83,7 @@ TestAppContext::~TestAppContext()
     m_environment.reset();
     AppContext::setCurrent(m_previousAppContext);
     m_appContext.reset();
+    m_tmdbServer.reset();
     s_current = m_previous;
     LanguageManager::setCurrent(m_previousLanguages);
 }
@@ -97,4 +121,27 @@ QmlTestEnvironment &TestAppContext::environment() const
 TestAppContext *TestAppContext::current()
 {
     return s_current;
+}
+
+InMemorySecretStore &TestAppContext::secrets() const
+{
+    return *m_secrets;
+}
+
+FakeTmdbServer *TestAppContext::tmdbServer() const
+{
+    return m_tmdbServer.get();
+}
+
+bool TestAppContext::setTmdbOnline(bool online)
+{
+    if (!online) {
+        m_tmdbServer.reset();
+        return true;
+    }
+    if (m_tmdbServer) {
+        return true;
+    }
+    m_tmdbServer = std::make_unique<FakeTmdbServer>();
+    return m_tmdbServer->listen(m_tmdbPort);
 }

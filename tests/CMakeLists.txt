@@ -13,6 +13,7 @@ set(MAKARA_RUN_ISOLATED "${CMAKE_CURRENT_SOURCE_DIR}/support/run_isolated.sh")
 # ---------------------------------------------------------------------------------------------------- support code
 # Core-only helpers usable from every C++ test: TempDataDir, LogCapture, MediaFixtures.
 add_library(makara_test_support STATIC
+    support/FutureWait.h
     support/LogCapture.cpp
     support/LogCapture.h
     support/MediaFixtures.cpp
@@ -36,14 +37,38 @@ add_library(makara_qml_test_support STATIC
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
-target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_qml Qt6::Qml)
+target_link_libraries(makara_qml_test_support PUBLIC makara_test_support makara_test_fakes makara_test_servers makara_qml
+                                                     Qt6::Qml)
 
 # Scriptable fakes of the service interfaces (FakePlayerEngine, ...); they need the service headers.
 add_library(makara_test_fakes STATIC
     support/FakePlayerEngine.cpp
     support/FakePlayerEngine.h
+    support/InMemorySecretStore.cpp
+    support/InMemorySecretStore.h
+    support/LibraryFixtureBuilder.cpp
+    support/LibraryFixtureBuilder.h
 )
 target_link_libraries(makara_test_fakes PUBLIC makara_test_support makara_services)
+target_compile_options(makara_test_fakes PRIVATE -Wno-missing-field-initializers)
+
+# Fake TMDB server (QHttpServer) for the network tests and the fake_services demo executable (ADR-004, T-013).
+# Qt HttpServer is linked by test targets only, never by the makara executable. Required: install qt6-httpserver-dev
+# and qt6-websockets-dev (Ubuntu's httpserver package does not pull in the WebSockets one its CMake package needs).
+set(MAKARA_TMDB_FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/tmdb")
+find_package(Qt6 REQUIRED COMPONENTS HttpServer)
+add_library(makara_test_servers STATIC
+    support/FakeTmdbServer.cpp
+    support/FakeTmdbServer.h
+)
+target_include_directories(makara_test_servers PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/support")
+target_link_libraries(makara_test_servers PUBLIC Qt6::Core Qt6::Network Qt6::HttpServer)
+target_compile_definitions(makara_test_servers PRIVATE MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}")
+
+# build/<preset>/tests/fake_services --port 8099: fake TMDB (and OpenSubtitles from T-037) for demos without a key.
+qt_add_executable(fake_services support/fake_services_main.cpp)
+set_target_properties(fake_services PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+target_link_libraries(fake_services PRIVATE makara_test_servers)
 
 # ---------------------------------------------------------------------------------------------------- helpers
 # makara_add_test(NAME tst_x
@@ -516,3 +541,173 @@ makara_add_test(NAME tst_settings_language_qa
     LABELS unit
     LIBS makara_qml Qt6::Qml
 )
+
+# ---------------------------------------------------------------------------------------------------- T-011 (name parser)
+makara_add_test(NAME tst_text_normalize SOURCES unit/tst_text_normalize.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser SOURCES unit/tst_media_name_parser.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser_perf SOURCES unit/tst_media_name_parser_perf.cpp LABELS perf LIBS makara_core)
+makara_add_test(NAME tst_media_name_parser_qa SOURCES unit/tst_media_name_parser_qa.cpp LABELS unit LIBS makara_core)
+
+# ---------------------------------------------------------------------------------------------------- T-012 (scan)
+makara_add_test(NAME tst_file_walker SOURCES integration/tst_file_walker.cpp LABELS integration LIBS makara_services)
+makara_add_test(NAME tst_scan_service
+    SOURCES integration/tst_scan_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+makara_add_test(NAME tst_scan_perf SOURCES integration/tst_scan_perf.cpp LABELS perf LIBS makara_test_fakes)
+foreach(test_name IN ITEMS tst_scan_service tst_scan_perf)
+    target_compile_options(${test_name} PRIVATE -Wno-missing-field-initializers)
+endforeach()
+# QA (T-012): independent acceptance checks (unplug / shutdown mid-scan, deleted / renamed files, NFR-08 with ctime,
+# unreadable folders, long / Unicode / non UTF-8 names, link loops, repeated requests, v1 -> v2 migration with data).
+makara_add_test(NAME tst_scan_service_qa
+    SOURCES integration/tst_scan_service_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes
+)
+target_compile_options(tst_scan_service_qa PRIVATE -Wno-missing-field-initializers)
+
+# ---------------------------------------------------------------------------------------------------- network (T-013)
+makara_add_test(NAME tst_redact SOURCES unit/tst_redact.cpp LABELS unit LIBS makara_core)
+
+# ---------------------------------------------------------------------------------------------------- T-047 (start-up error)
+# errorMessageId(ErrorCode): every code mapped, every ID translated in both catalogs.
+makara_add_test(NAME tst_error_messages
+    SOURCES unit/tst_error_messages.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
+# Damaged database / uncreatable data directory / newer database: window texts (TR/EN), focus, keys, exit code 1,
+# the makara.db line; the real executable with and without a video argument and with --diag-run.
+makara_add_test(NAME tst_startup_error
+    SOURCES integration/tst_startup_error.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    TIMEOUT 120
+)
+add_dependencies(tst_startup_error makara)
+# QA: saved language preference, unreadable / directory / truncated database, uncreatable sub directory, a newer
+# rollback-journal database left byte-for-byte unchanged, no secret on stderr of the real executable.
+makara_add_test(NAME tst_startup_error_qa
+    SOURCES integration/tst_startup_error_qa.cpp
+    LABELS integration
+    LIBS makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Sql
+    DEFINES MAKARA_EXECUTABLE="$<TARGET_FILE:makara>"
+    TIMEOUT 120
+)
+add_dependencies(tst_startup_error_qa makara)
+makara_add_test(NAME tst_rate_limiter SOURCES unit/tst_rate_limiter.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_tmdb_json
+    SOURCES unit/tst_tmdb_json.cpp
+    LABELS unit
+    LIBS makara_services
+    DEFINES MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}"
+)
+foreach(test_name IN ITEMS tst_http_client tst_tmdb_client)
+    makara_add_test(NAME ${test_name}
+        SOURCES integration/${test_name}.cpp
+        LABELS integration
+        LIBS makara_services makara_test_servers
+    )
+endforeach()
+makara_add_test(NAME tst_fake_services
+    SOURCES integration/tst_fake_services.cpp
+    LABELS integration
+    LIBS Qt6::Network
+    DEFINES MAKARA_FAKE_SERVICES="$<TARGET_FILE:fake_services>"
+)
+add_dependencies(tst_fake_services fake_services)
+# QA (T-013): scripted raw HTTP server (support/ScriptedHttpServer.h) + FakeTmdbServer + fake_services.
+makara_add_test(NAME tst_tmdb_client_qa
+    SOURCES integration/tst_tmdb_client_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_services makara_test_servers
+    DEFINES MAKARA_FAKE_SERVICES="$<TARGET_FILE:fake_services>"
+)
+add_dependencies(tst_tmdb_client_qa fake_services)
+target_compile_options(tst_tmdb_client_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-013): HttpClient against a scripted raw QTcpServer (support/ScriptedHttpServer.h); needs no Qt HttpServer.
+makara_add_test(NAME tst_http_client_qa
+    SOURCES integration/tst_http_client_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_services Qt6::Network
+)
+target_compile_options(tst_http_client_qa PRIVATE -Wno-missing-field-initializers)
+# Real TMDB (needs MAKARA_TMDB_API_KEY; skipped without it). Never in the default run.
+makara_add_test(NAME tst_tmdb_live SOURCES integration/tst_tmdb_live.cpp LABELS live LIBS makara_services)
+
+# ---------------------------------------------------------------------------------------------------- T-014 (TMDB key)
+# Secrets never touch the real keychain in tests (no D-Bus session): InMemorySecretStore / FileSecretStore only.
+makara_add_test(NAME tst_tmdb_key_provider SOURCES unit/tst_tmdb_key_provider.cpp LABELS unit LIBS makara_test_fakes)
+makara_add_test(NAME tst_secret_store SOURCES integration/tst_secret_store.cpp LABELS integration LIBS makara_test_fakes)
+makara_add_test(NAME tst_tmdb_key_settings
+    SOURCES integration/tst_tmdb_key_settings.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+makara_add_qml_test(NAME tst_TmdbSection QML_FILE qml/tst_TmdbSection.qml)
+# QA (T-014): secret store edge cases (modes, bad files, symlinks, atomicity, concurrency, fallback) and key provider /
+# settings view-model races, timeouts and secrecy; Settings > TMDB in the shell (races, language, page changes).
+makara_add_test(NAME tst_secret_store_qa SOURCES integration/tst_secret_store_qa.cpp LABELS integration
+    LIBS makara_test_fakes)
+makara_add_test(NAME tst_tmdb_key_settings_qa
+    SOURCES integration/tst_tmdb_key_settings_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+makara_add_qml_test(NAME tst_TmdbSectionQa QML_FILE qml/tst_TmdbSectionQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-015 (matching)
+makara_add_test(NAME tst_tmdb_matcher
+    SOURCES unit/tst_tmdb_matcher.cpp
+    LABELS unit
+    LIBS makara_core
+    DEFINES MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}"
+)
+# MatchService + ImageCache against the fake TMDB server: US-003 examples end to end (scan -> match), language and
+# poster rules, pending on network / key problems and the retry triggers, 429, offline restart, second scan.
+makara_add_test(NAME tst_match_service
+    SOURCES integration/tst_match_service.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+target_compile_options(tst_match_service PRIVATE -Wno-missing-field-initializers)
+# QA (T-015): strict AC 3 row ("Dizi Adı"), title fallback chain, unsafe image paths, image host failures, NFR-08
+# tree snapshot, secrets in logs, extras, queued runs; fake TMDB server with extra fixtures + scripted image host.
+makara_add_test(NAME tst_match_service_qa
+    SOURCES integration/tst_match_service_qa.cpp support/ScriptedHttpServer.h
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers
+)
+target_compile_options(tst_match_service_qa PRIVATE -Wno-missing-field-initializers)
+
+# ---------------------------------------------------------------------------------------------------- T-016 (Home)
+# LibraryQueries "Recently added" + "Play" rules, RecentShelfModel updates, HomeViewModel modes / hero / navigation,
+# scan -> match -> poster end to end against the fake TMDB server.
+makara_add_test(NAME tst_library_home
+    SOURCES integration/tst_library_home.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+target_compile_options(tst_library_home PRIVATE -Wno-missing-field-initializers)
+# Home opening on a 2,000-item / 5,000-file library (AppContext + HomePage.qml until the shelf is filled) <= 2 s.
+makara_add_test(NAME tst_home_perf
+    SOURCES integration/tst_home_perf.cpp
+    LABELS perf
+    LIBS makara_test_fakes makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
+)
+target_compile_options(tst_home_perf PRIVATE -Wno-missing-field-initializers)
+# Home in the shell at 1024 x 640: setup screen, add errors as toasts, preparing, hero, "Recently added", TR / EN fit.
+makara_add_qml_test(NAME tst_HomePage QML_FILE qml/tst_HomePage.qml)
+# QA (T-016): archive never written, main-thread reloads, pending hero "Play", unreachable folder, nothing displayable.
+makara_add_test(NAME tst_library_home_qa
+    SOURCES integration/tst_library_home_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+target_compile_options(tst_library_home_qa PRIVATE -Wno-missing-field-initializers)
+# QA (T-016): preparing page fit TR / EN, rescan keeps Home, pending posters, accessible names, toast language.
+makara_add_qml_test(NAME tst_HomeQa QML_FILE qml/tst_HomeQa.qml)

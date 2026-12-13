@@ -120,7 +120,16 @@ std::expected<std::unique_ptr<Database>, Error> Database::open(const QString &pa
             return std::unexpected(error);
         }
     }
-    if (auto configured = database->configure(); !configured) {
+    // Read-only steps first: a newer or unreadable database is refused before WAL (which rewrites the header).
+    if (auto configured = database->enableForeignKeys(); !configured) {
+        qCWarning(lcDb) << "cannot configure database" << path << configured.error().detail;
+        return std::unexpected(configured.error());
+    }
+    if (auto checked = database->checkSchemaVersion(options.migrationsDir); !checked) {
+        qCWarning(lcDb) << "database version check failed" << path << checked.error().detail;
+        return std::unexpected(checked.error());
+    }
+    if (auto configured = database->configureJournal(); !configured) {
         qCWarning(lcDb) << "cannot configure database" << path << configured.error().detail;
         return std::unexpected(configured.error());
     }
@@ -237,11 +246,16 @@ std::expected<void, Error> Database::transaction(const std::function<std::expect
     return result;
 }
 
-std::expected<void, Error> Database::configure()
+namespace {
+std::unexpected<Error> openFailed(const Error &error)
 {
-    const auto fail = [](const Error &error) {
-        return std::unexpected(Error{.code = ErrorCode::DatabaseOpenFailed, .detail = error.detail});
-    };
+    return std::unexpected(Error{.code = ErrorCode::DatabaseOpenFailed, .detail = error.detail});
+}
+} // namespace
+
+std::expected<void, Error> Database::enableForeignKeys()
+{
+    const auto fail = openFailed;
     // foreign_keys cannot change inside a transaction; set it first and read it back (it is silently ignored by
     // SQLite builds without foreign key support).
     if (auto done = execute(u"PRAGMA foreign_keys = ON"_s); !done) {
@@ -254,7 +268,36 @@ std::expected<void, Error> Database::configure()
     if (!foreignKeys->next() || foreignKeys->value(0).toInt() != 1) {
         return std::unexpected(Error{.code = ErrorCode::DatabaseOpenFailed, .detail = u"foreign_keys not enabled"_s});
     }
+    return {};
+}
 
+std::expected<void, Error> Database::checkSchemaVersion(const QString &migrationsDir)
+{
+    auto latest = latestVersion(migrationsDir);
+    if (!latest) {
+        return std::unexpected(Error{.code = ErrorCode::DatabaseMigrationFailed, .detail = latest.error().detail});
+    }
+    // Reading user_version only reads the header; a file that is not a database fails here.
+    auto versionQuery = execute(u"PRAGMA user_version"_s);
+    if (!versionQuery || !versionQuery->next()) {
+        return std::unexpected(Error{.code = ErrorCode::DatabaseOpenFailed,
+                                     .detail = versionQuery ? u"no user_version"_s : versionQuery.error().detail});
+    }
+    const int version = versionQuery->value(0).toInt();
+    versionQuery->finish();
+    if (version > *latest) {
+        return std::unexpected(Error{
+            .code = ErrorCode::DatabaseSchemaTooNew,
+            .detail =
+                QStringLiteral("database schema version %1 is newer than this build (%2)").arg(version).arg(*latest),
+        });
+    }
+    return {};
+}
+
+std::expected<void, Error> Database::configureJournal()
+{
+    const auto fail = openFailed;
     auto journal = execute(u"PRAGMA journal_mode = WAL"_s);
     if (!journal) {
         return fail(journal.error());

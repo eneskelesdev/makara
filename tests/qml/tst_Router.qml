@@ -176,6 +176,9 @@ Item {
                     verify(page.generalSection.visible);
                     verify(!page.librarySection.visible);
                     compare(findChild(page, "settingsHeading").text, page.title);
+                } else if (page.objectName === "homePage") {
+                    // Home (T-016): the setup screen while the library is empty.
+                    verify(page.setupView.visible);
                 } else {
                     compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
                 }
@@ -220,7 +223,8 @@ Item {
                 verify(findChild(bar(order[i]), "focusRing").visible, "no focus ring on " + order[i]);
             }
             keyClick(Qt.Key_Tab);
-            verify(findChild(current(), "openFileButton").activeFocus, "Tab did not enter the page");
+            // Home's setup screen (T-016; a key is stored, so no banner): its first button is the TMDB step's.
+            verify(current().setupView.keyButton.activeFocus, "Tab did not enter the page");
             // Enter on a focused tab navigates.
             bar("navMovies").forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Return);

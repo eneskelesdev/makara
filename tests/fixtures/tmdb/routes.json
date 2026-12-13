@@ -1,0 +1,350 @@
+{
+  "_comment": "FakeTmdbServer: path (below /tmdb/3) + query items -> fixture file. A route matches when every listed query item equals the request's (query text compared case and punctuation insensitively); other request items (api_key, page, year, ...) are ignored. Unknown searches answer an empty page, unknown details 404.",
+  "routes": [
+    {
+      "path": "/genre/movie/list",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "genre_movie_list.tr-TR.json"
+    },
+    {
+      "path": "/genre/movie/list",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "genre_movie_list.en-US.json"
+    },
+    {
+      "path": "/genre/tv/list",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "genre_tv_list.tr-TR.json"
+    },
+    {
+      "path": "/genre/tv/list",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "genre_tv_list.en-US.json"
+    },
+    {
+      "path": "/authentication",
+      "query": {},
+      "file": "authentication.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Inception",
+        "language": "tr-TR"
+      },
+      "file": "search_movie_inception.tr-TR.json"
+    },
+    {
+      "path": "/movie/27205",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "movie_27205.tr-TR.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Inception",
+        "language": "en-US"
+      },
+      "file": "search_movie_inception.en-US.json"
+    },
+    {
+      "path": "/movie/27205",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "movie_27205.en-US.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "The Matrix",
+        "language": "tr-TR"
+      },
+      "file": "search_movie_the_matrix.tr-TR.json"
+    },
+    {
+      "path": "/movie/603",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "movie_603.tr-TR.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "The Matrix",
+        "language": "en-US"
+      },
+      "file": "search_movie_the_matrix.en-US.json"
+    },
+    {
+      "path": "/movie/603",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "movie_603.en-US.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Blade Runner 2049",
+        "language": "tr-TR"
+      },
+      "file": "search_movie_blade_runner_2049.tr-TR.json"
+    },
+    {
+      "path": "/movie/335984",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "movie_335984.tr-TR.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Blade Runner 2049",
+        "language": "en-US"
+      },
+      "file": "search_movie_blade_runner_2049.en-US.json"
+    },
+    {
+      "path": "/movie/335984",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "movie_335984.en-US.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "2001 A Space Odyssey",
+        "language": "tr-TR"
+      },
+      "file": "search_movie_2001_a_space_odyssey.tr-TR.json"
+    },
+    {
+      "path": "/movie/62",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "movie_62.tr-TR.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "2001 A Space Odyssey",
+        "language": "en-US"
+      },
+      "file": "search_movie_2001_a_space_odyssey.en-US.json"
+    },
+    {
+      "path": "/movie/62",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "movie_62.en-US.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Breaking Bad",
+        "language": "tr-TR"
+      },
+      "file": "search_tv_breaking_bad.tr-TR.json"
+    },
+    {
+      "path": "/tv/1396",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_1396.tr-TR.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Breaking Bad",
+        "language": "en-US"
+      },
+      "file": "search_tv_breaking_bad.en-US.json"
+    },
+    {
+      "path": "/tv/1396",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_1396.en-US.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Dark",
+        "language": "tr-TR"
+      },
+      "file": "search_tv_dark.tr-TR.json"
+    },
+    {
+      "path": "/tv/70523",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_70523.tr-TR.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Dark",
+        "language": "en-US"
+      },
+      "file": "search_tv_dark.en-US.json"
+    },
+    {
+      "path": "/tv/70523",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_70523.en-US.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "The Office US",
+        "language": "tr-TR"
+      },
+      "file": "search_tv_the_office.tr-TR.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "The Office",
+        "language": "tr-TR"
+      },
+      "file": "search_tv_the_office_all.tr-TR.json"
+    },
+    {
+      "path": "/tv/2316",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_2316.tr-TR.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "The Office US",
+        "language": "en-US"
+      },
+      "file": "search_tv_the_office.en-US.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "The Office",
+        "language": "en-US"
+      },
+      "file": "search_tv_the_office_all.en-US.json"
+    },
+    {
+      "path": "/tv/2316",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_2316.en-US.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Severance",
+        "language": "tr-TR"
+      },
+      "file": "search_tv_severance.tr-TR.json"
+    },
+    {
+      "path": "/tv/95396",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_95396.tr-TR.json"
+    },
+    {
+      "path": "/search/tv",
+      "query": {
+        "query": "Severance",
+        "language": "en-US"
+      },
+      "file": "search_tv_severance.en-US.json"
+    },
+    {
+      "path": "/tv/95396",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_95396.en-US.json"
+    },
+    {
+      "path": "/tv/1396/season/1",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_1396_season_1.tr-TR.json"
+    },
+    {
+      "path": "/tv/1396/season/1",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_1396_season_1.en-US.json"
+    },
+    {
+      "path": "/tv/70523/season/2",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_70523_season_2.tr-TR.json"
+    },
+    {
+      "path": "/tv/70523/season/2",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_70523_season_2.en-US.json"
+    },
+    {
+      "path": "/tv/2316/season/2",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_2316_season_2.tr-TR.json"
+    },
+    {
+      "path": "/tv/2316/season/2",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_2316_season_2.en-US.json"
+    },
+    {
+      "path": "/tv/95396/season/1",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "tv_95396_season_1.tr-TR.json"
+    },
+    {
+      "path": "/tv/95396/season/1",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "tv_95396_season_1.en-US.json"
+    }
+  ]
+}

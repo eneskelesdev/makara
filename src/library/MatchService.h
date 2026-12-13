@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "Error.h"
+#include "net/TmdbTypes.h"
+#include "repositories/MediaFileRepository.h"
+#include "repositories/MetadataRepository.h"
+
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QSet>
+#include <QString>
+
+#include <functional>
+#include <memory>
+#include <optional>
+
+class Clock;
+class Database;
+class ImageCache;
+class ScanService;
+class TmdbClient;
+class TmdbKeyProvider;
+
+// Progress of automatic matching for the interface (`matchState { running, done, total }`). QML value type
+// `matchState`.
+struct MatchProgress
+{
+    Q_GADGET
+    Q_PROPERTY(bool running MEMBER running FINAL)
+    Q_PROPERTY(int done MEMBER done FINAL)
+    Q_PROPERTY(int total MEMBER total FINAL)
+
+public:
+    bool running = false;
+    int done = 0;  // files decided (matched, unmatched, or left pending after an error) in this run
+    int total = 0; // pending files when the run started
+
+    friend bool operator==(const MatchProgress &, const MatchProgress &) = default;
+};
+
+// TMDB matching of parsed files (US-004; ADR-004, ADR-010).
+//
+// A run takes every pending row (MediaFileRepository::listPending(): match_state 'pending', manual_match 0, not an
+// extra) and works through them one group at a time, strictly in sequence (every request goes through TmdbClient's
+// rate limiter; 429 answers are waited out by HttpClient, so a rate limit never makes a file unmatched):
+// - Movies, grouped by parsed title + year: searchMovie -> TmdbMatcher::choose() -> movieDetails (+ en-US details when
+//   a text is blank in the interface language) -> poster and backdrop through ImageCache -> movies row (+ genres).
+// - Episodes, grouped by series_group_key (one TV search per series): searchTv (first_air_date_year when the parse has
+//   a year) -> tvDetails -> one seasonDetails per season needed -> stills -> one series row and an episodes row per
+//   episode; all episodes of the series end up under that one series row. Episodes whose season was assumed
+//   (parsed_season_assumed) are mapped from their absolute number with the season list
+//   (TmdbMatcher::mapAbsoluteEpisode()); if that fails the series is matched and the episode row stays without
+//   metadata.
+// - An already stored movie / series (same TMDB id, same metadata language) is reused without details requests.
+// - Text language (US-004): interface language (tr-TR / en-US); every blank field falls back to en-US, a title then to
+//   the original title. Posters: TmdbMatcher::pickImage() (interface language, textless, English, TMDB default);
+//   backdrops prefer textless, then English, then TMDB's default. Genre names come from genreList in the interface
+//   language (once per language and kind for the service's lifetime).
+// - Outcome per file (MediaFileRepository::setAutoMatch(): never touches a manual match): matched, or unmatched with
+//   reason ambiguous / no_result. A network problem (Offline, Timeout, Unauthorized, RateLimited after all retries,
+//   ServerError) stops the run and leaves the remaining files pending; any other failure (unexpected answer, image or
+//   database error) leaves that group pending and goes on.
+//
+// Runs start with retryPending(); with Options::followTriggers it is called when the TMDB key has been loaded at start
+// and there is one (TmdbKeyProvider::loadedChanged), when a key was just validated (keyBecameValid) and after every
+// completed folder scan (ScanService::scanFinished). Without a loaded key retryPending() does nothing (rows stay
+// pending; the next trigger retries). A trigger during a run queues one more run after it.
+//
+// Main thread only: requests are asynchronous, database writes happen here, image files are written by ImageCache on
+// a worker. Never writes into a library folder (NFR-08). QML singleton `Matcher` (qml/registration).
+class MatchService : public QObject
+{
+    Q_OBJECT
+
+    Q_PROPERTY(MatchProgress matchState READ matchState NOTIFY matchStateChanged FINAL)
+
+public:
+    struct Options
+    {
+        // Interface language ("tr" | "en"); empty function: "en". The app passes LanguageManager's effective language.
+        std::function<QString()> language;
+        // Start runs on the triggers above. QML tests that script rows themselves turn this off.
+        bool followTriggers = true;
+    };
+
+    MatchService(Database &database, TmdbClient &tmdb, ImageCache &images, TmdbKeyProvider &keys, ScanService *scans,
+                 const Clock &clock, Options options, QObject *parent = nullptr);
+    ~MatchService() override;
+
+    MatchService(const MatchService &) = delete;
+    MatchService &operator=(const MatchService &) = delete;
+    MatchService(MatchService &&) = delete;
+    MatchService &operator=(MatchService &&) = delete;
+
+    // Starts a run over every pending row (see class comment); queued if one is running.
+    Q_INVOKABLE void retryPending();
+
+    [[nodiscard]] MatchProgress matchState() const { return m_state; }
+    [[nodiscard]] bool isIdle() const { return !m_state.running && !m_again; }
+
+signals:
+    void matchStateChanged();
+    // A run ended: `completed` false if it was stopped by a network problem (or the pending rows could not be read).
+    // Also emitted (completed) by a run that found nothing pending.
+    void runFinished(bool completed);
+
+private:
+    struct Job;
+    struct SeriesWork;
+
+    void startRun();
+    void nextJob();
+    void finishJob(const Job &job);
+    void finishRun(bool completed);
+    // Network problems stop the run; other errors skip the group. Returns true if the run was stopped.
+    bool handleError(const Job &job, const Error &error, const char *step);
+    void setState(const MatchProgress &state);
+    [[nodiscard]] QString language() const;
+
+    void runMovie(const std::shared_ptr<Job> &job);
+    void fetchMovie(const std::shared_ptr<Job> &job, int tmdbId);
+    void storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDetails &details,
+                    const std::optional<TmdbMovieDetails> &english);
+    void runSeries(const std::shared_ptr<Job> &job);
+    void fetchSeries(const std::shared_ptr<SeriesWork> &work);
+    void storeSeries(const std::shared_ptr<SeriesWork> &work, const TmdbTvDetails &details,
+                     const std::optional<TmdbTvDetails> &english);
+    void fetchSeasons(const std::shared_ptr<SeriesWork> &work);
+    void storeEpisodes(const std::shared_ptr<SeriesWork> &work);
+
+    // Calls `then` once the genre list of `kind` in the current language is stored (requested at most once per
+    // language and kind); on an error the job ends through handleError() instead.
+    void ensureGenres(TmdbMediaKind kind, const std::shared_ptr<Job> &job, std::function<void()> then);
+    // Genre ids of a record that exist in the genres table (stores names the list did not have).
+    [[nodiscard]] QList<int> storeGenres(const QList<TmdbGenre> &genres, const QList<TmdbGenre> &english);
+    void markFiles(const Job &job, const MatchUpdate &update);
+
+    Database &m_database;
+    TmdbClient &m_tmdb;
+    ImageCache &m_images;
+    TmdbKeyProvider &m_keys;
+    Options m_options;
+    MediaFileRepository m_files;
+    MetadataRepository m_metadata;
+
+    QList<std::shared_ptr<Job>> m_jobs;
+    qsizetype m_nextJob = 0;
+    QString m_language;    // "tr" | "en" of the current run
+    QString m_languageTag; // "tr-TR" | "en-US"
+    bool m_again = false;  // a trigger arrived during the run
+    MatchProgress m_state;
+    QHash<QString, QSet<int>> m_genresLoaded; // "<kind>:<tag>" -> genre ids stored from genreList
+};
