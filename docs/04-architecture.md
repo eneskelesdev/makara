@@ -2,7 +2,12 @@
 
 > Sürüm: v1 (2026-12-05, architecture aşaması). Girdi: `docs/01-research.md`, `docs/02-product.md` (PRD v2, 34 story),
 > `docs/03-design.md`, `docs/design/tokens.css`, `docs/design/prototype/assets/i18n.js`, `docs/STATE.md` (karar günlüğü).
-> Çıktılar: bu doküman, `docs/adr/ADR-001…010`, `docs/tasks/T-001…T-050`, kökte `CLAUDE.md`.
+> Çıktılar: bu doküman, `docs/adr/ADR-001…010`, `docs/tasks/T-001…T-052`, kökte `CLAUDE.md`.
+>
+> **Sürüm v1.2 (2026-12-13, Batch 3 sonu):** Batch 3'te yazılan kodla hizalandı (kaynaklar: `docs/reviews/batch-03.md`,
+> T-011…T-016, T-047, T-049 görev notları, `src/`, `qml/`). `src/net/`, tarama, eşleştirme, gizli bilgi, ana sayfa ve
+> başlangıç hata penceresi artık "(mevcut)". G5 Batch 3 kararlarıyla T-051 (Batch 4) ve T-052 (Batch 5) eklendi, T-029'a
+> kurulum ekranı kriteri eklendi.
 >
 > **Sürüm v1.1 (2026-12-09, Batch 3 öncesi):** Doküman Batch 1–2'de gerçekte yazılan kodla hizalandı (kaynaklar:
 > `docs/reviews/batch-01.md` madde 7, `batch-02.md` madde 6, T-004…T-010 ve T-046 görev notları, `src/`, `qml/`,
@@ -14,7 +19,7 @@
 - **Stack:** Qt 6.10 (QML + C++23) · libmpv 0.41 + MpvQt 1.1 (OpenGL) · SQLite (Qt SQL) · Qt Network · QtKeychain · libudev · CMake/Ninja · Qt Test + Qt Quick Test. Hepsi Ubuntu 26.04 apt paketlerinden.
 - **Mimari:** Saf mantık (`core`) → veri (`data`) → servisler (`library`, `player`, `net`, `platform`, `ui`) → composition root (`app`) → QML modülü (`makara_qml`, yalnızca kayıt struct'ları + QML dosyaları). Dış dünyaya dokunan her şey (mpv, disk listesi, dosya sistemi yoklaması, HTTP, anahtar zinciri, saat) bir arayüzün arkasında; testlerde sahteleri kullanılır.
 - **İlk risk önce:** Batch 1 spike'ı (S-001) Wayland + hibrit GPU'da libmpv'nin QML içinde donanım hızlandırmalı oynadığını doğruladı; varsayılan yol Intel render + `hwdec=auto-safe` (= vaapi) (ADR-002 "Spike sonucu", G5 Batch 1).
-- **Plan:** 11 batch, 50 görev (T-046 Batch 2'ye, T-047/T-048/T-049 Batch 3'e, T-050 Batch 8'e orkestratör tarafından eklendi). Must'lar Batch 1-8'de, Should'lar 9-10'da, Could'lar 11'de (opsiyonel). Batch 1 ve 2 tamamlandı.
+- **Plan:** 11 batch, 52 görev (T-046 Batch 2'ye, T-047/T-048/T-049 Batch 3'e, T-050 Batch 8'e, T-051 Batch 4'e, T-052 Batch 5'e sonradan eklendi). Must'lar Batch 1-8'de, Should'lar 9-10'da, Could'lar 11'de (opsiyonel). Batch 1, 2 ve 3 tamamlandı.
 
 ## Geliştirme makinesi kontrolü (2026-12-05)
 
@@ -71,6 +76,7 @@ Kurulum sonrası doğrulama: `cmake --version` (≥3.28), `pkg-config --modversi
 | Veritabanı | SQLite, Qt SQL (QSQLITE), WAL | Sıfır ek bağımlılık, `:memory:` ile test (ADR-003) | sqlite3 C API / SQLiteCpp |
 | Ayarlar | QSettings (INI, `~/.config/makara/makara.conf`) | Basit anahtar-değer, Qt yerleşik | Ayarları DB'de tutmak |
 | HTTP | QNetworkAccessManager + `HttpClient` sarmalayıcı | Async, Qt olay döngüsüne doğal (ADR-004) | libcurl/cpr |
+| Arka plan işi | Qt Concurrent (`QtConcurrent::run`, `QFuture`/`QPromise`) | Tarama worker'ı ve görsel yazma; qtbase'in parçası, yeni paket yok (ADR-010) | Elle `QThread` |
 | Gizli bilgi | QtKeychain 0.15 → GNOME Keyring; 0600 dosya yedeği; `MAKARA_TMDB_API_KEY` | NFR-07 (ADR-007) | Sadece 0600 dosya |
 | Disk kimliği | `/proc/self/mountinfo` + libudev (`ID_FS_UUID`) + POLLPRI bildirimi | UUID çakışmasını ve btrfs/bind mount'u doğru ele alır, test edilebilir (ADR-006) | UDisks2 D-Bus |
 | Uyku engelleme | xdg-desktop-portal `org.freedesktop.portal.Inhibit` (QtDBus), yedek `org.freedesktop.ScreenSaver` | Wayland'da libmpv'nin `stop-screensaver`'ı gömülü modda çalışmaz | GNOME SessionManager.Inhibit |
@@ -86,22 +92,23 @@ Kurulum sonrası doğrulama: `cmake --version` (≥3.28), `pkg-config --modversi
 ```mermaid
 flowchart TB
   subgraph QML["qml/ (sunum, makara_qml)"]
-    Shell[Main.qml + AppShell: TopBar + StackView] --> Pages[Home · Browse · MovieDetail · SeriesDetail · Unmatched · Settings · PlayerScreen]
-    Pages --> Comp[components/: AppButton, IconButton, AppDialog, Banner, Toast, Badge, ... · ileride Poster, Shelf, OSD]
+    Shell[Main.qml + AppShell: TopBar + StackView] --> Pages[Home + SetupView · Browse · MovieDetail · SeriesDetail · Unmatched · Settings · PlayerScreen]
+    Pages --> Comp[components/: AppButton, IconButton, AppDialog, Banner, Toast, Badge, Hero, Poster, Shelf, ScanStatusPill, ... · ileride ContinueCard, OSD]
+    Err[StartupErrorWindow.qml: AppContext'siz başlangıç hata penceresi]
     Reg[registration/*Registration.h: QML_FOREIGN kayıt struct'ları]
   end
-  App[app/: AppContext · CommandLine · DiagRun  (makara_app)]
+  App[app/: AppContext · CommandLine · DiagRun · StartupError  (makara_app)]
   subgraph UI["src/ui (view-model + list model)"]
-    VM[Router · WindowGeometry · LaunchContext · PlayerPageModel · ileride HomeVM, DetailVM, ...]
-    Models[FolderListModel · ileride ShelfModel, GridModel, EpisodeListModel, UnmatchedModel, TrackListModel]
+    VM[Router · WindowGeometry · LaunchContext · PlayerPageModel · HomeViewModel · TmdbSettingsViewModel · ileride DetailVM, ...]
+    Models[FolderListModel · RecentShelfModel · ileride GridModel, EpisodeListModel, UnmatchedModel, TrackListModel]
   end
   subgraph SVC["servisler (makara_services)"]
-    Lib[library/: FolderService · ileride ScanService, MatchService, ContinueWatching, LibraryQueries]
+    Lib[library/: FolderService · ScanService + FileWalker · MatchService · TmdbKeyProvider · LibraryQueries · ileride ContinueWatching]
     Play[player/: PlayerEngine⇢MpvEngine · MpvVideoItem · HwdecConfig · ileride PlayerController, PlaybackSession]
-    Net[net/: ileride HttpClient, TmdbClient, OpenSubtitlesClient, ImageCache]
-    Plat[platform/: VolumeSource⇢LinuxVolumeSource · FolderLocator · FileSystemProbe · LanguageManager · Fmt · AppPaths · ileride SecretStore, SleepInhibitor]
+    Net[net/: HttpClient · RateLimiter · TmdbClient · ImageCache · ileride OpenSubtitlesClient]
+    Plat[platform/: VolumeSource⇢LinuxVolumeSource · FolderLocator · FileSystemProbe · SecretStore⇢Fallback/Keychain/File · LanguageManager · Fmt · AppPaths · ileride SleepInhibitor]
   end
-  Core[core/: Error · Clock · MountInfoParser · WindowGeometryPolicy · ileride MediaNameParser, TmdbMatcher, ProgressPolicy, AbLoopState, OsHash, TextNormalize]
+  Core[core/: Error · ErrorMessages · Clock · Redact · MountInfoParser · WindowGeometryPolicy · MediaNameParser · TmdbMatcher · TextNormalize · ileride ProgressPolicy, AbLoopState, OsHash]
   Data[data/: Database · SqlScript · migrations · repositories]
   Reg --> App --> UI
   QML --> UI --> SVC
@@ -116,23 +123,23 @@ flowchart TB
 ## Modüller ve sorumlulukları
 | Modül | Sorumluluk | Test |
 |---|---|---|
-| `src/core/` | Saf, Qt Core'a bağlı mantık. Mevcut: `Error` (`ErrorCode`, `Error{code, detail}`, `errorCodeName()`), `Clock` (+`SystemClock`; testte `ManualClock`), `MountInfoParser`, `WindowGeometryPolicy`. Planlı: `MediaNameParser` (T-011, US-003 tablosu), `TmdbMatcher` (T-015), `ProgressPolicy` (30 sn / %90, T-026), `AbLoopState` (T-022), `OsHash` (T-037), `TextNormalize` (Türkçe duyarsız katlama, T-041). (`Fmt` core'da değil, `platform`'dadır: ADR-010 T-046 notu.) | unit |
+| `src/core/` | Saf, Qt Core'a bağlı mantık. Mevcut: `Error` (`ErrorCode`, `Error{code, detail}`, `errorCodeName()`), `ErrorMessages` (`errorMessageId(ErrorCode)`, T-047), `Clock` (+`SystemClock`; testte `ManualClock`), `Redact` (`redactSecret`, `redactUrl`, `scrubSecrets`), `MountInfoParser`, `WindowGeometryPolicy`, `MediaNameParser` (T-011: `parseMediaPath`, `cleanMediaTitle`, `seriesGroupKey`, `isExtra`, `isVideoFile`, `isSample`), `TextNormalize` (`foldKey`: harf/aksan/Türkçe I/noktalama duyarsız katlama; T-011'de geldi, T-041 arama da kullanır), `TmdbMatcher` (T-015: `choose`, `pickImage`, `firstNonBlank`, `mapAbsoluteEpisode`). Planlı: `ProgressPolicy` (30 sn / %90, T-026), `AbLoopState` (T-022), `OsHash` (T-037). (`Fmt` core'da değil, `platform`'dadır: ADR-010 T-046 notu.) | unit |
 | `src/data/` | `Database` (açma, pragma, göç, iç içe `transaction()`), `SqlScript` (göç betiğini ifadelere böler; QSQLITE tek sorguda yalnız ilk ifadeyi çalıştırır), `DbLog`, `migrations/*.sql` (Qt resource, `qt_add_resources`), repository'ler: `FolderRepository`, `MediaFileRepository`, `MetadataRepository`, `PlaybackStateRepository`, `SubtitleRepository` (+ iç yardımcı `SqlValues.h`). | integration (geçici DB) |
-| `src/platform/` | Mevcut: `VolumeSource` + `LinuxVolumeSource` (mountinfo+libudev+POLLPRI), `FileSystemProbe` (+`RealFileSystemProbe`), `FolderLocator` (saf, statik: `resolve`, `identifyPath`, `diskName`, `isPathWithin`), `LanguageManager`, `Fmt`, `AppPaths`, `VolumeLog`. Planlı: `SecretStore` (+Keychain/File/Fallback, T-014), `SleepInhibitor` (portal, T-023). | unit + integration |
-| `src/net/` | Planlı (T-013/T-015/T-037): `HttpClient` (zaman aşımı, hata sınıfı, 429 geri çekilme, hız sınırı, log maskeleme), `TmdbClient`, `OpenSubtitlesClient`, `ImageCache` (indir → `images/`, dil tercih sırası). | integration (QHttpServer) |
-| `src/library/` | Mevcut: `FolderService` (ekle/kaldır, durum yayını, `volumes` tablosu güncelleme) + `FolderInfo` değer tipi. Planlı: `ScanService` (T-012: worker'da gezinme+ayrıştırma, ana thread'de toplu yazma, N/M ilerleme, artımlı), `MatchService` (T-015: bekleyenleri eşleştir, görselleri indir, dil yenileme, elle düzeltme), `LibraryQueries` (T-017: raflar, ızgaralar, İzlemeye devam et, eşleşmeyenler, arama). | integration |
+| `src/platform/` | Mevcut: `VolumeSource` + `LinuxVolumeSource` (mountinfo+libudev+POLLPRI), `FileSystemProbe` (+`RealFileSystemProbe`), `FolderLocator` (saf, statik: `resolve`, `identifyPath`, `diskName`, `isPathWithin`), `SecretStore` (callback'li async arayüz) + `KeychainSecretStore` (QtKeychain) + `FileSecretStore` (0600 `secrets.ini`, kilit dosyası) + `FallbackSecretStore` (anahtarlık, olmazsa dosya) (T-014/T-049), `SecretLog`, `LanguageManager`, `Fmt`, `AppPaths` (`ensureConfigDir()` 0700, `ensureDataDirs()`), `VolumeLog`. Planlı: `SleepInhibitor` (portal, T-023). | unit + integration |
+| `src/net/` | Mevcut (T-013/T-015): `HttpClient` (yalnız GET; 10 sn zaman aşımı, hata sınıflandırma, 429'da `Retry-After`/üstel geri çekilme, yönlendirme izlenmez, kişisel bilgisiz User-Agent, log maskeleme), `RateLimiter` (TMDB: ≤20 istek/sn), `TmdbClient` (+`TmdbJson`, `TmdbTypes`; v3 anahtar ya da v4 Bearer), `ImageCache` (indir → `images/posters|backdrops|stills/`, güvenli dosya adı, worker'da `QSaveFile`), `NetLog`. Planlı: `OpenSubtitlesClient` (T-037). | integration (QHttpServer: `FakeTmdbServer`, `ScriptedHttpServer`) |
+| `src/library/` | Mevcut: `FolderService` (ekle/kaldır, durum yayını, `volumes` tablosu güncelleme) + `FolderInfo` değer tipi; `FileWalker` (salt okunur gezinme, video/örnek süzgeci; worker'da); `ScanService` (T-012: worker'da gezinme+ayrıştırma, ana thread'de toplu yazma, N/M ilerleme, artımlı, `rescanAll()`); `MatchService` (T-015: bekleyenleri sırayla eşleştir, metadata + görseller, mutlak bölüm eşleme); `TmdbKeyProvider` (T-014/T-049: anahtar önceliği, `saveAndTest`, `removeStoredKey`); `LibraryQueries` (T-016'da başladı: `recentlyAdded`, `shelfItemCount`, `firstPlayable`; T-017 ızgara/detay/raflarla genişletir); `ScanLog` (`makara.scan`). Planlı: `ContinueWatching` (T-028), dil yenileme (T-031), elle düzeltme (T-030). | integration |
 | `src/player/` | Mevcut: `PlayerEngine` (arayüz), `MpvEngine` + `MpvVideoItem` (MpvQt), `HwdecConfig` (`--hwdec` > `MAKARA_HWDEC` > `auto-safe`), `PlayerLog`. Planlı: `PlayerController` (T-022: hız, A-B, iz, gecikme, ses, OSD olayları), `PlaybackSession` (T-026: dosya ↔ DB: konum kaydı, izlendi, iz/gecikme geri yükleme, disk kopması). | unit (Fake) + integration (gerçek libmpv, `vo=null`) |
-| `src/ui/` | QML'e açılan view-model'ler ve `QAbstractListModel`'ler. Mevcut: `Router` (sayfa yığını; kaydırma konumu **tutmaz**, bkz. "Router"), `WindowGeometry` (pencere boyutu/büyütülmüş durum, QSettings `window/`), `LaunchContext` (QML `Launch`: komut satırı dosyası, `attachPlayer` → `--diag-run`), `PlayerPageModel` (Batch 1 spike oynatıcı sayfasının view-model'i; T-022/T-023'te `PlayerController`'a devredilecek), `FolderListModel`, `UiLog`. | unit + qml |
-| `src/app/` | `main.cpp` (OpenGL RHI seçimi, komut satırı, `LanguageManager`/`LaunchContext` kurulumu; yürütülebilirin tek kaynağı), `makara_app` kütüphanesi: `AppContext` (composition root), `CommandLine`, `DiagRun` (`--diag-run` JSON). `AppInfo.h` (ad, sürüm, QML URI). | unit + integration |
-| `qml/` | `Main.qml`, `AppShell.qml`, `Theme.qml` (tokens), `components/`, `pages/` (+`pages/settings/`), `player/`, `registration/` (QML_FOREIGN kayıt başlıkları). İş kuralı yok. | qml |
+| `src/ui/` | QML'e açılan view-model'ler ve `QAbstractListModel`'ler. Mevcut: `Router` (sayfa yığını; kaydırma konumu **tutmaz**, bkz. "Router"), `WindowGeometry` (pencere boyutu/büyütülmüş durum, QSettings `window/`), `LaunchContext` (QML `Launch`: komut satırı dosyası, `attachPlayer` → `--diag-run`), `PlayerPageModel` (Batch 1 spike oynatıcı sayfasının view-model'i; T-022/T-023'te `PlayerController`'a devredilecek), `FolderListModel`, `HomeViewModel` (QML `Library`, T-016), `RecentShelfModel`, `TmdbSettingsViewModel` (QML `TmdbSettings`, T-014/T-049), `UiLog`. | unit + qml |
+| `src/app/` | `main.cpp` (OpenGL RHI seçimi, komut satırı, config dizini, `LanguageManager`/`LaunchContext` kurulumu; yürütülebilirin tek kaynağı), `makara_app` kütüphanesi: `AppContext` (composition root), `CommandLine`, `DiagRun` (`--diag-run` JSON), `StartupError` (T-047: hata penceresi metinleri, log satırı, pencereyi AppContext'siz gösterme). `AppInfo.h` (ad, sürüm, QML URI). | unit + integration |
+| `qml/` | `Main.qml`, `AppShell.qml`, `StartupErrorWindow.qml`, `Theme.qml` (tokens), `components/`, `pages/` (+`pages/settings/`), `player/`, `registration/` (QML_FOREIGN kayıt başlıkları). İş kuralı yok. | qml |
 
 ### Build hedefleri ve bağımlılık yönü (mevcut; ADR-010 T-046/T-009 güncellemeleri)
 | Hedef | İçerik | Bağlandığı |
 |---|---|---|
 | `makara_core` | `src/core/` | `Qt6::Core` |
 | `makara_data` | `src/data/` + gömülü göçler (`qt_add_resources(makara_data "makara_migrations" PREFIX "/migrations" ...)`) | `makara_core`, `Qt6::Sql` |
-| `makara_services` | `src/library`, `src/player`, `src/platform`, `src/ui` (ileride `src/net`); `qt_extract_metatypes` ile metatip dışa verir (MpvQt'nin `MpvAbstractItem`'ı için moc JSON'u özel komutla üretilir) | `makara_core`, `makara_data`, Qt Gui/Network/DBus/Qml/Quick/Svg, `MpvQt::MpvQt`, `PkgConfig::UDEV` |
-| `makara_app` | `src/app/` (`AppContext`, `CommandLine`, `DiagRun`) | `makara_services` |
+| `makara_services` | `src/library`, `src/net`, `src/player`, `src/platform`, `src/ui`; `qt_extract_metatypes` ile metatip dışa verir (MpvQt'nin `MpvAbstractItem`'ı için moc JSON'u özel komutla üretilir) | `makara_core`, `makara_data`, Qt Concurrent/Gui/Network/DBus/Qml/Quick/Svg, `MpvQt::MpvQt`, `PkgConfig::UDEV`, `Qt6Keychain::Qt6Keychain`; PRIVATE `makara_app_info` (HttpClient User-Agent'ındaki sürüm) |
+| `makara_app` | `src/app/` (`AppContext`, `CommandLine`, `DiagRun`, `StartupError`) | `makara_services` |
 | `makara_qml` (+`makara_qmlplugin`) | QML modülü `Makara`: QML dosyaları, `qml/registration/*Registration.h`, ikon kaynakları, `.qm` çevirileri | `makara_app`, `makara_services` |
 | `makara_app_info` | INTERFACE: `AppInfo.h` include yolu + `MAKARA_VERSION` | — |
 | `makara` | yalnızca `src/app/main.cpp` | `makara_qmlplugin` (`Q_IMPORT_QML_PLUGIN(MakaraPlugin)`), `makara_app`, `makara_app_info`, alt katmanlar |
@@ -170,48 +177,71 @@ public:
 - Diğer biçimler: `QML_UNCREATABLE` (`PlayerEngine`, `FolderListModel`), `QML_VALUE_TYPE` (`playbackDiagnostics`),
   `QML_ANONYMOUS` (`MpvAbstractItem`, `VideoSurface`'ın tabanı), oluşturulabilir tür (`PlayerPageModel`, `VideoSurface`).
 - Kayıt dosyaları: `PlatformRegistration.h` (LanguageManager, Fmt), `PlayerRegistration.h` (VideoSurface, PlayerEngine,
-  PlaybackDiagnostics), `UiRegistration.h` (PlayerPageModel, Launch, Router, WindowGeometry), `LibraryRegistration.h`
-  (Folders, FolderListModel). Yeni alanlar (ör. `NetRegistration.h`, T-013/T-014) aynı deseni izler ve `qml/CMakeLists.txt`
-  `SOURCES` listesine eklenir. Context property kullanılmaz.
+  PlaybackDiagnostics), `UiRegistration.h` (PlayerPageModel, Launch, Router, WindowGeometry, TmdbSettings, Library +
+  `homeHero` değer tipi + `RecentShelfModel`), `LibraryRegistration.h` (Folders, FolderListModel, Scanner + `scanState`,
+  Matcher + `matchState`). Ayrı bir `NetRegistration.h` gerekmedi: ağ sınıfları QML'e doğrudan açılmaz, view-model'ler
+  üzerinden görünür. Yeni dosya eklenirse `qml/CMakeLists.txt` `SOURCES` listesine yazılır. Context property kullanılmaz.
+- AppContext'e bağlı singleton'lar (`Folders`, `Scanner`, `Matcher`, `TmdbSettings`, `Library`) AppContext yoksa `nullptr`
+  döner (QML erişimi hata verir); AppContext'siz motorlar (T-047 hata penceresi) bunlara dokunmaz.
 
-### `AppContext` (mevcut, T-009)
+### `AppContext` (mevcut, T-009; Batch 3'te genişledi)
 `src/app/AppContext.{h,cpp}` (`makara_app`). Uygulama grafiğinin sahibi ve QML singleton'larının kaynağı.
-- `struct Parts { unique_ptr<Database> database /*açık + göç edilmiş*/; unique_ptr<VolumeSource> volumes;
-  const Clock *clock /*nullptr = SystemClock*/; const FileSystemProbe *probe /*nullptr = RealFileSystemProbe*/;
-  QString settingsFile; QString subtitlesDir; }` → `explicit AppContext(Parts)`.
-- Sahip olduğu nesneler: `Database`, `VolumeSource`, `Router`, `WindowGeometry`, `FolderService` (erişim: `database()`,
-  `volumes()`, `router()`, `windowGeometry()`, `folders()`). Yeni servisler (ScanService, TmdbClient, SecretStore,
-  MatchService, ...) buraya `unique_ptr` üye + erişimci olarak eklenir ve kurucuda bağımlılık sırasıyla oluşturulur.
+- `struct Parts`: `unique_ptr<Database> database` (açık + göç edilmiş), `unique_ptr<VolumeSource> volumes`,
+  `const Clock *clock` (nullptr = SystemClock), `const FileSystemProbe *probe` (nullptr = RealFileSystemProbe),
+  `QString settingsFile`, `QString subtitlesDir`, `int scanBatchSize = 200`, `bool scanAddedFolders = true`,
+  `optional<TmdbClient::Endpoints> tmdbEndpoints` (nullopt = `fromEnvironment()`), `unique_ptr<SecretStore> secrets`
+  (zorunlu), `optional<QString> tmdbEnvironmentKey` (nullopt = `MAKARA_TMDB_API_KEY`), `QString imagesDir` (boş =
+  `AppPaths::imagesDir()`), `function<QString()> metadataLanguage` (boş = `LanguageManager::current()` etkin dili),
+  `bool autoMatch = true` → `explicit AppContext(Parts)`.
+- Kurucu sırası (bağımlılık sırası; yıkım tersine, açık `reset()`'lerle): `Router` → `WindowGeometry` → `FolderService`
+  (ilk disk listesiyle tüm klasörleri çözer) → `ScanService` → `QNetworkAccessManager` (sürecin tek QNAM'ı) →
+  `HttpClient` → `TmdbClient` → `TmdbKeyProvider` → `TmdbSettingsViewModel` → `ImageCache` → `MatchService` →
+  `HomeViewModel`. Erişimciler: `database()`, `volumes()`, `router()`, `windowGeometry()`, `folders()`, `scans()`,
+  `http()`, `tmdb()`, `secrets()`, `tmdbKeys()`, `tmdbSettings()`, `images()`, `matches()`, `home()`. Yeni servisler
+  (PlayerController, PlaybackSession, ...) aynı biçimde `unique_ptr` üye + erişimci olarak eklenir.
+- Kurucu hiçbir dış etki başlatmaz: anahtar deposunu okumaz (`tmdbKeys().load()` sahibin çağrısı: `main.cpp`,
+  `TestAppContext`), açılış taramasını başlatmaz (`scans().rescanAll()` `main.cpp`'de). Böylece testte kurulan grafik
+  gerçek anahtarlığa dokunmaz ve kendiliğinden taramaz. Eklenen klasör `FolderService::scanRequested` ile taranır;
+  eşleştirme anahtar yüklenince/doğrulanınca ve her tarama sonunda kendiliğinden başlar (`autoMatch`).
 - `static createDefault()` → `std::expected<unique_ptr<AppContext>, Error>`: `AppPaths::ensureDataDirs()` →
-  `Database::open(AppPaths::databaseFile())` → `LinuxVolumeSource` → `AppContext`. Hata: `IoError` / `Database*`.
+  `Database::open(AppPaths::databaseFile())` → `LinuxVolumeSource` + `FallbackSecretStore(KeychainSecretStore,
+  FileSecretStore(AppPaths::secretsFile()))` → `AppContext`. Hata: `IoError` / `Database*`.
 - `static current()` / `setCurrent(AppContext*)`: QML singleton `create()` fonksiyonlarının okuduğu örnek.
   AppContext her QML motorundan uzun yaşamalıdır (singleton'lar C++ sahipli).
 - `LanguageManager` ve `LaunchContext` AppContext'e ait **değildir**: `main.cpp` bunları AppContext'ten önce kurar
-  (çeviriler DB açılmadan yüklenir; T-047 başlangıç hata penceresi bu sayede çevrili metin gösterebilir).
-- Testler: `tests/support/TestAppContext` geçici DB + `FakeVolumeSource` + gerçek dosya sistemiyle bir `AppContext`
-  kurup `setCurrent()` yapar; QML testlerinde `MakaraTest` → `TestEnv` (mount/unmount, geçici dizin, medya satırı ekleme).
+  (çeviriler DB açılmadan yüklenir; T-047 başlangıç hata penceresi bu sayede çevrili metin gösterir).
+- Testler: `tests/support/TestAppContext` geçici DB + `FakeVolumeSource` + `InMemorySecretStore` + gerçek dosya
+  sistemiyle bir `AppContext` kurup `setCurrent()` yapar; QML testlerinde `MakaraTest` → `TestEnv` (mount/unmount, geçici
+  dizin, medya satırı ekleme).
 
-### Başlangıç sırası (`main.cpp` + `AppContext`)
-Mevcut (Batch 2 sonu, `src/app/main.cpp`):
+### Başlangıç sırası (`main.cpp` + `AppContext`) (mevcut, Batch 3 sonu)
 1. `QQuickWindow::setGraphicsApi(OpenGL)` → `QGuiApplication` → `parseCommandLine` (hata: stderr + çıkış 2) →
    `HwdecConfig::setCommandLineValue`.
-2. `LanguageManager` (QSettings `ui/language`, `--lang` oturum geçersiz kılması, çevirmenler yüklenir) → `setCurrent`.
-3. `LaunchContext` (komut satırı dosyası) → `setCurrent`.
-4. `AppContext::createDefault()`: veri dizinleri → `Database` aç + göç → `LinuxVolumeSource` ilk listeyi okur →
-   `FolderService` kurucuda tüm klasörleri `FolderLocator` ile çözer. Hata: bugün stderr + çıkış 1; **T-047** bunu
-   çevrili bir hata penceresine çevirir (LanguageManager zaten kurulu olduğundan metinler çevrilidir).
-5. `--diag-run` varsa `DiagRun` `Launch.playerAttached`'a bağlanır.
-6. `QQmlApplicationEngine` → `languages.attachEngine()` → `loadFromModule("Makara", "Main")`; `Main.qml`
-   `WindowGeometry.restore()` + `Router.start(Launch.initialFile)`.
-
-Planlı ekler (adım 4'ün sonuna, ilgili görevlerde):
-- `SecretStore` async okuma başlatılır (T-014).
-- QML yüklenir; ana sayfa **önbellekten** (DB + `images/`) çizilir (US-021 ≤2 sn, US-005 ≤2 sn) (T-016).
-- Arka planda: çevrimiçi klasörler için artımlı tarama (T-012) → anahtar hazırsa bekleyen eşleştirmeler (T-015) →
-  dil değişmişse metadata yenileme (T-031).
+2. `AppPaths::ensureConfigDir()` (T-049): config dizini yoksa **0700** oluşturulur (QSettings onu varsayılan izinlerle
+   oluşturmadan önce); var olan dizinin izinlerine dokunulmaz. Başarısızsa yalnız `makara.secrets` uyarısı, açılış sürer.
+3. `LanguageManager` (QSettings `ui/language`, `--lang` oturum geçersiz kılması, çevirmenler yüklenir) → `setCurrent`.
+4. `LaunchContext` (komut satırı dosyası, mutlak yol) → `setCurrent`.
+5. `AppContext::createDefault()`: veri dizinleri → `Database::open` (sıra: `foreign_keys=ON` → **şema sürüm kontrolü**
+   → WAL → göçler; sürüm kontrolü WAL'dan önce olduğu için daha yeni şemalı ya da bozuk dosya bayt bayt değişmeden
+   kalır, T-047) → `LinuxVolumeSource` ilk listeyi okur → servisler kurulur (`FolderService` tüm klasörleri çözer).
+   **Hata (T-047):** `logStartupError()` (`makara.db` critical satırı) + `runStartupErrorWindow()`: AppContext'siz bir
+   QML motorunda `StartupErrorWindow` (çevrili başlık, `qtTrId(errorMessageId(code))`, profil klasörü ya da DB dosyası
+   yolu, "Kapat"); pencere kapanınca çıkış **1**. Komut satırında video verilmiş olsa da pencere gösterilir (kabuk ve
+   oynatıcı AppContext'e bağlı; DB'siz oynatma T-052). **İstisna:** `--diag-run` varsa pencere açılmaz, yalnız log
+   satırı + çıkış 1 (gözetimsiz ölçüm takılmasın).
+6. `AppContext::setCurrent` → `tmdbKeys().load()`: kayıtlı TMDB anahtarı async okunur (ana sayfa "anahtar yok"
+   şeridini ancak sonuç bilinince gösterir; eşleştirme anahtar yüklenince başlar).
+7. `--diag-run` varsa `DiagRun` `Launch.playerAttached`'a bağlanır.
+8. `QQmlApplicationEngine` → `languages.attachEngine()` → `loadFromModule("Makara", "Main")`; `Main.qml`
+   `WindowGeometry.restore()` + `Router.start(Launch.initialFile)`. Ana sayfa **önbellekten** (DB + `images/`) çizilir
+   (US-021, US-005).
+9. Arka planda (ilk pencereden sonra, `--diag-run` değilse): `scans().rescanAll()` çevrimiçi klasörleri artımlı tarar →
+   her tarama sonunda (ve anahtar yüklenince) bekleyen eşleştirmeler (`MatchService`). Planlı: dil değişmişse metadata
+   yenileme (T-031).
 
 ### Oynatma akışı
-Bugün (Batch 1–2): `Router.openPlayer(filePath)` (komut satırı ya da Ana sayfadaki "Dosya aç") yığına `PlayerScreen`
+Bugün (Batch 1–3): `Router.openPlayer(filePath)` (komut satırı, Ana sayfadaki "Dosya aç" ya da öne çıkan alanın
+"Oynat"ı: `Library.playHero()` → `LibraryQueries::firstPlayable`) yığına `PlayerScreen`
 iter; `PlayerScreen` T-005'in `PlayerPage`'ini sarar, `PlayerPageModel` motoru yalnızca `VideoSurface`'ın `ready()` sinyalinden
 sonra yükler (ADR-002 spike bulgusu). Hedef (T-022'den itibaren `openPlayer` kaldırılır):
 `Router.play(PlayRequest{fileId, mode: resume|start|ask})` → `PlaybackSession` dosyanın klasörünün durumunu
@@ -376,6 +406,10 @@ CREATE INDEX idx_subtitles_file ON external_subtitles(file_id);
   bayrakla ayrı/katlanmış grup yapabilir. `unmatched_reason`'a `'extra'` değeri eklemek CHECK kısıtı yüzünden tablo
   yeniden kurmayı gerektirirdi; bayrak sütunu bu yüzden seçildi.
 
+**v3 (planlı, T-051, `0003_parser_version.sql`):** yalnız `library_folders.parser_version INTEGER NOT NULL DEFAULT 0`.
+Klasörün son tamamlanmış taramasındaki ayrıştırıcı sürümü (`kMediaNameParserVersion`); küçükse sonraki Online taramada
+değişmemiş dosyalar da yeniden ayrıştırılır. Çevrimdışı klasörün sürümü ve satırları değişmez.
+
 G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
 - `CHECK ((identity_mode = 'uuid') = (volume_uuid IS NOT NULL))`: uuid modunda UUID zorunlu, path modunda yasak
   (repository doğrulamasının DB karşılığı).
@@ -389,11 +423,15 @@ G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
   `qt_add_resources(makara_data "makara_migrations" PREFIX "/migrations" BASE .../data/migrations FILES ...)` ile
   `:/migrations/NNNN_<ad>.sql` olarak gömülür. **Yeni göç dosyası bu `FILES` listesine elle eklenmelidir**; adlar
   1..N boşluksuz numaralanmalıdır (`Database::latestVersion` aksi halde hata verir).
-- **Uygulama:** `Database::open(path[, Options{migrationsDir}])` dosyayı/üst dizini oluşturur, `foreign_keys=ON`,
-  `journal_mode=WAL`, `synchronous=NORMAL` ayarlar; `PRAGMA user_version`'dan büyük her göçü sırayla, **her birini
-  `user_version` artışıyla birlikte tek transaction'da** uygular. Başarısız göç geri alınır, DB önceki sürümde kalır
-  (`DatabaseMigrationFailed`); DB daha yeniyse `DatabaseSchemaTooNew`. İlk göç başarısız olursa diskte v0 (boş) dosya
-  kalır, sonraki açılışta yeniden denenir. Testler `Options::migrationsDir` ile ek göçlü bir dizin verebilir.
+- **Uygulama:** `Database::open(path[, Options{migrationsDir}])` dosyayı/üst dizini oluşturur ve şu sırayla ilerler
+  (T-047 düzeltmesi): `foreign_keys=ON` → **şema sürüm kontrolü** (`PRAGMA user_version` yalnız okunur; dosya veritabanı
+  değilse `DatabaseOpenFailed`, göçlerin en yenisinden büyükse `DatabaseSchemaTooNew`) → `journal_mode=WAL`,
+  `synchronous=NORMAL` → göçler. Sürüm kontrolü WAL'dan önce olduğu için bozuk ya da daha yeni şemalı dosya bayt bayt
+  değişmeden kalır (WAL'a geçiş başlığı yeniden yazar). `user_version`'dan büyük her göç sırayla, **her biri
+  `user_version` artışıyla birlikte kendi transaction'ında** uygulanır. Başarısız göç geri alınır, DB önceki sürümde
+  kalır (`DatabaseMigrationFailed`; bu durumda dosya WAL'a geçmiş olabilir). İlk göç başarısız olursa diskte v0 (boş)
+  dosya kalır, sonraki açılışta yeniden denenir. Testler `Options::migrationsDir` ile ek göçlü bir dizin verebilir.
+  Tüm bekleyen göçleri tek transaction'da uygulamak v1.0 sonrası hedeftir (G5 Batch 3 kararı 4, STATE).
 - **Göçlerde FK uyarısı (T-006 review minor 3):** Göçler `foreign_keys=ON` iken transaction içinde çalışır ve SQLite'ta
   transaction içinde `PRAGMA foreign_keys=OFF` **etkisizdir**. Bu yüzden SQLite'ın "tabloyu yeniden kur" (yeni tablo →
   kopyala → `DROP TABLE` eski → yeniden adlandır) kalıbıyla yazılacak bir göçte `DROP TABLE media_files` örtük bir
@@ -401,7 +439,8 @@ G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
   yeniden kuran bir göç yazılmadan önce `Database`'e göç başına bir işaret (ör. dosya başında `-- makara: foreign_keys=off`)
   ile "FK'yi transaction dışında kapat → göçü uygula → `PRAGMA foreign_key_check` (boş olmalı) → FK'yi aç" mekanizması
   eklenmeli ve bir v1→v2 testinde ilerleme/altyazı satırlarının korunduğu doğrulanmalıdır. Sütun ekleme (`ALTER TABLE
-  ... ADD COLUMN`) ve yeni tablo/indeks bu riski taşımaz. Bugün yalnızca v1 var; etkisi yok (ADR-003 güncellemesi).
+  ... ADD COLUMN`) ve yeni tablo/indeks bu riski taşımaz. Bugünkü v2 ve planlı v3 (T-051) yalnız sütun ekler; etkisi
+  yok (ADR-003 güncellemesi).
 - **Boş string → NULL:** Repository'ler metin alanlarını `SqlValues::bindText` ile bağlar: boş `QString` NULL olarak
   saklanır, NULL null `QString` olarak okunur. Bu yüzden "boş" ile "yok" ayrımı metin sütunlarında yapılmaz; sorgularda
   `= ''` değil `IS NULL` kullanılır. `std::optional<T>` alanlar `bindOptional` ile NULL'a eşlenir.
@@ -538,6 +577,7 @@ public:
   QList<FolderInfo> folders() const;  std::optional<FolderInfo> folder(qint64 id) const;
   void refresh();                                                        // VolumeSource::changed'e bağlı, senkron
   Q_INVOKABLE QString addFromUrl(const QUrl &url);  // "" = başarı, değilse çevrilmiş hata (err_folder_read/dup, err_library_db)
+  Q_INVOKABLE QString addFromUrlId(const QUrl &url); // aynı, ama hatanın çeviri kimliği (kurulum ekranı toast'u; T-016)
   Q_INVOKABLE QString remove(qint64 id);            // onaydan sonra; "" = başarı
   static QString errorMessage(AddError);
 signals:
@@ -549,8 +589,8 @@ signals:
 ```
 Yinelenme kuralı: aynı disk (UUID harfe duyarsız) ve `rel_path`'lerden biri diğerinin içinde (diskin bugünkü bağlama
 noktasından bağımsız); ya da path modu kayıtlar ve erişilebilir klasörler için aynı/iç içe mutlak yol (path modu
-kaydın `rel_path`'i durumdan bağımsız karşılaştırılır: çevrimdışı paylaşım yeniden eklenemez). Planlanan `rescanAll()`
-T-012'de eklenecek (yeri ve adı T-012'de kesinleşir; bkz. Varsayım 15).
+kaydın `rel_path`'i durumdan bağımsız karşılaştırılır: çevrimdışı paylaşım yeniden eklenemez). Yeniden tarama girişi
+`FolderService`'te değil `ScanService::rescanAll()`'dadır (QML `Scanner.rescanAll()`; Varsayım 15).
 
 **Gezinme (mevcut, T-008/T-010)** — QML singleton `Router`
 ```cpp
@@ -592,29 +632,99 @@ signals:
   `load()`'u kuyruğa alır (gözlemciler önce bağlansın diye); `loaded, paused, position, duration, failed, errorText,
   diagnostics, platform`; `togglePause()`, `seekToFraction()`, `seekBy()`. Yalnızca spike oynatıcı sayfası içindir;
   T-022 `PlayerController` (`Player` singleton) gelince kaldırılır ya da ona devreder.
+- `qml/components/AppPage.qml` (kabuktaki gezinme sayfalarının tabanı): `title`, `titleVisible`, `transparentTopBar`,
+  `scrolled`, `compact`, `gutter`, `flickable`, `contentColumn`; **`header`** (T-014/T-016: üst çubuk ile içerik arasında
+  tam genişlik öğeler, ör. ana sayfanın "TMDB anahtarı yok" şeridi; T-032'nin disk şeritleri de buraya; sayfayla kayar, öğeler `width: page.width`
+  almalı); odak taşınınca öğeyi görünür kaydırır (`ensureVisible`); `toastRequested(messageId, kind, args, detail)`.
+- `qml/components/Toast.qml` (T-016): metin değil **çeviri kimliği** alır (`show(messageId, kind)`; `messageId`, `args`,
+  `detail`); açık bildirim dil değişince yeniden çevrilir. Kimliği C++'tan gelen metinler `QT_TRID_NOOP` + `//%` ile
+  kataloğa girer (ör. `Folders.addFromUrlId`).
 - `src/ui/LaunchContext.h` (singleton `Launch`): `initialFile`, `localFile(url)`, `attachPlayer(engine)` →
   `playerAttached` (`DiagRun` bağlanır).
 - `src/ui/WindowGeometry.h` (singleton `WindowGeometry`): `restore(window)`, `save()`, `stored()`; QSettings `window/`
   (width, height, x, y, maximized); tam ekran saklanmaz; Wayland'de konum uygulanamaz.
-- `src/core/Error.h`: `enum class ErrorCode`, `struct Error { ErrorCode code; QString detail; }`, `errorCodeName()`.
-  `errorMessageId(ErrorCode)` (ADR-010) **henüz yok**; kullanıcıya hata gösteren ilk görev (T-047) ekler.
+- `src/core/Error.h`: `enum class ErrorCode` (genel, veritabanı ve T-013'ün ağ kodları: `Offline`, `Timeout`,
+  `Unauthorized`, `RateLimited`, `ServerError`, `ParseError`; HTTP 404 = `NotFound`), `struct Error { ErrorCode code;
+  QString detail; }`, `errorCodeName()`. `src/core/ErrorMessages.h`: `const char *errorMessageId(ErrorCode)` (T-047,
+  ADR-010) her koda bir çeviri kimliği verir (`err_io`, `err_db_open`, `err_db_too_new`, `err_offline`, ...); gösterim
+  `qtTrId(errorMessageId(code))`. `detail` kullanıcıya gösterilmez.
+- `src/app/StartupError.h` (T-047): `startupErrorText(Error)` → `{title, message, pathLabel, path}` (çevrili),
+  `logStartupError(Error)`, `showStartupErrorWindow(engine, text)`, `runStartupErrorWindow(Error)` → her zaman
+  `kStartupErrorExitCode` (1).
 - `src/core/Clock.h`: `Clock` (`nowSecs()`), `SystemClock::instance()`; testte `ManualClock`.
 
-**Planlı arayüzler (taslak; adlar ilgili görevde kesinleşir)**
+**Gizli bilgi (mevcut, T-014/T-049; ADR-007)**
 ```cpp
-// src/platform/SecretStore.h  (ADR-007, T-014)
-class SecretStore : public QObject { virtual void read(const QString& key) = 0; virtual void write(const QString& key, const QString& value) = 0;
-  virtual void remove(const QString& key) = 0; signals: readFinished(QString key, std::optional<QString> value, Error);
-  writeFinished(QString key, Error); };
+// src/platform/SecretStore.h — async; callback çağrının içinde değil, sonra sahibin thread'inde çalışır
+class SecretStore : public QObject {
+public:
+  enum class Storage { Keychain, File, Memory };
+  using ReadResult = std::expected<std::optional<QString>, Error>;   // nullopt = kayıt yok
+  using WriteResult = std::expected<void, Error>;                    // olmayan anahtarı silmek başarıdır
+  static constexpr QStringView kTmdbApiKey = u"tmdb/api_key";
+  virtual void read(const QString &key, std::function<void(ReadResult)> done) = 0;
+  virtual void write(const QString &key, const QString &value, std::function<void(WriteResult)> done) = 0;
+  virtual void remove(const QString &key, std::function<void(WriteResult)> done) = 0;
+  virtual Storage storage() const = 0;
+signals: void storageChanged(); };
+// KeychainSecretStore (QtKeychain), FileSecretStore (<config>/secrets.ini, 0600, kilit dosyası, önbelleksiz),
+// FallbackSecretStore (anahtarlık; başarısızsa dosya, storage() File olur), tests/support/InMemorySecretStore.
 
-// src/net/TmdbClient.h  (ADR-004, T-013) — tüm çağrılar async, QFuture<std::expected<T, Error>> döner
-validateKey(); searchMovie(query, year, lang); searchTv(query, firstAirYear, lang);
-movieDetails(id, lang); tvDetails(id, lang); seasonDetails(tvId, season, lang); images(kind, id, langs);
-
-// src/core/MediaNameParser.h  (T-011)
-struct ParsedMedia { enum Kind { Movie, Episode, Unknown } kind; QString title; std::optional<int> year, season, episode; QString seriesGroupKey; };
-ParsedMedia parseMediaPath(const QString& relPathInFolder);
+// src/library/TmdbKeyProvider.h — anahtarın tek sahibi; yalnız TmdbClient::setApiKey() tam anahtarı görür
+enum class Source { None, Settings, Environment };   // öncelik: kayıtlı > MAKARA_TMDB_API_KEY > yok
+enum class SaveOutcome { Verified, Invalid, SavedUnverified, StoreFailed };
+void load();  bool isLoaded();  bool hasKey();  QString maskedKey();   // "••••abcd"
+QFuture<SaveOutcome> saveAndTest(const QString &key);
+QFuture<bool> removeStoredKey();   // T-049: kayıtlıyı siler (iki depodan), ortam değişkeni varsa ona döner
+signals: loadedChanged(); keyChanged(); keyBecameValid(); storageChanged(); savingChanged();
 ```
+
+**Ağ (mevcut, T-013/T-015; ADR-004)**
+```cpp
+// src/net/HttpClient.h — yalnız GET, ana thread; sonuç QFuture ile ana thread olay döngüsünde
+struct Options { milliseconds timeout{10'000}; int maxRetries = 5; milliseconds backoffBase{1'000};
+                 milliseconds retryAfterUnit{1'000}; milliseconds maxRetryDelay{60'000}; QByteArray userAgent; };
+QFuture<std::expected<HttpResponse, Error>> get(HttpRequest, RateLimiter * = nullptr);
+QFuture<std::expected<QJsonDocument, Error>> getJson(HttpRequest, RateLimiter * = nullptr);
+// 3xx izlenmez (ServerError "redirect not followed"); 2xx sonrası kopan gövde = ağ hatası; URL/ayrıntı maskeli.
+
+// src/net/TmdbClient.h — hepsi QFuture<std::expected<T, Error>>; anahtar yoksa istek gitmeden Unauthorized
+validateKey([key]); searchMovie(query, year, lang); searchTv(query, firstAirYear, lang);
+movieDetails(id, lang); tvDetails(id, lang); seasonDetails(tvId, season, lang); genreList(kind, lang);
+imageUrl(filePath, size); static languageTag("tr") == "tr-TR";  Endpoints::fromEnvironment()  // MAKARA_TMDB_*_URL
+// Görsel listeleri ayrı bir images() çağrısıyla değil, detay yanıtına eklenen görsellerle gelir (T-013 sapması).
+
+// src/net/ImageCache.h — <images>/posters|backdrops|stills/<ad>; w342 / w1280 / w300
+QFuture<std::expected<QString /*images/'a göreli yol, "" = görsel yok*/, Error>> fetch(ImageKind, tmdbPath);
+static std::optional<QString> localFileName(tmdbPath);   // güvensiz yol → InvalidArgument, istek yok
+```
+
+**Ayrıştırma, tarama, eşleştirme (mevcut, T-011/T-012/T-015)**
+```cpp
+// src/core/MediaNameParser.h — saf, reentrant (worker'dan çağrılır)
+struct ParsedMedia { enum class Kind { Movie, Episode, Unknown } kind; QString title; std::optional<int> year, season,
+                     episode; QString seriesGroupKey; bool seasonAssumed; };
+ParsedMedia parseMediaPath(const QString &relPath);  QString cleanMediaTitle(QStringView);
+QString seriesGroupKey(QStringView title, QStringView seriesRootPath);
+bool isExtra(QStringView relPath);  bool isVideoFile(QStringView);  bool isSample(QStringView, qint64 size); // <150 MiB
+// T-051 (planlı): kalite etiketinden sonraki "(Yıl)" korunur; kMediaNameParserVersion + library_folders.parser_version.
+
+// src/core/TmdbMatcher.h — saf karar kuralları
+Decision choose(query, std::optional<int> year, QList<Candidate>);   // Match | Ambiguous | NoResult; yıl ±0
+QString pickImage(images, language, defaultPath);  std::optional<EpisodeNumber> mapAbsoluteEpisode(abs, seasons);
+
+// src/library/ScanService.h — QML `Scanner`; bir seferde bir klasör, yalnız Online klasör
+struct ScanState { bool running; qint64 folderId; QString folderName; int done, total, queued; };  // QML `scanState`
+Q_INVOKABLE void scanFolder(qint64 folderId);  Q_INVOKABLE void rescanAll();
+signals: scanStateChanged(); scanFinished(qint64 folderId, int addedCount); idle();
+
+// src/library/MatchService.h — QML `Matcher`; bekleyen satırları sırayla eşleştirir
+struct MatchProgress { bool running; int done, total; };  // QML `matchState`
+Q_INVOKABLE void retryPending();   // tetikleyiciler: anahtar yüklendi, keyBecameValid, scanFinished
+signals: matchStateChanged(); runFinished(bool completed);
+// Ağ sorunu koşuyu durdurur, kalanlar pending kalır; setAutoMatch() manual_match = 1 satıra dokunmaz.
+```
+Eşleştirme logları ayrı kategori yerine `makara.scan`'de, `match:` önekiyle.
 
 ### QML'e açılan türler ve singleton'lar (ADR-010)
 | Ad (QML) | Tür | Durum | Başlıca özellik/metot |
@@ -624,14 +734,16 @@ ParsedMedia parseMediaPath(const QString& relPathInFolder);
 | `Router` | singleton (AppContext) | mevcut | yukarıda "Gezinme"; `play(request)` T-022'de |
 | `WindowGeometry` | singleton (AppContext) | mevcut | `restore(window)`, `save()`, `stored()` |
 | `Launch` | singleton (`LaunchContext::current()`) | mevcut | `initialFile`, `localFile(url)`, `attachPlayer(engine)` |
-| `Folders` | singleton (AppContext `FolderService`) | mevcut | `model` (`FolderListModel`; roller: folderId, name, diskName, absPath, status, identityMode, uuid, relPath, mountPoint, label, previousPath, lastScanAt, itemCount), `duplicateDiskName`, `addFromUrl(url)`, `remove(id)`; sinyaller `foldersChanged`, `statusChanged(folderId, status)`, `scanRequested(folderId)`; planlı (T-012): yeniden tarama girişi |
+| `Folders` | singleton (AppContext `FolderService`) | mevcut | `model` (`FolderListModel`; roller: folderId, name, diskName, absPath, status, identityMode, uuid, relPath, mountPoint, label, previousPath, lastScanAt, itemCount), `duplicateDiskName`, `addFromUrl(url)`, `addFromUrlId(url)`, `remove(id)`; sinyaller `foldersChanged`, `statusChanged(folderId, status)`, `scanRequested(folderId)` |
+| `Scanner` | singleton (AppContext `ScanService`) | mevcut (T-012) | `scanState` (değer tipi `scanState`: running, folderId, folderName, done, total, queued), `scanFolder(id)`, `rescanAll()` |
+| `Matcher` | singleton (AppContext `MatchService`) | mevcut (T-015) | `matchState` (değer tipi `matchState`: running, done, total), `retryPending()` |
 | `VideoSurface` | oluşturulabilir (`MpvVideoItem`) | mevcut | `engine` (PlayerEngine); `ready()` sinyali (MpvQt, render bağlamı hazır) |
 | `PlayerEngine`, `FolderListModel` | uncreatable | mevcut | — |
 | `playbackDiagnostics` | değer tipi | mevcut | `PlaybackDiagnostics` alanları |
 | `PlayerPageModel` | oluşturulabilir | mevcut (geçici) | yukarıda; T-022/T-023'te `Player`'a devreder |
-| `Library` | singleton | planlı (T-012/T-016/T-017) | `homeHero`, `continueModel`, `recentModel`, `genreShelves`, `movieGrid`, `seriesGrid`, `unmatchedCount`, `scanState {running, done, total}`, `metadataRefresh {running, done, total}`, `banners` |
-| `TmdbSettings` | singleton | planlı (T-014) | `keySource` (none/settings/env), `maskedKey`, `saveAndTest(key)`, `state`, `lastError` |
-| `Player` | singleton | planlı (T-022) | `PlayerController` örneği: `position`, `duration`, `paused`, `speed`, `volume`, `muted`, `abState`, `subDelay`, `audioTracks`, `subtitleTracks`, `osd(signal)`, `diagnostics` |
+| `Library` | singleton (AppContext `HomeViewModel`) | mevcut (T-016) | `mode` (`setup`/`preparing`/`home`), `itemCount`, `scanning`, `scanState`, `homeHero` (değer tipi: valid, kind, itemId, pending, title, year, overview, backdropUrl), `recentModel` (`RecentShelfModel`, 20 öğe), `openRecent(row)`, `openHeroDetails()`, `playHero()`. Planlı: `continueModel` (T-028), ızgaralar (T-017/T-019), `genreShelves` (T-040), `unmatchedCount` + kurulum ekranı klasör durumu (T-029), `metadataRefresh` (T-031) |
+| `TmdbSettings` | singleton (AppContext `TmdbSettingsViewModel`) | mevcut (T-014/T-049) | `loaded`, `hasKey`, `keySource` (none/settings/env), `maskedKey`, `environmentVariable`, `keychainAvailable`, `state` (idle/testing/verified/invalid/offline/failed), `busy`, `removing`, `removeFailed`, `saveAndTest(key)`, `removeStoredKey()`, `resetState()`; sinyal `keySaved` |
+| `Player` | singleton | planlı (T-022) | `PlayerController` örneği: `position`, `duration`, `paused`, `speed`, `volume`, `muted`, `abState`, `subDelay`, `audioTracks`, `subtitleTracks`, `osd(signal)`, `diagnostics`. T-052: AppContext yokken de elde edilir (DB'siz oynatıcı; `LanguageManager::current()` deseni) ve DB'ye bağlı özellikleri kapatan bir bayrak taşır |
 | `Theme` | QML singleton (`qml/Theme.qml`) | mevcut | tokens.css karşılıkları (`Theme.colorBgBase`, `Theme.space4`, …); "QML-only" bölümü tokens.css'te karşılığı olmayan oynatıcı/ayarlar ölçülerini tutar (designer tokenlaştırması ertelendi, G5 Batch 2) |
 
 ### Log kategorileri
@@ -644,23 +756,26 @@ maskelenir (ADR-007).
 | `makara.db` | `lcDb`, `src/data/DbLog` | mevcut |
 | `makara.i18n` | `lcI18n`, `src/platform/LanguageManager.cpp` | mevcut |
 | `makara.ui` | `lcUi`, `src/ui/UiLog` (bilinmeyen gezinme modu, geometri geri yükleme) | mevcut (T-008) |
-| `makara.scan` | `lcScan` | planlı (T-012) |
-| `makara.net` | `lcNet` | planlı (T-013) |
+| `makara.scan` | `lcScan`, `src/library/ScanLog` (tarama; eşleştirme `match:` önekiyle) | mevcut (T-012, T-015) |
+| `makara.net` | `lcNet`, `src/net/NetLog` (istekler maskeli) | mevcut (T-013) |
+| `makara.secrets` | `lcSecrets`, `src/platform/SecretLog` (anahtar deposu; değer asla, en fazla son 4 karakter) | mevcut (T-014) |
 
 ### Komut satırı ve ortam değişkenleri
 | Ad | Amaç |
 |---|---|
-| `makara [dosya]` | Dosyayı doğrudan oynatıcıda aç (Batch 1 spike; US-032'de tam davranış) |
+| `makara [dosya]` | Dosyayı doğrudan oynatıcıda aç (Batch 1 spike; US-032'de tam davranış; profil açılamazsa bugün hata penceresi, T-052'de DB'siz oynatıcı) |
 | `--hwdec=<değer>` / `MAKARA_HWDEC` | mpv hwdec'i geçersiz kıl (`auto-safe` varsayılan, `nvdec`, `nvdec-copy`, `vaapi`, `no`) |
 | `--diag-run=<sn>` | Dosyayı N sn oynatıp teşhis JSON'unu stdout'a yazar ve çıkar (spike ölçümü, `gpu` testleri) |
 | `--lang=tr\|en` | Dil seçimini bu çalıştırma için geçersiz kıl (QA/test) |
-| `MAKARA_TMDB_API_KEY` | TMDB anahtarı (ayar yoksa kullanılır, US-001) — planlı (T-014) |
+| `MAKARA_TMDB_API_KEY` | TMDB anahtarı (Ayarlar'da kayıtlı anahtar yoksa kullanılır, US-001; kayıtlı anahtar kaldırılınca buna dönülür, T-049) — mevcut (T-014) |
 | `MAKARA_DATA_DIR`, `MAKARA_CONFIG_DIR` | Veri/ayar dizinlerini değiştir (test, deneme profili) |
-| `MAKARA_TMDB_BASE_URL`, `MAKARA_TMDB_IMAGE_BASE_URL`, `MAKARA_OPENSUBTITLES_BASE_URL` | Sahte sunucuya yönlendir (test, demo) — planlı (T-013, T-037) |
+| `MAKARA_TMDB_BASE_URL`, `MAKARA_TMDB_IMAGE_BASE_URL` | Sahte sunucuya yönlendir (test, `fake_services` demo) — mevcut (T-013) |
+| `MAKARA_OPENSUBTITLES_BASE_URL` | Aynısı, OpenSubtitles — planlı (T-037) |
 | `MAKARA_TEST_DIRECT`, `MAKARA_KEEP_TEST_DIRS` | Doğrudan çalıştırılan test ikilisinin `$TMPDIR/makara-<test>.*` yalıtımı (`tests/support/DirectRunIsolation.cpp`); yalnız testler |
 
 Komut satırı hatası (`--lang` geçersiz, `--hwdec=` boş, `--diag-run` pozitif tamsayı değil ya da dosyasız) stderr + çıkış 2;
-profil açılamazsa bugün stderr + çıkış 1 (T-047 pencereye çevirir); `--diag-run` sonucu: 0 başarı/EOF, 1 hata/zaman aşımı.
+profil açılamazsa `makara.db` critical log satırı + başlangıç hata penceresi, kapatılınca çıkış 1 (T-047; `--diag-run`
+ile pencere yok, doğrudan çıkış 1); `--diag-run` sonucu: 0 başarı/EOF, 1 hata/zaman aşımı.
 
 ## Test stratejisi
 Ayrıntı: ADR-005. Komutlar: `CLAUDE.md`.
@@ -684,42 +799,49 @@ Test edilebilirlik kuralları:
 - Arşive yazmama (NFR-08): `ScanService`/altyazı testleri arşiv dizininin dosya listesini öncesi/sonrası karşılaştırır.
 
 ## Klasör yapısı
-Mevcut dosyalar düz, planlılar `(+ ...)` içinde.
+Mevcut dosyalar düz, planlılar `(+ ...)` içinde (2026-12-13).
 ```
 CMakeLists.txt  CMakePresets.json  LICENSE  THIRD_PARTY.md  CLAUDE.md  .clang-format  .clang-tidy  .qmlformat.ini  .gitignore
 src/
   CMakeLists.txt  makara_core / makara_data (+ makara_migrations kaynağı) / makara_services / makara_app hedefleri
-  app/        main.cpp, AppContext.{h,cpp}, AppInfo.h, CommandLine.{h,cpp}, DiagRun.{h,cpp}
-  core/       Error.h, Clock.h, MountInfoParser, WindowGeometryPolicy, CorePlaceholder.cpp (tst_lint_tools çapası)
-              (+ MediaNameParser, TmdbMatcher, ProgressPolicy, AbLoopState, OsHash, TextNormalize)
+  app/        main.cpp, AppContext.{h,cpp}, AppInfo.h, CommandLine.{h,cpp}, DiagRun.{h,cpp}, StartupError.{h,cpp}
+              (+ StandalonePlayback, T-052)
+  core/       Error.h, ErrorMessages, Clock.h, Redact, MountInfoParser, WindowGeometryPolicy, MediaNameParser,
+              TextNormalize, TmdbMatcher, CorePlaceholder.cpp (tst_lint_tools çapası)
+              (+ ProgressPolicy, AbLoopState, OsHash)
   data/       Database, SqlScript, DbLog, repositories/{Folder,MediaFile,Metadata,PlaybackState,Subtitle}Repository + SqlValues.h,
-              migrations/0001_initial.sql  (qt_add_resources ile gömülü; data.qrc yok)
-  platform/   VolumeSource.h, LinuxVolumeSource, VolumeLog, FileSystemProbe.h, FolderLocator, LanguageManager, Fmt, AppPaths
-              (+ SecretStore*, SleepInhibitor)
-  net/        (+ HttpClient, TmdbClient, OpenSubtitlesClient, ImageCache)
-  library/    FolderService, FolderInfo.h  (+ ScanService, MatchService, LibraryQueries, ContinueWatching)
+              migrations/0001_initial.sql, 0002_scan.sql  (+ 0003_parser_version.sql, T-051)  (qt_add_resources ile gömülü)
+  platform/   VolumeSource.h, LinuxVolumeSource, VolumeLog, FileSystemProbe.h, FolderLocator, SecretStore.h,
+              KeychainSecretStore, FileSecretStore, FallbackSecretStore, SecretLog, LanguageManager, Fmt, AppPaths
+              (+ SleepInhibitor)
+  net/        HttpClient, RateLimiter, TmdbClient, TmdbJson, TmdbTypes.h, ImageCache, NetLog  (+ OpenSubtitlesClient)
+  library/    FolderService, FolderInfo.h, FileWalker, ScanService, ScanLog, MatchService, TmdbKeyProvider, LibraryQueries
+              (+ ContinueWatching)
   player/     PlayerEngine.{h,cpp}, MpvEngine, MpvVideoItem, HwdecConfig, PlayerLog  (+ PlayerController, PlaybackSession)
-  ui/         Router, WindowGeometry, LaunchContext, PlayerPageModel, FolderListModel, UiLog  (+ *ViewModel, *Model)
+  ui/         Router, WindowGeometry, LaunchContext, PlayerPageModel, FolderListModel, HomeViewModel, RecentShelfModel,
+              TmdbSettingsViewModel, UiLog  (+ *ViewModel, *Model)
 qml/
-  CMakeLists.txt  Main.qml  AppShell.qml  Theme.qml
-  registration/ LibraryRegistration.h PlatformRegistration.h PlayerRegistration.h UiRegistration.h  (+ NetRegistration.h ...)
-  components/ AppButton AppDialog AppIcon AppPage AppScrollBar AppText AppToolTip Badge Banner ControlBase ElevationShadow
-              EmptyState FocusRing IconButton NavTab ProgressLine RadioRow Skeleton Spinner Toast TopBar
-              (+ Poster, ContinueCard, Shelf, Menu*, ...)
-  pages/      HomePage BrowsePage MovieDetailPage SeriesDetailPage UnmatchedPage SettingsPage PlayerScreen
-              settings/{GeneralSection,LibrarySection}.qml  (+ SetupView, settings/{Tmdb,Subtitles,About}Section ...)
+  CMakeLists.txt  Main.qml  AppShell.qml  StartupErrorWindow.qml  Theme.qml  (+ StandalonePlayerWindow.qml, T-052)
+  registration/ LibraryRegistration.h PlatformRegistration.h PlayerRegistration.h UiRegistration.h
+  components/ AppButton AppDialog AppIcon AppPage AppScrollBar AppText AppTextField AppToolTip Badge Banner ControlBase
+              ElevationShadow EmptyState FocusRing Hero IconButton NavTab Poster ProgressLine RadioRow ScanProgressCard
+              ScanStatusPill Shelf Skeleton Spinner Toast TopBar
+              (+ ContinueCard, Menu*, ...)
+  pages/      HomePage SetupView BrowsePage MovieDetailPage SeriesDetailPage UnmatchedPage SettingsPage PlayerScreen
+              settings/{GeneralSection,LibrarySection,TmdbSection}.qml  (+ settings/{Subtitles,About}Section ...)
   player/     PlayerPage DiagnosticsPanel PlayerButton  (+ Overlay, SeekBar, SpeedMenu, TrackPanel, OnlineSubtitlePanel, Osd)
 assets/icons/ (Lucide 1.8.0 SVG alt kümesi + LICENSE-lucide.txt + README.md), (+ assets/tmdb/ resmi logo)
 i18n/         makara_en.ts  makara_tr.ts
 tests/
   CMakeLists.txt
-  support/    FakePlayerEngine, FakeVolumeSource, TestAppContext, QmlTestEnvironment, MediaFixtures, TempDataDir, LogCapture,
-              DirectRunIsolation.cpp, run_isolated.sh
-              (+ FakeTmdbServer, FakeOpenSubtitlesServer, InMemorySecretStore, fake_services demo yürütülebilir)
+  support/    FakePlayerEngine, FakeVolumeSource, FakeTmdbServer, ScriptedHttpServer.h, InMemorySecretStore,
+              TestAppContext, LibraryFixtureBuilder, QmlTestEnvironment, MediaFixtures, TempDataDir, LogCapture,
+              FutureWait.h, DirectRunIsolation.cpp, run_isolated.sh, fake_services_main.cpp (`fake_services` demo yürütülebilir)
+              (+ FakeOpenSubtitlesServer, FakeSleepInhibitor)
   unit/       tst_*.cpp, tst_*.py
   integration/ tst_*.cpp, tst_*.py, tst_*.sh
   qml/        tst_*.qml + qml_test_main.cpp
-  fixtures/   mountinfo/*.txt  migrations/*.sql  i18n/  (+ tmdb/*.json  opensubtitles/*.json  subtitles/*.srt)
+  fixtures/   mountinfo/*.txt  migrations/*.sql  i18n/  tmdb/*.json  (+ opensubtitles/*.json  subtitles/*.srt)
 tools/        lint.sh  format.sh  common.sh  make_fixtures.sh  run-nvidia.sh  lsan.supp  i18n_import.py  i18n_check.py  i18n_lib.py  i18n_catalog.py
 docs/         pipeline dokümanları (uygulama kodu değil)
 ```
@@ -736,11 +858,12 @@ docs/         pipeline dokümanları (uygulama kodu değil)
 | [ADR-007](adr/ADR-007-secrets-storage.md) | QtKeychain (GNOME Keyring), 0600 dosya yedeği, `MAKARA_TMDB_API_KEY` | Önerildi |
 | [ADR-008](adr/ADR-008-i18n-qt-idbased.md) | Qt i18n, ID tabanlı `qsTrId`, i18n.js aktarımı, çalışma anında dil değişimi | Önerildi |
 | [ADR-009](adr/ADR-009-license-gpl3.md) | GPL-3.0-or-later | Önerildi |
-| [ADR-010](adr/ADR-010-layering-threading.md) | Katmanlar, QML singleton açma, thread modeli, hata/log | Önerildi (+ güncellemeler T-001, T-046, 2026-12-09: AppContext/makara_app, `makara.ui`) |
+| [ADR-010](adr/ADR-010-layering-threading.md) | Katmanlar, QML singleton açma, thread modeli, hata/log | Önerildi (+ güncellemeler T-001, T-046, 2026-12-09: AppContext/makara_app, `makara.ui`; 2026-12-13: `errorMessageId`, başlangıç hatası, Qt Concurrent, yeni singleton'lar ve log kategorileri) |
 
 ## Görev planı
 Görev ayrıntıları `docs/tasks/T-NNN-*.md`. Sıra: Must → Should → Could. Her batch sonunda elle denenebilir bir şey var.
-Durum (2026-12-09): Batch 1 ve 2 **tamamlandı** (G5 onaylı, `main`'e birleştirildi); Batch 3 sürüyor (`batch-03`).
+Durum (2026-12-13): Batch 1, 2 ve 3 **tamamlandı** (G5 onaylı; Batch 3 `main`'e birleştirilmeyi bekliyor). Sıradaki
+Batch 4 (T-051 ile başlar).
 
 ### Batch 1 (tamamlandı): İskelet + hwdec spike — *sonunda:* `makara <video>` ya da "Dosya aç" ile bir video QML penceresinde oynar; teşhis paneli hwdec (nvdec/vaapi/yazılım), render GPU'su, kodek, çözünürlük ve düşen kareleri gösterir; `tools/run-nvidia.sh` ile NVIDIA'da da denenir; TR/EN arasında anında geçilir
 | Görev | Başlık | Story | Bağımlılık |
@@ -761,7 +884,7 @@ Durum (2026-12-09): Batch 1 ve 2 **tamamlandı** (G5 onaylı, `main`'e birleşti
 | T-009 | FolderService + Ayarlar > Kütüphane (ekle/kaldır/durum/ayrıntı) | US-002, US-033 | T-006, T-007, T-008 |
 | T-010 | Ayarlar sayfası iskeleti + Genel > Dil | US-034 | T-008 |
 
-### Batch 3: Tarama ve TMDB eşleştirme — *sonunda:* klasör ekleyince "N / M dosya" ilerlemesi görünür, ana sayfada öne çıkan alan ve "Son eklenenler" rafı TMDB posterleriyle dolar; Ayarlar > TMDB'de anahtar kaydedilip test edilir; anahtar yoksa uyarı şeridi çıkar; anahtar olmadan `fake_services` demo sunucusuyla da denenebilir
+### Batch 3 (tamamlandı): Tarama ve TMDB eşleştirme — *sonunda:* klasör ekleyince "N / M dosya" ilerlemesi görünür, ana sayfada öne çıkan alan ve "Son eklenenler" rafı TMDB posterleriyle dolar; Ayarlar > TMDB'de anahtar kaydedilip test edilir; anahtar yoksa uyarı şeridi çıkar; anahtar olmadan `fake_services` demo sunucusuyla da denenebilir
 | Görev | Başlık | Story | Bağımlılık |
 |---|---|---|---|
 | T-011 | MediaNameParser (US-003 ayrıştırma tablosu) | US-003 | T-002 |
@@ -774,7 +897,11 @@ Durum (2026-12-09): Batch 1 ve 2 **tamamlandı** (G5 onaylı, `main`'e birleşti
 | T-047 | Başlangıç hata penceresi (profil/DB açılamazsa; G5 Batch 2 kararı, orkestratör ekledi) | NFR-11, US-034 | T-009, T-010 |
 | T-049 | Ayarlar > TMDB "Anahtarı kaldır" + config dizini 0700 (kullanıcı kararı 2026-12-10, orkestratör ekledi) | US-001, NFR-07 | T-014 |
 
-Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü yok, Batch 3 dışı bekleyen bağımlılık yok
+Sonuç (2026-12-13): 9/9 done (`docs/reviews/batch-03.md`). G5 kararları: kurulum ekranının "klasör var, öğe yok"
+durumu T-029'a kabul kriteri olarak eklendi; ayrıştırıcı takibi T-051 (Batch 4 başı); DB'siz oynatma T-052 (Batch 5
+sonu); göçleri tek transaction'da uygulamak v1.0 sonrası hedef.
+
+Bağımlılık kontrolü (2026-12-09, tarihsel): tablo görev dosyalarıyla aynı; döngü yok, Batch 3 dışı bekleyen bağımlılık yok
 (T-002, T-006, T-007, T-009, T-010, T-046 tamamlandı). Notlar:
 - **T-012** görev dosyasında T-009 bağımlılık olarak yazılı değil, ama `Folders.scanRequested`/`statusChanged`'e bağlanır
   ve `FolderService`'i kullanır (görevin "aktarılan notlar" bölümü). T-009 tamamlandığı için sıralamayı etkilemez.
@@ -782,25 +909,39 @@ Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü
   ilk sırada ya da paralel yapılabilir. Batch 3'ün QML ekranlarından (T-014, T-016, T-047) önce bitmesi, onların çok
   satırlı bağlamalarının da denetlenmesini sağlar.
 - **T-047** `main.cpp` ve `AppContext`'e dokunur; T-012–T-015 de AppContext'e servis ekler. Aynı dosyada çakışmayı
-  azaltmak için STATE'teki sıra (T-047 en sonda) uygundur. T-047 `errorMessageId(ErrorCode)`'u (ADR-010) ekler.
+  azaltmak için STATE'teki sıra (T-047 en sonda) uygundur. T-047 `errorMessageId(ErrorCode)`'u (ADR-010) ekledi.
 - **T-016** `Toast.show()`'u ilk kullanan görevdir: açık toast'un dil değişiminde çevrilmesi (T-010 review) orada çözülür.
 
-### Batch 4: Göz atma — *sonunda:* Filmler/Diziler ızgaraları sıralamayla, film ve dizi detay sayfaları (sezon seçici, bölüm listesi) gezilir; klavyeyle dolaşılır; detaydan "Oynat" videoyu açar
+### Batch 4: Göz atma — *sonunda:* Filmler/Diziler ızgaraları sıralamayla, film ve dizi detay sayfaları (sezon seçici, bölüm listesi) gezilir; klavyeyle dolaşılır; detaydan "Oynat" videoyu açar; "Ultra 4K (2019)" gibi adlar yılıyla aranır (yanlış film yerine Eşleşmeyenler)
 | Görev | Başlık | Story | Bağımlılık |
 |---|---|---|---|
+| T-051 | Ayrıştırıcı: kalite etiketinden sonraki yılı koru ("Ultra 4K (2019)") + ayrıştırıcı sürümüyle yeniden ayrıştırma (şema v3) (G5 Batch 3 kararı 2) | US-003, US-004 | T-011, T-015 |
 | T-017 | LibraryQueries + Grid/Shelf/Episode modelleri + performans testleri | US-005, US-006, NFR-03, NFR-04 | T-015 |
 | T-018 | Poster, ContinueCard, Shelf bileşenleri (hover, odak, yer tutucu, rozetler) + klavye gezinmesi | US-005, NFR-11 | T-016 |
 | T-019 | Filmler ve Diziler ızgara sayfaları | US-006 | T-017, T-018 |
 | T-020 | Film detay sayfası | US-007 | T-017, T-018, T-005 |
 | T-021 | Dizi detay sayfası | US-008 | T-017, T-018, T-005 |
 
-### Batch 5: Oynatıcı ve izleme araçları — *sonunda:* tam oynatıcı: kaybolan overlay, ilerleme çubuğu, tüm kısayollar, hız menüsü, A-B tekrar, ses/altyazı izi paneli, altyazı gecikmesi, dosyadan/sürükle-bırak altyazı, oynatılamayan dosya hatası
+Batch 4 notları (2026-12-13):
+- **T-051 ilk sırada:** T-017'nin sorguları ve ızgaraları ayrıştırma sonucuna dayanır; şema v3 (`0003_parser_version.sql`,
+  yalnız `ALTER TABLE library_folders ADD COLUMN parser_version`) T-017'den önce girer. T-051 bitince kullanıcının var olan
+  kütüphanesi bir sonraki açılışta (çevrimiçi klasörler) bir kez yeniden ayrıştırılır; ayrıştırması değişen ve elle
+  düzeltilmemiş satırlar `pending`'e dönüp yeniden eşleşir.
+- Sekmeler arası ızgara konumu: kullanıcı mimar önerisini kabul etti (Varsayım 12; sekme değişiminde baştan, detaydan
+  Geri konumu korur). Batch 4'te denenir.
+
+### Batch 5: Oynatıcı ve izleme araçları — *sonunda:* tam oynatıcı: kaybolan overlay, ilerleme çubuğu, tüm kısayollar, hız menüsü, A-B tekrar, ses/altyazı izi paneli, altyazı gecikmesi, dosyadan/sürükle-bırak altyazı, oynatılamayan dosya hatası; profil/DB açılamasa da `makara <video>` uyarı şeridiyle oynar
 | Görev | Başlık | Story | Bağımlılık |
 |---|---|---|---|
 | T-022 | PlayerController: hız, A-B, iz döngüsü, gecikme, ses, OSD olayları | US-011, US-012, US-013, US-014, US-009 | T-004, T-003 |
 | T-023 | Oynatıcı ekranı: overlay, ilerleme çubuğu, otomatik gizleme, kısayollar, OSD, tam ekran, hata ekranı, uyku engelleme | US-009, US-010 | T-022, T-008 |
 | T-024 | Hız menüsü, altyazı/ses paneli, gecikme paneli | US-011, US-013, US-014 | T-023 |
 | T-025 | Harici altyazı: dosyadan yükle, sürükle-bırak, kopya + UTF-8, yan altyazı, varsayılan iz seçimi | US-015, US-013 | T-024, T-006 |
+| T-052 | Profil/DB açılamasa da `makara <video>`'yu DB'siz oynatıcıda oynat (kayıt yok, uyarı şeridi) (G5 Batch 3 kararı 3) | US-009, US-010, US-032 | T-023, T-047 |
+
+Batch 5 notu: **T-052** Batch 5'in son görevidir (T-023'e bağlı; T-024/T-025'ten sonra yapılırsa onların DB'ye bağlı
+yollarını da kapsar). `PlayerController`'ın AppContext'siz kurulabilmesi T-022'de gözetilmeli (sahiplik AppContext'te
+olabilir, ama kurucu AppContext'e bağlı olmamalı).
 
 ### Batch 6: Kalınan yer, izlendi, İzlemeye devam et — *sonunda:* filmi yarıda bırakıp çıkınca ana sayfada "İzlemeye devam et" rafında görünür, "Devam et (ss:dd:ss)" kaldığı yerden (iz ve gecikmeyle) başlar; %90'da izlendi işaretlenir; dizide sıradaki bölüm rafta çıkar
 | Görev | Başlık | Story | Bağımlılık |
@@ -809,7 +950,7 @@ Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü
 | T-027 | Elle izlendi işaretleri, rozetler, sezonu işaretle, N/M bölüm | US-017, US-008 | T-026, T-020, T-021 |
 | T-028 | İzlemeye devam et sorgusu + rafı + öne çıkan kuralı + Listeden kaldır + devam/baştan seçimi | US-018, US-005, US-016, US-007, US-008 | T-026, T-018 |
 
-### Batch 7: Eşleşmeyenler, eşleşme düzeltme, dil değişiminde metadata — *sonunda:* "Eşleşmeyenler" sayfası sayı rozetiyle açılır, dosya oynatılır ya da TMDB'de aranıp doğru kayda bağlanır; dil değişince başlık/özet/posterler arka planda yeni dilde yenilenir
+### Batch 7: Eşleşmeyenler, eşleşme düzeltme, dil değişiminde metadata — *sonunda:* "Eşleşmeyenler" sayfası sayı rozetiyle açılır (klasör var ama rafta öğe yokken kurulum ekranından da), dosya oynatılır ya da TMDB'de aranıp doğru kayda bağlanır; dil değişince başlık/özet/posterler arka planda yeni dilde yenilenir
 | Görev | Başlık | Story | Bağımlılık |
 |---|---|---|---|
 | T-029 | Eşleşmeyenler sayfası + gezinme rozeti + eşleşmeden oynatma | US-019 | T-017, T-023 |
@@ -861,11 +1002,14 @@ Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü
 | Ajanların QML'de görsel kaliteyi tutturamaması | Orta | Orta | Theme.qml tokens birebir; prototip ekran referansı her görevde; G5'te kullanıcı gözle kontrol |
 | ID tabanlı çeviri araç zinciri (`-idbased`) yanlış yapılandırılır | Düşük | Orta | T-003'te CMake + `i18n_check` testi; ilk batch'te doğrulanır |
 | GNOME Keyring kilitli/erişilemez | Düşük | Düşük | 0600 dosya yedeği (ADR-007) |
-| Kapsam büyüklüğü (48 görev) | Yüksek | Orta | Must'lar önce; Batch 9-11 Should/Could, ertelenebilir |
-| Tabloyu yeniden kuran bir göç `ON DELETE CASCADE` ile ilerleme/altyazı verisini siler (FK transaction içinde kapatılamaz) | Düşük (bugün yalnız v1) | Yüksek | "Göç ve erişim kuralları"ndaki FK mekanizması o göçten önce eklenir + v1→v2 veri koruma testi (ADR-003 güncellemesi) |
+| Kapsam büyüklüğü (52 görev) | Yüksek | Orta | Must'lar önce; Batch 9-11 Should/Could, ertelenebilir |
+| Tabloyu yeniden kuran bir göç `ON DELETE CASCADE` ile ilerleme/altyazı verisini siler (FK transaction içinde kapatılamaz) | Düşük (v2 ve planlı v3 yalnız sütun ekler) | Yüksek | "Göç ve erişim kuralları"ndaki FK mekanizması o göçten önce eklenir + v1→v2 veri koruma testi (ADR-003 güncellemesi) |
 | `AppContext` kurucusu servis sayısıyla büyür; Batch 3'te birden çok görev aynı dosyaya dokunur | Orta | Düşük | Görevler sıralı (STATE); servis başına bir üye + erişimci + kurucuda tek satır; gerekirse alt bileşenlere bölme (ADR-010 "Eksi") |
 | MpvQt 1.1.1 her async çağrıda küçük bellek sızdırır | Kesin | Düşük | `tools/lsan.supp` yalnız MpvQt fonksiyonlarını susturur; v1.0 sonrası hedef (STATE) |
-| `i18n_check` satır bazlı olduğu için çok satırlı bağlamalardaki çevrilmemiş literal'ler kaçar | Orta | Orta | T-048 (Batch 3 başı): ifade bazlı tarama |
+| `i18n_check` satır bazlı olduğu için çok satırlı bağlamalardaki çevrilmemiş literal'ler kaçar | Orta | Orta | **Kapandı (T-048):** ifade bazlı tarama; handler içi atamalar ve `Binding` hâlâ review'da elle kontrol (CLAUDE.md) |
+| Kalite etiketiyle kesilen yılsız başlık TMDB'de aynı adlı tek kayda yanlış bağlanır ("Ultra 4K (2019)" → "Ultra") | Düşük | Orta | T-051 (yılı korur + yeniden ayrıştırma); kalanlar T-030 elle düzeltme |
+| Duvar saati eşikli testler (`tst_database_perf`, `tst_scan_service`, `tst_http_client::rateLimiterPacesRequests`) paralel `ctest -j8` altında dalgalanır | Orta | Düşük | Seri koşuda yeşil; sağlamlaştırma ayrı iş (STATE) |
+| Ubuntu `qt6-httpserver-dev` paketi `qt6-websockets-dev` bağımlılığını bildirmiyor | Kesin | Düşük | Kurulum listesinde ikisi birlikte (CLAUDE.md, bu doküman) |
 
 ## Varsayımlar
 1. Uygulama adı/kimliği "Makara" (`makara`); G3'te varsayılan kabul edildi. Ad değişirse `AppInfo.h`, `app_name` çeviri ID'si ve `.desktop` güncellenir.
@@ -882,29 +1026,36 @@ Bağımlılık kontrolü (2026-12-09): tablo görev dosyalarıyla aynı; döngü
     `tools/run-nvidia.sh` ile, teşhis için (G5 Batch 1).
 12. (v1.1) Kaydırma konumu yalnızca yığında canlı kalan sayfalarda korunur (StackView). Bir bölüm sekmesinden diğerine
     geçince eski bölüm sayfası yığından çıkar; geri dönüldüğünde liste en baştan başlar. Batch 4 ızgaralarında bu
-    davranış kullanıcıya görünür hale gelir (bkz. Açık soru 2).
+    davranış kullanıcıya görünür hale gelir (kullanıcı 2026-12-10'da bu öneriyi kabul etti; Batch 4'te denenir).
 13. (v1.1) Metin sütunlarında boş ile NULL ayrımı yapılmaz (repository'ler boş string'i NULL saklar). Bir alanda
     "boş ama var" anlamı gerekirse o görev ayrı bir bayrak sütunu ekler.
 14. (v1.1) Tabloyu yeniden kuran ilk göçe kadar göç mekanizması değişmez; FK mekanizması o göçü yazan görevin kapsamındadır.
-15. (v1.1) "Yeniden tara" girişi (G4'teki `Folders.rescanAll()`) bugünkü `Folders` API'sinde yoktur; T-012 ekler. Tercih:
-    tarama durumu (`scanState`) ile aynı yerde (ScanService / `Library` tarafı); T-012 adı ve yeri kesinleştirir.
+15. (v1.1, v1.2'de kesinleşti) "Yeniden tara" girişi `Folders`'ta değil `ScanService::rescanAll()`'dadır (QML
+    `Scanner.rescanAll()`); tarama durumu da orada (`Scanner.scanState`, ana sayfa için `Library.scanState`).
 16. (v1.1) GNOME Dosyalar'ın (gvfs) bağladığı SMB/NFS paylaşımları ve `/tmp` altındaki klasörler sistem diskinin kimliğiyle
     (uuid modu) kaydolur; paylaşım gidince klasör `MissingOnDisk` olur ve kayıtları korunur (yalnız `Online` klasörde
     "Bulunamadı" değerlendirilir). Doğru "yolla tanıma" için paylaşım fstab/`mount.cifs` ile bağlanmalıdır (Batch 2 raporu).
 17. (v1.1) `PlaybackSession` (T-026) klasör durumunu `FolderLocator`'ı yeniden çağırarak değil `FolderService`'ten
     (`folder(id)`, `statusChanged`) okur; FolderService durumun tek sahibidir.
+18. (v1.2) UTF-8 olmayan ya da U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmaz, yalnız `makara.scan` uyarısı
+    yazılır (Qt 6.10.2 dizin listeleme hatası, SQLite'ın BOM silmesi; T-012). Adı değiştirmek yeterlidir.
+19. (v1.2) TMDB'nin sunamadığı (404) ya da güvensiz yollu görseller öğeyi `matched` bırakır, yer tutucu gösterilir; yeniden
+    deneme T-031 metadata yenilemesinde (T-015).
+20. (v1.2) Bir ayrıştırma kuralı değişince `kMediaNameParserVersion` artırılır; klasör başına `parser_version` ile
+    değişmemiş dosyalar da bir kez yeniden ayrıştırılır (T-051). Sürüm artışı unutulursa var olan kütüphaneler eski
+    sonuçla kalır (review kontrol maddesi).
 
 ## Açık sorular
 G4'teki dört soru kapandı (STATE karar günlüğü): (1) varsayılan GPU yolu spike'a göre Intel + `auto-safe` (G5 Batch 1);
 (2) `intel-media-va-driver` kuruldu; (3) Batch 11 opsiyonel, Batch 10 sonrası karar verilecek; (4) lisans GPL-3.0-or-later.
 
-Yeni (v1.1, kullanıcı için; hiçbiri Batch 3'ü engellemiyor, yanıt gelene kadar öneri varsayılan kabul edilir):
-1. **gvfs ağ paylaşımları ve `/tmp`:** GNOME Dosyalar'dan bağlanan paylaşım (`/run/user/<uid>/gvfs/...`) ya da `/tmp`
-   altındaki bir klasör eklenince Makara bunu sistem diski kimliğiyle kaydediyor (Varsayım 16). Eklerken "Bu konum
-   kalıcı değil / yolla tanınmayacak" uyarısı gösterelim mi? (Öneri: uyarı göster ama eklemeye izin ver; Batch 8'de
-   T-032/T-034 civarında küçük bir görev.)
-2. **Izgara kaydırma konumu:** Filmler ızgarasında aşağı kaydırıp Diziler sekmesine geçince, Filmler'e dönüşte liste en
-   baştan açılacak (Varsayım 12; detay sayfasından "Geri" ise konumu korur). Sekmeler arası geçişte de konumun
-   hatırlanması istenirse Router'a bölüm başına konum saklama eklenir (T-019). (Öneri: Batch 4'te mevcut davranışla dene,
-   gerekirse ekle.)
-3. **Dağıtım hedefi** (STATE'te açık): yalnız bu makine mi? (Öneri: evet; T-045 yalnız `cmake --install` + `.desktop`.)
+v1.1'in üç sorusu kapandı (kullanıcı, 2026-12-10): (1) gvfs/`/tmp` klasörlerinde uyarı göster, eklemeye izin ver → T-050
+(Batch 8); (2) ızgara konumu sekmeler arası geçişte korunmaz, detaydan Geri korur (mimar önerisi; Batch 4'te denenir);
+(3) dağıtım hedefi yalnız kullanıcının kendi sistemi (T-045 yalnız `cmake --install` + `.desktop`).
+
+Yeni (v1.2; hiçbiri Batch 4'ü engellemiyor, yanıt gelene kadar öneri varsayılan kabul edilir):
+1. **Yılsız ve etiketle kesilen adlar** (`Filmler/Ultra 4K/Ultra 4K.mkv` → yılsız "Ultra"): T-051 yalnız yılı olan
+   durumu düzeltir. Kesilmiş adlarda yılsız film kuralını hiç uygulamamak `Inception 1080p/Inception 1080p.mkv` gibi
+   geçerli yılsız dosyaları da Eşleşmeyenler'e atar. (Öneri: bugünkü gibi bırak; yanlış eşleşmeler T-030 ile düzeltilir.)
+2. **DB'siz oynatmada çıkış kodu** (T-052): oynatma normal bitse de 1 (profil hatası sürüyor, T-047 ile tutarlı). (Öneri:
+   1; masaüstü kullanımında görünmez, betikler profil hatasını görür.)

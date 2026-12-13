@@ -2,9 +2,9 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 3         # build aşamasında: 1, 2, ...
+current_batch: 4         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -22,7 +22,7 @@ current_batch: 3         # build aşamasında: 1, 2, ...
 |---|---|---|---|---|
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
-| 3 | T-048, T-011–T-016, T-047, T-049 | awaiting_approval (9/9 done) | batch-03 | docs/reviews/batch-03.md |
+| 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 
 ## Açık sorular (kullanıcı için)
 
@@ -73,6 +73,8 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
 ## v1.0 sonrası hedefler
 
 - **MpvQt 1.1.1 bellek sızıntısı (optimizasyon):** her async komut/özellik çağrısında birkaç on bayt (QVariant → `mpv_node` dönüşümü, `MpvController::commandAsync/setProperty/setPropertyAsync/init`). Pratik etkisi önemsiz; ASan'da `tools/lsan.supp` ile susturuluyor. v1.0 sonrası: upstream'e (invent.kde.org/libraries/mpvqt) bildirmek, düzeltilmiş sürüme geçmek ya da sızıntıyı kendi tarafımızda (örn. çağrı sayısını azaltarak) sınırlamak. Kaynak: T-004 QA bulgusu 2.
+
+- **Göç dosyalarını tek transaction'da uygulama (güvence):** yarıda kalan göçe karşı. Kaynak: T-047 QA, Batch 3 G5 kararı (2026-12-13).
 
 ## Karar günlüğü
 
@@ -140,4 +142,12 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
 - 2026-12-10: T-015 done (QA PASS 89/89, ek QA testi `tst_match_service_qa`; review APPROVE, 3 minor + 3 nit; notlar T-016/T-017/T-030/T-031'e aktarıldı). Orkestratör dev testindeki yanıltıcı "placeholder" yorumlarını düzeltti.
 - 2026-12-11: T-016 done (QA PASS 94/94, ek QA testleri `tst_library_home_qa`, `tst_HomeQa`; review CHANGES_REQUESTED: ilk tarama sonunda preparing → setup → home titremesi → düzeltme turu 1 → yeniden review APPROVE, testin düzeltmesiz kırıldığı doğrulandı). Notlar T-017/T-018/T-019/T-025/T-029'a aktarıldı.
 - 2026-12-11: Kullanıcı elle doğruladı (gerçek profil, gerçek TMDB anahtarı): anahtar doğrulandı, seahorse'ta `makara` girdisi var; film ve dizi arşivi tarandı, posterler ve metadata geldi (T-014, T-015, T-016 elle doğrulamaları). İnternetsiz yeniden açılış ayrıca denenmedi.
+- 2026-12-13: G5 Batch 3 onaylandı. Kararlar (kullanıcı):
+  - Klasör var ama öğe yokken kurulum ekranı: T-029'a "Klasörler tamam · Klasörleri yönet" durumu + Eşleşmeyenler bağlantısı eklenir.
+  - Ayrıştırıcı takip görevi T-051 (klasör adındaki yılı koru) Batch 4'ün başına eklenir.
+  - DB açılamazsa da `makara <video>` oynatsın → yeni görev T-052 (T-023 sonrası).
+  - Göçleri tek transaction'da uygulama → v1.0 sonrası hedef.
+  - Architect açık soruları (orkestratör, architect önerisi varsayılan): T-051 yılsız + kalite etiketli adları kapsam dışı bırakır (T-030 elle düzeltme); T-052 profil hatasında oynatma bitse de çıkış 1; T-022'ye AppContext'siz `PlayerController` kurucusu notu eklendi.
+  - `docs/04-architecture.md` v1.2 (Batch 3 senkronu), T-051 (Batch 4 başı), T-052 (Batch 5 sonu), T-029 kriteri eklendi.
+  - Elle doğrulamalar (internetsiz açılış, Anahtarı kaldır, hata penceresi) kullanıcı tarafından ayrıca istenmedi; onaydan önce yapılmadı.
 - 2026-12-11: T-047 done (QA PASS 97/97 + T-009'dan kalan veri güvenliği bulgusu; review CHANGES_REQUESTED: sürüm kontrolü WAL'dan önce + `err_db_migration` metni → düzeltme turu 1 → yeniden review APPROVE, testlerin düzeltmesiz kırıldığı doğrulandı). Not T-023'e aktarıldı.
