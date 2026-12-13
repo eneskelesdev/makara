@@ -37,7 +37,8 @@ Son güncelleme: 2026-12-13. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
 - **T-017 done** (QA PASS 101/101, review APPROVE 5 minor + 3 nit; şema v4 indeksler; notlar T-018/T-020/T-021/T-022/T-031/T-042'ye aktarıldı; `04-architecture.md`: şema v4, yeni `LibraryQueries` metotları, `src/ui` modelleri, bekleyen dosya katılma kuralı batch sonunda).
 - **T-018 done** (QA tur 1 FAIL: Shelf kırpılma + geçersiz currentIndex → düzeltme turu 1 → QA tur 2 PASS 108/108; review APPROVE 2 minor + 6 nit; notlar T-019/T-036'ya; yeni `Motion` singleton (`src/platform/MotionPreference`, XDG portal), `src/ui/InPlaceListModel.h`, `RecentShelfModel` rolü `matchPending`; `04-architecture.md`'ye batch sonunda).
-- **Sıradaki:** T-019 developer.
+- **T-019 devam ediyor (commit edilmedi, değişiklikler çalışma ağacında):** developer uyguladı (111/111; `BrowseViewModel`/`Browse` singleton, `BrowsePage` GridView `reuseItems`, `SortMenu`, `PosterMask`, `AppPage.body`; T-018 Shelf nit'leri uygulandı, `shelfPaddingTop` 11). Bir tam `-j8` koşusunda `tst_Shelf` bir kez kırıldı, kök neden bilinmiyor.
+  **QA kullanıcı isteğiyle durduruldu (2026-12-14), yarıda kaldı; QA ek test dosyaları (`*_qa`) yarım olabilir.** Devam: `git status` ile yarım QA dosyalarına bak, QA'yı baştan çalıştır (Shelf dalgalanmasının kök nedeni dahil) → reviewer → commit `T-019: ...`. Sonra T-020, T-021.
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
