@@ -8,7 +8,7 @@ import Makara
 // Context menu of posters and cards (proto.css .menu; s10-components "menü"): surface-2 panel with shadow-2, 36 px
 // items (16 px icon, label), hover / keyboard highlight surface-3, separators, danger items in red. Keyboard: Up / Down
 // move, Enter / Return / Space trigger, Esc closes (T.Menu). The actions are data; their texts are translated by the
-// caller (T-027 / T-028 wire Details, Mark as watched, Remove from row):
+// caller (T-028 wires Details, Mark as watched, Remove from row):
 //     ContextMenu {
 //         actions: [{ id: "details", iconName: "info", text: qsTrId("details") }, { separator: true },
 //                   { id: "remove", iconName: "eye-off", text: qsTrId("remove_from_row"), danger: true }]
@@ -27,6 +27,7 @@ T.Menu {
 
     // The items get a parent: without one the garbage collector may delete them while the menu is closed.
     function rebuild() {
+        d.stale = false;
         while (menu.count > 0) {
             const old = menu.takeItem(0);
             if (old)
@@ -59,8 +60,25 @@ T.Menu {
     margins: Theme.space2
     implicitWidth: Math.max(Theme.menuMinWidth, menu.contentWidth + menu.leftPadding + menu.rightPadding)
     implicitHeight: menu.contentHeight + menu.topPadding + menu.bottomPadding
-    onActionsChanged: menu.rebuild()
+    onActionsChanged: {
+        if (menu.visible)
+        d.stale = true;
+        else
+        menu.rebuild();
+    }
+    onVisibleChanged: {
+        if (!menu.visible && d.stale)
+        menu.rebuild();
+    }
     Component.onCompleted: menu.rebuild()
+
+    readonly property QtObject internal: QtObject {
+        id: d
+
+        // The actions changed while the menu was open, usually by the action just chosen. Its item has to live until
+        // it has closed the menu, so the new items wait for that.
+        property bool stale: false
+    }
 
     contentItem: ListView {
         implicitHeight: contentHeight

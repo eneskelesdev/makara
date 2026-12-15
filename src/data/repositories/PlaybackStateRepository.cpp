@@ -52,6 +52,16 @@ std::expected<void, Error> PlaybackStateRepository::savePosition(qint64 fileId, 
                  fileId, {positionS, SqlValues::bindOptional(durationS), m_clock.nowSecs()});
 }
 
+std::expected<void, Error> PlaybackStateRepository::finish(qint64 fileId, double durationS)
+{
+    const qint64 now = m_clock.nowSecs();
+    return write(u"INSERT INTO playback_state (file_id, position_s, duration_s, watched, watched_at, last_played_at) "
+                 u"VALUES (?, NULL, ?, 1, ?, ?) ON CONFLICT (file_id) DO UPDATE SET position_s = NULL, "
+                 u"duration_s = excluded.duration_s, watched = 1, watched_at = excluded.watched_at, "
+                 u"last_played_at = excluded.last_played_at"_s,
+                 fileId, {durationS, now, now});
+}
+
 std::expected<void, Error> PlaybackStateRepository::clearPosition(qint64 fileId)
 {
     return write(u"INSERT INTO playback_state (file_id, position_s) VALUES (?, NULL) "
@@ -64,6 +74,43 @@ std::expected<void, Error> PlaybackStateRepository::setWatched(qint64 fileId, bo
     return write(u"INSERT INTO playback_state (file_id, watched, watched_at) VALUES (?, ?, ?) "
                  u"ON CONFLICT (file_id) DO UPDATE SET watched = excluded.watched, watched_at = excluded.watched_at"_s,
                  fileId, {watched ? 1 : 0, watched ? QVariant(m_clock.nowSecs()) : QVariant()});
+}
+
+std::expected<void, Error> PlaybackStateRepository::markFile(qint64 fileId, bool watched)
+{
+    return mark(u"SELECT id FROM media_files WHERE id = ?"_s, {fileId}, watched);
+}
+
+std::expected<void, Error> PlaybackStateRepository::markMovie(qint64 movieId, bool watched)
+{
+    return mark(u"SELECT id FROM media_files WHERE movie_id = ? AND match_state = 'matched' AND is_extra = 0"_s,
+                {movieId}, watched);
+}
+
+std::expected<void, Error> PlaybackStateRepository::markSeasonWatched(qint64 seriesId, int season)
+{
+    return mark(u"SELECT f.id FROM media_files f JOIN episodes e ON e.id = f.episode_id WHERE e.series_id = ?"
+                u" AND e.season = ? AND f.match_state = 'matched' AND f.presence = 'present' AND f.is_extra = 0"_s,
+                {seriesId, season}, true);
+}
+
+std::expected<void, Error> PlaybackStateRepository::mark(const QString &files, const QVariantList &values, bool watched)
+{
+    auto query = m_database.prepare(
+        watched ? u"INSERT INTO playback_state (file_id, watched, watched_at) SELECT id, 1, ? FROM (%1) WHERE true"
+                  u" ON CONFLICT (file_id) DO UPDATE SET position_s = NULL, watched = 1,"
+                  u" watched_at = CASE WHEN watched = 1 THEN watched_at ELSE excluded.watched_at END"_s.arg(files)
+                : u"UPDATE playback_state SET watched = 0, watched_at = NULL WHERE file_id IN (%1)"_s.arg(files));
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    if (watched) {
+        query->addBindValue(m_clock.nowSecs());
+    }
+    for (const QVariant &value : values) {
+        query->addBindValue(value);
+    }
+    return Database::exec(*query);
 }
 
 std::expected<void, Error> PlaybackStateRepository::setTracks(qint64 fileId, const QString &audioTrack,
@@ -87,6 +134,13 @@ std::expected<void, Error> PlaybackStateRepository::setHiddenFromContinue(qint64
     return write(u"INSERT INTO playback_state (file_id, hidden_from_continue) VALUES (?, ?) "
                  u"ON CONFLICT (file_id) DO UPDATE SET hidden_from_continue = excluded.hidden_from_continue"_s,
                  fileId, {hidden ? 1 : 0});
+}
+
+std::expected<void, Error> PlaybackStateRepository::clearMoviePosition(qint64 movieId)
+{
+    return write(u"UPDATE playback_state SET position_s = NULL WHERE file_id IN"
+                 u" (SELECT id FROM media_files WHERE movie_id = ?)"_s,
+                 movieId, {});
 }
 
 std::expected<void, Error> PlaybackStateRepository::setSeriesHiddenFromContinue(qint64 seriesId, bool hidden)

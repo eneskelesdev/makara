@@ -28,6 +28,8 @@ public:
         TitleRole,
         YearRole, // 0 = unknown
         PosterUrlRole,
+        WatchedRole,
+        ProgressRole,     // 0-1, 0 when watched
         MatchPendingRole, // not matched yet (placeholder poster, "Awaiting match")
     };
     Q_ENUM(Role)

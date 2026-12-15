@@ -33,6 +33,7 @@ constexpr qint64 kGridTargetMs = 200;
 constexpr qint64 kHomeBudgetMs = 2'000;
 constexpr qint64 kHomeTargetMs = 300;
 constexpr qint64 kSortBudgetMs = 300;
+constexpr qint64 kContinueBudgetMs = 100;
 
 } // namespace
 
@@ -132,7 +133,24 @@ private slots:
         QVERIFY2(timer.elapsed() <= kGridBudgetMs, qPrintable(u"took %1 ms"_s.arg(timer.elapsed())));
     }
 
-    // Every shelf model of Home that exists so far ("Recently added" + the item count; T-028 / T-040 add theirs).
+    // T-028: every 7th file is watched, every 5th half-way, so nearly every series and many movies take part.
+    void continueWatchingQuery()
+    {
+        qint64 elapsed = -1;
+        for (int run = 0; run < 2; ++run) {
+            QElapsedTimer timer;
+            timer.start();
+            const auto items = LibraryQueries(m_context->database()).continueWatching(20);
+            elapsed = timer.elapsed();
+            QVERIFY(items.has_value());
+            QCOMPARE(items->size(), 20);
+        }
+        report("Continue watching", elapsed, kContinueBudgetMs, kContinueBudgetMs);
+        QVERIFY2(elapsed <= kContinueBudgetMs, qPrintable(u"took %1 ms"_s.arg(elapsed)));
+    }
+
+    // Every shelf model of Home that exists so far ("Continue watching", "Recently added" + the item count; T-040 adds
+    // its own).
     void homeShelvesFill()
     {
         qint64 elapsed = -1;
@@ -140,7 +158,7 @@ private slots:
             QElapsedTimer timer;
             timer.start();
             HomeViewModel home(m_context->database(), m_context->folders(), m_context->scans(), m_context->matches(),
-                               m_context->router(), imagesDir(), HomeViewModel::Options{});
+                               m_context->watchState(), m_context->router(), imagesDir(), HomeViewModel::Options{});
             elapsed = timer.elapsed();
             QCOMPARE(home.recentModel()->rowCount(), 20);
             QCOMPARE(home.itemCount(), kMovies + kSeries);

@@ -606,6 +606,16 @@ private slots:
         // Setters do not touch other columns.
         QCOMPARE((*state)->positionS, std::optional<double>(125.5));
 
+        m_clock.advance(10);
+        REQUIRE_OK(m_playback->setWatched(file, false));
+        REQUIRE_OK(m_playback->finish(file, 5400.0));
+        state = m_playback->get(file);
+        QCOMPARE((*state)->positionS, std::nullopt);
+        QVERIFY((*state)->watched);
+        QCOMPARE((*state)->watchedAt, std::optional<qint64>(1'700'000'020));
+        QCOMPARE((*state)->lastPlayedAt, std::optional<qint64>(1'700'000'020));
+        QCOMPARE((*state)->audioTrack, u"aid:2"_s);
+
         REQUIRE_OK(m_playback->clearPosition(file));
         REQUIRE_OK(m_playback->setWatched(file, false));
         REQUIRE_OK(m_playback->setHiddenFromContinue(file, false));

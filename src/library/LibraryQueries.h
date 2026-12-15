@@ -26,22 +26,22 @@ struct ShelfItem
     QString overview;
     QString posterFile; // relative to images/ ("posters/abc.jpg"); empty = none (placeholder poster)
     QString backdropFile;
-    qint64 addedAt = 0; // newest file of the item
+    qint64 addedAt = 0;    // newest file of the item
+    bool watched = false;  // movie: one of its files watched; series: every episode file on disk watched
+    double progress = 0.0; // 0-1, 0 when watched. Movie: furthest saved position of an unwatched file;
+                           // series: share of its episode files that are watched (US-017 "N/M")
     // Pending series only: the files' series_group_key (pending movies are keyed by title + year).
     QString groupKey;
 
     friend bool operator==(const ShelfItem &, const ShelfItem &) = default;
 };
 
-// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders and watch state.
+// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders.
 struct GridItem
 {
     ShelfItem item;
     qint64 lastFileId = 0;   // newest file id (tie-break of "Recently added")
     QList<qint64> folderIds; // folders holding the item's present files, ascending (availability)
-    bool watched = false;    // movie: one of its files watched; series: every episode file on disk watched
-    double progress = 0.0;   // 0-1, 0 when watched. Movie: furthest saved position of an unwatched file;
-                             // series: share of its episode files that are watched (US-017 "N/M")
     friend bool operator==(const GridItem &, const GridItem &) = default;
 };
 
@@ -53,6 +53,27 @@ struct PlayableFile
     QString relPath; // relative to the folder
 
     friend bool operator==(const PlayableFile &, const PlayableFile &) = default;
+};
+
+// A "Continue watching" card (US-018): a movie stopped half-way, or a series with the episode it goes on with.
+struct ContinueItem
+{
+    ShelfItem::Kind kind = ShelfItem::Kind::Movie;
+    qint64 itemId = 0; // movies.id / series.id
+    QString title;
+    std::optional<int> year;
+    QString overview;
+    QString backdropFile; // relative to images/
+    QString stillFile;    // of the episode
+    PlayableFile file;
+    int season = 0; // movies: 0
+    int episode = 0;
+    bool upNext = false;    // the episode after a watched one: starts from the beginning
+    double positionS = 0.0; // where it goes on; 0 for upNext
+    double durationS = 0.0; // 0 = unknown, and for upNext
+    qint64 activity = 0;    // last watched, epoch seconds
+
+    friend bool operator==(const ContinueItem &, const ContinueItem &) = default;
 };
 
 // Movie detail page data (S-04, US-007).
@@ -166,10 +187,21 @@ public:
     [[nodiscard]] std::expected<std::optional<SeriesDetail>, Error> seriesDetail(qint64 seriesId) const;
     // The season's episode files on disk (matched, present, no extras) by episode number, then file id.
     [[nodiscard]] std::expected<QList<EpisodeRow>, Error> episodes(qint64 seriesId, int season) const;
-    // The episode file the series' "Play" opens: the first unwatched one (specials after every regular season), the
-    // first one (watched) when everything is watched; nullopt without episode files. T-028 refines the rule.
-    [[nodiscard]] std::expected<std::optional<EpisodeRow>, Error> nextEpisode(qint64 seriesId) const;
+    // The episode file the series' "Play" opens: the one "Continue watching" goes on with (ContinueWatching::target,
+    // also for a series removed from that shelf); without one the first unwatched (specials after every regular
+    // season), or the first one (watched) when everything is watched; nullopt without episode files.
+    [[nodiscard]] std::expected<std::optional<EpisodeRow>, Error>
+    nextEpisode(qint64 seriesId, const QList<qint64> &preferredFolders = {}) const;
+
+    // "Continue watching": matched movies stopped between 30 s and 90 % and series with a half-watched or next episode
+    // (ContinueWatching::target), last watched first. A series removed from the shelf comes back once something of it
+    // is watched later.
+    [[nodiscard]] std::expected<QList<ContinueItem>, Error>
+    continueWatching(int limit, const QList<qint64> &preferredFolders = {}) const;
 
 private:
+    // Fills in what the card shows; false if the row is gone.
+    [[nodiscard]] std::expected<bool, Error> describe(ContinueItem &item) const;
+
     Database &m_database;
 };

@@ -218,16 +218,12 @@ Item {
 
         function test_menus() {
             const page = openSeries();
-            spy.target = page;
-            spy.signalName = "episodeWatchedChangeRequested";
-            spy.clear();
             // Right click on a watched episode, the "…" button of an unwatched one.
             mouseClick(rowAt(page, 0), 300, 40, Qt.RightButton);
             tryCompare(page.episodeMenu, "opened", true);
             compare(page.episodeMenu.itemAt(1).text, qsTrId("mark_unwatched"));
             mouseClick(page.episodeMenu.itemAt(1));
-            compare(spy.signalArguments[0][0], testCase.files["1x1"]);
-            compare(spy.signalArguments[0][1], false);
+            verify(!child(rowAt(page, 0), "watchedDot").visible);
             tryCompare(page.episodeMenu, "visible", false);
             mouseClick(child(rowAt(page, 2), "episodeMore"));
             tryCompare(page.episodeMenu, "opened", true);
@@ -238,20 +234,21 @@ Item {
             verify(entry.width >= entry.implicitWidth);
             verify(entry.mapToItem(root, entry.width, 0).x <= root.width);
             mouseClick(page.episodeMenu.itemAt(1));
-            compare(spy.signalArguments[1][0], testCase.files["1x3"]);
-            compare(spy.signalArguments[1][1], true);
+            verify(child(rowAt(page, 2), "watchedDot").visible);
+            verify(!child(rowAt(page, 0), "watchedDot").visible);
             tryCompare(page.episodeMenu, "visible", false);
 
-            spy.signalName = "seasonWatchedRequested";
-            spy.clear();
             child(page, "seasonActions").forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Return);
             tryCompare(page.seasonMenu, "opened", true);
             compare(page.seasonMenu.itemAt(0).text, qsTrId("mark_season_watched"));
             mouseClick(page.seasonMenu.itemAt(0));
-            compare(spy.signalArguments[0][1], 1);
+            for (let i = 0; i < 3; ++i)
+                verify(child(rowAt(page, i), "watchedDot").visible);
+            compare(child(page, "detailWatchedCount").text, "3/16 bölüm izlendi");
             tryCompare(page.seasonMenu, "visible", false);
 
+            spy.target = page;
             spy.signalName = "fixMatchRequested";
             spy.clear();
             child(page, "detailMore").forceActiveFocus(Qt.TabFocusReason);

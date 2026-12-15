@@ -66,13 +66,14 @@ public:
 
     // Reloads every filled grid now (a scheduled reload is dropped).
     void refresh();
+    // Reloads on the next event loop turn (or after Options::refreshDelayMs), once for several calls.
+    void scheduleRefresh();
     [[nodiscard]] bool refreshPending() const { return m_refreshTimer.isActive(); }
 
 signals:
     void modelsChanged();
 
 private:
-    void scheduleRefresh();
     void fill(const QString &mode);
 
     Database &m_database;

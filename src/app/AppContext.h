@@ -24,6 +24,7 @@ class HomeViewModel;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class PlaybackSession;
 class PlayerController;
 class QNetworkAccessManager;
 class Router;
@@ -32,6 +33,7 @@ class SecretStore;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
 class VolumeSource;
+class WatchStateService;
 class WindowGeometry;
 
 // Composition root (ADR-010, architecture "Başlangıç sırası"): owns the database connection, the volume source and the
@@ -106,6 +108,8 @@ public:
     // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
     [[nodiscard]] ImageCache &images() const;
     [[nodiscard]] MatchService &matches() const;
+    // Watched marks set by hand (T-027). The pages, shelves and grids follow it and playback().
+    [[nodiscard]] WatchStateService &watchState() const;
     // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
     [[nodiscard]] HomeViewModel &home() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
@@ -114,6 +118,8 @@ public:
     [[nodiscard]] DetailsViewModel &details() const;
     // The player's rules (T-022; QML singleton `Player`).
     [[nodiscard]] PlayerController &player() const;
+    // Stores and restores the progress, tracks and subtitle delay of the files `player` plays (T-026).
+    [[nodiscard]] PlaybackSession &playback() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -132,9 +138,11 @@ private:
     std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
+    std::unique_ptr<WatchStateService> m_watchState;
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<DetailsViewModel> m_details;
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
+    std::unique_ptr<PlaybackSession> m_playback;
 };

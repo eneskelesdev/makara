@@ -7,6 +7,7 @@
 #include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
+#include "library/WatchStateService.h"
 #include "net/HttpClient.h"
 #include "net/ImageCache.h"
 #include "platform/AppPaths.h"
@@ -19,6 +20,7 @@
 #include "platform/SecretStore.h"
 #include "platform/SleepInhibitor.h"
 #include "player/ExternalSubtitleService.h"
+#include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
@@ -75,18 +77,29 @@ AppContext::AppContext(Parts parts)
     m_matches = std::make_unique<MatchService>(
         *m_parts.database, *m_tmdb, *m_images, *m_tmdbKeys, m_scans.get(), *m_parts.clock,
         MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
-    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
-                                             m_images->imagesDir(), HomeViewModel::Options{});
+    m_watchState = std::make_unique<WatchStateService>(*m_parts.database, *m_parts.clock);
+    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
+                                             *m_router, m_images->imagesDir(), HomeViewModel::Options{});
     m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                  m_images->imagesDir(), BrowseViewModel::Options{});
-    m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
-                                                   m_images->imagesDir());
+    m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
+                                                   *m_router, m_images->imagesDir());
     m_player = std::make_unique<PlayerController>(m_parts.settingsFile, LanguageManager::current());
     m_subtitles = std::make_unique<ExternalSubtitleService>(*m_parts.database, *m_parts.clock,
                                                             m_parts.subtitlesDir.isEmpty() ? AppPaths::subtitlesDir()
                                                                                            : m_parts.subtitlesDir);
     m_player->setSubtitleService(m_subtitles.get());
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
+    m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
+                                                   PlaybackSession::Options{});
+    QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
+    QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
+                     &HomeViewModel::scheduleRefresh);
+    QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_browse.get(),
+                     &BrowseViewModel::scheduleRefresh);
+    QObject::connect(m_watchState.get(), &WatchStateService::changed, m_home.get(), &HomeViewModel::scheduleRefresh);
+    QObject::connect(m_watchState.get(), &WatchStateService::changed, m_browse.get(),
+                     &BrowseViewModel::scheduleRefresh);
 }
 
 AppContext::~AppContext()
@@ -95,11 +108,13 @@ AppContext::~AppContext()
         s_current = nullptr;
     }
     // Home, the grids and the detail pages follow the services below.
+    m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
     m_details.reset();
     m_browse.reset();
     m_home.reset();
+    m_watchState.reset();
     // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
     // its file writes.
     m_matches.reset();
@@ -212,6 +227,11 @@ MatchService &AppContext::matches() const
     return *m_matches;
 }
 
+WatchStateService &AppContext::watchState() const
+{
+    return *m_watchState;
+}
+
 HomeViewModel &AppContext::home() const
 {
     return *m_home;
@@ -230,6 +250,11 @@ DetailsViewModel &AppContext::details() const
 PlayerController &AppContext::player() const
 {
     return *m_player;
+}
+
+PlaybackSession &AppContext::playback() const
+{
+    return *m_playback;
 }
 
 AppContext *AppContext::current()

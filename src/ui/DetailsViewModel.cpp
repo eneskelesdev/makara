@@ -4,6 +4,7 @@
 #include "library/FolderService.h"
 #include "library/MatchService.h"
 #include "library/ScanService.h"
+#include "library/WatchStateService.h"
 #include "ui/PlayRequest.h"
 #include "ui/Router.h"
 
@@ -12,9 +13,11 @@
 #include <algorithm>
 
 DetailsViewModel::DetailsViewModel(Database &database, FolderService &folders, ScanService &scans,
-                                   MatchService &matches, Router &router, const QString &imagesDir, QObject *parent)
+                                   MatchService &matches, WatchStateService &watchState, Router &router,
+                                   const QString &imagesDir, QObject *parent)
     : QObject(parent)
     , m_folders(folders)
+    , m_watchState(watchState)
     , m_router(router)
     , m_queries(database)
     , m_movie(new MovieDetailModel(database, folders, imagesDir, this))
@@ -28,6 +31,8 @@ DetailsViewModel::DetailsViewModel(Database &database, FolderService &folders, S
     connect(&scans, &ScanService::scanStateChanged, this, schedule);
     connect(&matches, &MatchService::matchStateChanged, this, schedule);
     connect(&matches, &MatchService::runFinished, this, schedule);
+    // At once: the page answers the menu that was just used.
+    connect(&watchState, &WatchStateService::changed, this, &DetailsViewModel::refresh);
 }
 
 DetailsViewModel::~DetailsViewModel() = default;
@@ -51,6 +56,23 @@ bool DetailsViewModel::playEpisode(qint64 fileId, bool resume)
     const auto row = std::ranges::find(rows, fileId, &EpisodeRow::fileId);
     return row != rows.cend() && play({.fileId = row->fileId, .folderId = row->folderId, .relPath = row->relPath},
                                       row->resumePosition(), resume);
+}
+
+bool DetailsViewModel::markMovieWatched(bool watched)
+{
+    const std::optional<MovieDetail> &detail = m_movie->detail();
+    return detail && m_watchState.markMovie(detail->movieId, watched);
+}
+
+bool DetailsViewModel::markEpisodeWatched(qint64 fileId, bool watched)
+{
+    return m_watchState.markFile(fileId, watched);
+}
+
+bool DetailsViewModel::markSeasonWatched(int season)
+{
+    const std::optional<SeriesDetail> &detail = m_series->detail();
+    return detail && m_watchState.markSeason(detail->seriesId, season);
 }
 
 void DetailsViewModel::refresh()
