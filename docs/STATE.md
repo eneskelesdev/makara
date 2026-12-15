@@ -2,9 +2,9 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 4         # build aşamasında: 1, 2, ...
+current_batch: 5         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -23,7 +23,8 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
-| 4 | T-051, T-017–T-021 | tamamlandı (6/6), merge onayı bekliyor | batch-04 | — |
+| 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
+| 5 | T-022, T-023, T-024, T-025, T-052 | in_progress (0/5) | batch-05 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -38,8 +39,8 @@ Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - **T-017 done** (QA PASS 101/101, review APPROVE 5 minor + 3 nit; şema v4 indeksler; notlar T-018/T-020/T-021/T-022/T-031/T-042'ye aktarıldı; `04-architecture.md`: şema v4, yeni `LibraryQueries` metotları, `src/ui` modelleri, bekleyen dosya katılma kuralı batch sonunda).
 - **T-018 done** (QA tur 1 FAIL: Shelf kırpılma + geçersiz currentIndex → düzeltme turu 1 → QA tur 2 PASS 108/108; review APPROVE 2 minor + 6 nit; notlar T-019/T-036'ya; yeni `Motion` singleton (`src/platform/MotionPreference`, XDG portal), `src/ui/InPlaceListModel.h`, `RecentShelfModel` rolü `matchPending`; `04-architecture.md`'ye batch sonunda).
 - **T-019 done** (2026-12-15; `tst_Shelf`in bir kez görülen dalgalanması tekrar etmedi, kök neden bilinmiyor).
-- **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 bitti**; kullanıcı onaylayınca `batch-04` main'e
-  `--no-ff` merge edilir, sonra Batch 5 (T-022 ile) başlar. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
+- **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 onaylandı, main'e merge edildi**; Batch 5
+  (`batch-05`) sırası: T-022 → T-023 → T-024 → T-025 → T-052. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
   `LibraryQueries` metotları, `Browse`, `Details`, `Router.play`, `Motion`).
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
@@ -153,3 +154,4 @@ Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - 2026-12-14: Kullanıcı kararı: kredi sınırı nedeniyle alt ajanlar (developer/qa/reviewer) kullanılmayacak; görevler ana oturumda uygulanır, QA ve review kısa öz denetim olarak görev dosyasına yazılır. Ajan tanımları `~/.claude/agents/`, süreç `~/.claude/pipeline/`; daha büyük plana geçilirse yeniden kullanılabilir.
 - 2026-12-11: T-047 done (QA PASS 97/97 + T-009'dan kalan veri güvenliği bulgusu; review CHANGES_REQUESTED: sürüm kontrolü WAL'dan önce + `err_db_migration` metni → düzeltme turu 1 → yeniden review APPROVE, testlerin düzeltmesiz kırıldığı doğrulandı). Not T-023'e aktarıldı.
 - 2026-12-15: Kullanıcı kararı: hızlanmak için ayrı QA ve review işleri de kaldırıldı; yalnızca görevler sırayla geliştirilir (kendi testleriyle). Kural `CLAUDE.md` "Çalışma düzeni"nde.
+- 2026-12-15: Batch 4 onaylandı ("Merge et, devam"), main'e merge edildi. Batch 5 başladı.
