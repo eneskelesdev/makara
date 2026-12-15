@@ -84,11 +84,11 @@ TmdbClient::Endpoints TmdbClient::Endpoints::fromEnvironment()
                      .imageBase = urlFromEnvironment("MAKARA_TMDB_IMAGE_BASE_URL", defaults.imageBase)};
 }
 
-TmdbClient::TmdbClient(HttpClient &http, Endpoints endpoints, QObject *parent)
+TmdbClient::TmdbClient(HttpClient &http, Endpoints endpoints, QObject *parent, int maxRequestsPerSecond)
     : QObject(parent)
     , m_http(http)
     , m_endpoints(std::move(endpoints))
-    , m_limiter(new RateLimiter(kMaxRequestsPerSecond, 1000ms, this))
+    , m_limiter(new RateLimiter(maxRequestsPerSecond, 1000ms, this))
 {
     m_endpoints.apiBase = withTrailingSlash(m_endpoints.apiBase);
     m_endpoints.imageBase = withTrailingSlash(m_endpoints.imageBase);

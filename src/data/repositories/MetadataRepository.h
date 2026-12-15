@@ -81,6 +81,9 @@ public:
     [[nodiscard]] std::expected<std::optional<MovieRecord>, Error> movieByTmdbId(qint64 tmdbId) const;
     [[nodiscard]] std::expected<std::optional<SeriesRecord>, Error> series(qint64 id) const;
     [[nodiscard]] std::expected<std::optional<SeriesRecord>, Error> seriesByTmdbId(qint64 tmdbId) const;
+    // TMDB ids of the records whose texts are not in `metaLanguage` ("tr-TR"), newest row first.
+    [[nodiscard]] std::expected<QList<int>, Error> moviesNotIn(const QString &metaLanguage) const;
+    [[nodiscard]] std::expected<QList<int>, Error> seriesNotIn(const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<EpisodeRecord>, Error> episodes(qint64 seriesId) const; // by season, episode
     [[nodiscard]] std::expected<QList<GenreRecord>, Error> genres() const;                    // by name
 
@@ -95,6 +98,7 @@ public:
 private:
     [[nodiscard]] std::expected<void, Error> replaceGenres(const QString &deleteSql, const QString &insertSql,
                                                            qint64 ownerId, const QList<int> &genreIds);
+    [[nodiscard]] std::expected<QList<int>, Error> notIn(const QString &sql, const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<int>, Error> genreIdsOf(const QString &sql, qint64 ownerId) const;
 
     Database &m_database;

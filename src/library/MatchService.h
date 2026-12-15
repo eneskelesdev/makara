@@ -12,7 +12,9 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 
+#include <chrono>
 #include <expected>
 #include <functional>
 #include <memory>
@@ -74,6 +76,12 @@ public:
 // the same steps as above and locks it (manual_match = 1). Nothing is written to the files before everything is
 // fetched; it works alongside a run.
 //
+// Another interface language (US-034, T-031): after the pending files a run fetches every movie and series whose
+// meta_language differs again (details, episodes, genre names, posters of the language) under the same TMDB id. The
+// files, manual matches and playback states are not touched. A record changes in one transaction, and meta_language
+// with it, so the old texts stay until then and an interrupted refresh goes on with the rest in the next run. A run
+// whose language changes meanwhile starts again. Progress: `refreshState` (records).
+//
 // Runs start with retryPending(); with Options::followTriggers it is called when the TMDB key has been loaded at start
 // and there is one (TmdbKeyProvider::loadedChanged), when a key was just validated (keyBecameValid) and after every
 // completed folder scan (ScanService::scanFinished). Without a loaded key retryPending() does nothing (rows stay
@@ -86,6 +94,7 @@ class MatchService : public QObject
     Q_OBJECT
 
     Q_PROPERTY(MatchProgress matchState READ matchState NOTIFY matchStateChanged FINAL)
+    Q_PROPERTY(MatchProgress refreshState READ refreshState NOTIFY refreshStateChanged FINAL)
 
 public:
     struct Options
@@ -125,10 +134,14 @@ public:
     [[nodiscard]] QString language() const;
 
     [[nodiscard]] MatchProgress matchState() const { return m_state; }
+    [[nodiscard]] MatchProgress refreshState() const { return m_refresh; }
     [[nodiscard]] bool isIdle() const { return !m_state.running && !m_again; }
 
 signals:
     void matchStateChanged();
+    void refreshStateChanged();
+    // Records were refreshed; at most once per kRefreshNotifyInterval while a refresh runs (runFinished ends it).
+    void metadataRefreshed();
     // A run ended: `completed` false if it was stopped by a network problem (or the pending rows could not be read).
     // Also emitted (completed) by a run that found nothing pending.
     void runFinished(bool completed);
@@ -136,6 +149,8 @@ signals:
     void manualMatchApplied();
 
 private:
+    static constexpr std::chrono::milliseconds kRefreshNotifyInterval{1000};
+
     struct Job;
     struct SeriesWork;
 
@@ -146,6 +161,10 @@ private:
     // Network problems stop the run; other errors skip the group. Returns true if the run was stopped.
     bool handleError(const Job &job, const Error &error, const char *step);
     void setState(const MatchProgress &state);
+    void setRefreshState(const MatchProgress &state);
+    // The jobs of a language refresh (none when everything is in `tag` already).
+    [[nodiscard]] QList<std::shared_ptr<Job>> refreshJobs(const QString &language, const QString &tag) const;
+    void runRefresh(const std::shared_ptr<Job> &job);
 
     void runMovie(const std::shared_ptr<Job> &job);
     void searchMovie(const std::shared_ptr<Job> &job, const QStringList &titles);
@@ -163,6 +182,7 @@ private:
     void fetchSeasons(const std::shared_ptr<SeriesWork> &work);
     void storeEpisodes(const std::shared_ptr<SeriesWork> &work);
     void storeManualEpisodes(const SeriesWork &work);
+    void storeRefreshedSeries(const SeriesWork &work);
     void finishManual(const Job &job, const std::optional<Error> &error = std::nullopt);
     // Removes movies / series no file belongs to any more, once nothing is being stored.
     void pruneWhenIdle();
@@ -187,9 +207,10 @@ private:
     qsizetype m_nextJob = 0;
     std::shared_ptr<Job> m_manual; // being applied by hand
     bool m_prune = false;
-    QString m_language;    // "tr" | "en" of the current run
-    QString m_languageTag; // "tr-TR" | "en-US"
-    bool m_again = false;  // a trigger arrived during the run
+    QString m_language;   // "tr" | "en" of the current run
+    bool m_again = false; // a trigger arrived during the run
     MatchProgress m_state;
+    MatchProgress m_refresh;
+    QTimer m_refreshNotify;
     QHash<QString, QSet<int>> m_genresLoaded; // "<kind>:<tag>" -> genre ids stored from genreList
 };

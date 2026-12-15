@@ -50,6 +50,7 @@ qt_add_qml_module(makara_qml
         components/ResumeChoiceDialog.qml
         components/ScanProgressCard.qml
         components/ScanStatusPill.qml
+        components/StatusPill.qml
         components/SeasonSelector.qml
         components/Shelf.qml
         components/Skeleton.qml

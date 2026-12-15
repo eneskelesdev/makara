@@ -33,6 +33,7 @@ HomeViewModel::HomeViewModel(Database &database, FolderService &folders, ScanSer
     connect(&scans, &ScanService::scanStateChanged, this, &HomeViewModel::onScanStateChanged);
     connect(&matches, &MatchService::matchStateChanged, this, &HomeViewModel::scheduleRefresh);
     connect(&matches, &MatchService::runFinished, this, &HomeViewModel::scheduleRefresh);
+    connect(&matches, &MatchService::metadataRefreshed, this, &HomeViewModel::scheduleRefresh);
     connect(&matches, &MatchService::manualMatchApplied, this, &HomeViewModel::scheduleRefresh);
     refresh();
     m_wasScanning = scanning();

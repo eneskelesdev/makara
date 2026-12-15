@@ -331,6 +331,33 @@ std::expected<QList<GenreRecord>, Error> MetadataRepository::genres() const
     return result;
 }
 
+std::expected<QList<int>, Error> MetadataRepository::moviesNotIn(const QString &metaLanguage) const
+{
+    return notIn(u"SELECT tmdb_id FROM movies WHERE meta_language <> ? ORDER BY id DESC"_s, metaLanguage);
+}
+
+std::expected<QList<int>, Error> MetadataRepository::seriesNotIn(const QString &metaLanguage) const
+{
+    return notIn(u"SELECT tmdb_id FROM series WHERE meta_language <> ? ORDER BY id DESC"_s, metaLanguage);
+}
+
+std::expected<QList<int>, Error> MetadataRepository::notIn(const QString &sql, const QString &metaLanguage) const
+{
+    auto query = m_database.prepare(sql);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(metaLanguage);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    QList<int> ids;
+    while (query->next()) {
+        ids.append(query->value(0).toInt());
+    }
+    return ids;
+}
+
 std::expected<std::optional<int>, Error> MetadataRepository::manualSeries(qint64 folderId,
                                                                           const QString &seriesGroupKey) const
 {

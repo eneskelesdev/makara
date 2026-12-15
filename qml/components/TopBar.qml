@@ -222,22 +222,49 @@ FocusScope {
         }
     }
 
-    // Status pill while the library is scanned (US-003), right before the search field in the free space after the
+    // Status pill while the library is scanned (US-003) or its details are fetched in another language (US-034), right before the search field in the free space after the
     // tabs (outside the RowLayout: it never squeezes the tabs; when the room is short it drops its bar, then elides).
-    // Gone when the scan ends. There is no Library without an AppContext (tools, QML loaded on its own).
+    // Gone when the work ends; a scan goes first. There is no Library without an AppContext (tools, QML loaded on its own).
     Loader {
         id: statusPill
 
         readonly property real availableWidth: Math.max(0, searchField.x - (navRow.x + navRow.width) - 2 * Theme.space6)
+        readonly property bool scanning: !!Library && Library.scanning
 
         objectName: "scanStatusPill"
         x: row.x + searchField.x - Theme.space6 - statusPill.width
         anchors.verticalCenter: parent.verticalCenter
-        active: !!Library && Library.scanning
+        active: statusPill.scanning || (!!Matcher && Matcher.refreshState.running)
         visible: statusPill.active
-        sourceComponent: ScanStatusPill {
-            scanState: Library.scanState
-            availableWidth: statusPill.availableWidth
+        sourceComponent: statusPill.scanning ? scanPill : refreshPill
+
+        Component {
+            id: scanPill
+
+            ScanStatusPill {
+                scanState: Library.scanState
+                availableWidth: statusPill.availableWidth
+            }
+        }
+
+        Component {
+            id: refreshPill
+
+            StatusPill {
+                objectName: "refreshPill"
+                availableWidth: statusPill.availableWidth
+                done: Matcher.refreshState.done
+                total: Matcher.refreshState.total
+                shortText: {
+                    Fmt.revision;
+                    return [Fmt.count(done), Fmt.count(total)].join(" / "); // i18n-allow: numbers only
+                }
+                text: {
+                    Fmt.revision;
+                    //% "Refreshing details %1 / %2"
+                    return qsTrId("meta_refresh_pill").arg(Fmt.count(done)).arg(Fmt.count(total));
+                }
+            }
         }
     }
 }

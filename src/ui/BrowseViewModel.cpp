@@ -34,6 +34,7 @@ BrowseViewModel::BrowseViewModel(Database &database, FolderService &folders, Sca
     connect(&scans, &ScanService::scanStateChanged, this, &BrowseViewModel::scheduleRefresh);
     connect(&matches, &MatchService::matchStateChanged, this, &BrowseViewModel::scheduleRefresh);
     connect(&matches, &MatchService::runFinished, this, &BrowseViewModel::scheduleRefresh);
+    connect(&matches, &MatchService::metadataRefreshed, this, &BrowseViewModel::scheduleRefresh);
     connect(&matches, &MatchService::manualMatchApplied, this, &BrowseViewModel::scheduleRefresh);
 }
 
