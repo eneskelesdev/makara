@@ -26,7 +26,7 @@ current_batch: 7         # build aşamasında: 1, 2, ...
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
-| 7 | T-029, T-053, T-030, T-031 | awaiting_approval (4/4 done) | batch-07 | — |
+| 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -60,8 +60,8 @@ Son güncelleme: 2026-12-15. `batch-07` dalı (main'den, batch-06 merge'ünden s
   eşleşmeyenler ilk açılışta bir kez yeniden denenir). Kullanıcının bakacağı: gerçek kütüphanedeki 13 eşleşmeyen dosya. Sıradaki: T-030.
 - **T-030 done** (2026-12-15; `batch-07`, tüm testler geçti, lint temiz; eşleşme düzeltme penceresi, elle kilit). Kullanıcının
   bakacağı: gerçek TMDB ile bir film ve bir dizi düzelt. Sıradaki: T-031 (batch 7'nin sonuncusu).
-- **T-031 done** (2026-12-15; `batch-07`, tüm testler geçti, lint temiz; dil değişince bilgilerin yenilenmesi). Batch 7 bitti, kullanıcı
-  onayı bekliyor; onaydan sonra main'e merge, sonra batch 8. Kullanıcının bakacağı: gerçek TMDB ile dil değişimi.
+- **T-031 done** (2026-12-15; `batch-07`, tüm testler geçti, lint temiz; dil değişince bilgilerin yenilenmesi). Batch 7
+  onaylandı, main'e merge edildi. Sıradaki: batch 8 (`batch-08` dalı main'den açılacak), T-032. Kullanıcının bakacağı: gerçek TMDB ile dil değişimi.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
