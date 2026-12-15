@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 
+class BrowseViewModel;
 class Clock;
 class Database;
 class FileSystemProbe;
@@ -101,6 +102,8 @@ public:
     [[nodiscard]] MatchService &matches() const;
     // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
     [[nodiscard]] HomeViewModel &home() const;
+    // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
+    [[nodiscard]] BrowseViewModel &browse() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -120,4 +123,5 @@ private:
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
     std::unique_ptr<HomeViewModel> m_home;
+    std::unique_ptr<BrowseViewModel> m_browse;
 };

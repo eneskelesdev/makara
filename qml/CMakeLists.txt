@@ -37,12 +37,14 @@ qt_add_qml_module(makara_qml
         components/NavTab.qml
         components/OfflineBadge.qml
         components/Poster.qml
+        components/PosterMask.qml
         components/ProgressLine.qml
         components/RadioRow.qml
         components/ScanProgressCard.qml
         components/ScanStatusPill.qml
         components/Shelf.qml
         components/Skeleton.qml
+        components/SortMenu.qml
         components/Spinner.qml
         components/Toast.qml
         components/TopBar.qml
@@ -75,6 +77,7 @@ qt_add_resources(makara_qml "makara_icons"
     FILES
         ${PROJECT_SOURCE_DIR}/assets/icons/captions.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/check.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/chevron-down.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/chevron-left.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/chevron-right.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg

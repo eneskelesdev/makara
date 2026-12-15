@@ -51,6 +51,15 @@ public:
     Q_INVOKABLE qint64 addShelfItem(qint64 folderId, const QString &kind, const QString &title, int year,
                                     qint64 addedAt, const QVariantMap &images = {}) const;
     Q_INVOKABLE void refreshLibrary() const;
+    // T-019 grids. addVolumeFolder(): a folder on a disk (FakeVolumeSource; mount it first) added through
+    // FolderService, so unmounting the disk takes it offline; returns its id (0 on failure). buildLibrary(): a matched
+    // library of `movies` movies and `series` series (one S01E01 file each) in one transaction
+    // (LibraryFixtureBuilder::buildMatchedLibrary; "Movie 0", "Series 0", ...); every `posterEvery`-th movie has a
+    // poster image on disk, the others none (placeholder; 0: no posters at all); false on failure. setMoviePlayback():
+    // the saved playback state of every file of the movie (position / duration in seconds, watched).
+    Q_INVOKABLE qint64 addVolumeFolder(const QString &relative) const;
+    Q_INVOKABLE bool buildLibrary(qint64 folderId, int movies, int series, int posterEvery = 0) const;
+    Q_INVOKABLE bool setMoviePlayback(qint64 movieId, double positionS, double durationS, bool watched) const;
     // Writes a small PNG below the images directory ("posters/a.png"); returns its file:// URL.
     Q_INVOKABLE QString writeImage(const QString &relativePath) const;
 

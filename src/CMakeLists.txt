@@ -132,6 +132,8 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    ui/BrowseViewModel.cpp
+    ui/BrowseViewModel.h
     ui/EpisodeListModel.cpp
     ui/EpisodeListModel.h
     ui/FolderListModel.cpp

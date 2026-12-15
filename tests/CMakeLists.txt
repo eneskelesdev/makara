@@ -750,3 +750,29 @@ makara_add_test(NAME tst_in_place_list_model_qa SOURCES unit/tst_in_place_list_m
                 LIBS makara_services)
 makara_add_qml_test(NAME tst_PosterQa QML_FILE qml/tst_PosterQa.qml)
 makara_add_qml_test(NAME tst_ShelfQa QML_FILE qml/tst_ShelfQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-019 (grids)
+# BrowseViewModel: queued first fill once per session, sort kept per page, filled grids follow the library, open().
+makara_add_test(NAME tst_browse_view_model
+    SOURCES integration/tst_browse_view_model.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_browse_view_model PRIVATE -Wno-missing-field-initializers)
+# Movies / TV Shows grids in the shell: counts, sort menu (mouse / keyboard, remembered), columns and 2:3 at 1024 and
+# 1920, watched / progress / offline / pending posters, skeleton, empty states, keyboard navigation, Back keeps the
+# position, a tab change starts at the top, TR / EN fit.
+makara_add_qml_test(NAME tst_BrowsePage QML_FILE qml/tst_BrowsePage.qml)
+# 2,000 movies: Router.openBrowse -> grid filled and drawn <= 1 s; scrolling through the whole grid (delegate reuse).
+makara_add_qml_test(NAME tst_BrowsePerf QML_FILE qml/tst_BrowsePerf.qml LABELS perf TIMEOUT 300)
+# T-019 QA: columns vs the prototype CSS grid at six widths, resize, in-place reload keeps position / focus, empty <->
+# filled, sort resets and survives Back, sort menu keyboard, Esc / Shift+Tab, accessible names, delegate reuse, offline
+# series, fit at 1024 x 640 in TR / EN.
+makara_add_qml_test(NAME tst_BrowsePageQa QML_FILE qml/tst_BrowsePageQa.qml)
+# T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
+makara_add_test(NAME tst_browse_view_model_qa
+    SOURCES integration/tst_browse_view_model_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_browse_view_model_qa PRIVATE -Wno-missing-field-initializers)

@@ -323,7 +323,10 @@ QtObject {
     readonly property int heroOverviewMaxLines: 3
     readonly property int heroTitleMaxLines: 2
     // Shelf track (proto.css .rail-track): room above / below the posters for the hover scale and the focus ring.
-    readonly property int shelfPaddingTop: 10
+    // Top: half the growth of the tallest shelf poster (wide, 184 x 276) at the hover scale plus the ring's outset
+    // (T-018 review: a fixed 10 px clipped the ring by ~1 px at 1440 px), so 11.
+    readonly property int shelfPaddingTop: Math.ceil(posterWidthLg * posterRatio * (posterHoverScale - 1) / 2)
+                                           + focusRingOffset + focusRingWidth
     readonly property int shelfPaddingBottom: 14
     // Shelf arrows (proto.css .rail-arrow): 44 px round button 8 px inside the shelf edge, surface at 92 %; a click
     // scrolls by 80 % of the shelf width. "See all" link: 2 px between the text and its chevron.
@@ -393,6 +396,33 @@ QtObject {
     readonly property int placeholderGap: 10
     readonly property int placeholderTitleLine: 18
     readonly property int placeholderTitleMaxLines: 4
+    // Browse grid (proto.css .grid, .under, .page-head, .select; s03-browse): columns of at least the poster width with
+    // a 16 px gap, 24 px between rows; title (20 px line) and year (18 px line) 8 px under the poster, the text of an
+    // offline item at 55 %; the head row keeps 16 px between its parts and 24 px above the grid. Sort select: 36 px
+    // pill, 14 / 12 px side padding, 8 px gaps.
+    readonly property int gridRowGap: 24
+    readonly property int gridUnderGap: 8
+    readonly property int gridUnderTitleLine: 20
+    readonly property int gridUnderSubLine: 18
+    readonly property real gridOfflineTextOpacity: 0.55
+    readonly property int gridSkeletonTitleTop: 10
+    readonly property int gridSkeletonTitleHeight: 14
+    readonly property real gridSkeletonTitleFraction: 0.7
+    readonly property int gridSkeletonSubHeight: 12
+    readonly property real gridSkeletonSubFraction: 0.3
+    readonly property int gridSkeletonGap: 6
+    readonly property int gridSkeletonCount: 18
+    readonly property int pageHeadGap: 16
+    readonly property int pageHeadBottom: 24
+    readonly property int selectHeight: 36
+    readonly property int selectPaddingLeft: 14
+    readonly property int selectPaddingRight: 12
+    readonly property int selectGap: 8
+    // Empty state (proto.css .empty): 64 px above and below, an 80 px surface-2 circle around the icon, text at most
+    // 520 px wide, the action 12 px below the text.
+    readonly property int emptyPadding: 64
+    readonly property int emptyIconCircle: 80
+    readonly property int emptyTextMaxWidth: 520
     // Top bar status pill (proto.css .status-pill): 32 px high, 12 px side padding, 56 px progress track.
     readonly property int statusPillHeight: 32
     readonly property int statusPillPadding: 12

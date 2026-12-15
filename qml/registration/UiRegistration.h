@@ -5,6 +5,7 @@
 
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
+#include "ui/BrowseViewModel.h"
 #include "ui/EpisodeListModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
@@ -176,5 +177,26 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->home(), QJSEngine::CppOwnership);
         return &context->home();
+    }
+};
+
+// Singleton `Browse`: the Movies / TV Shows grids (BrowseViewModel: movies, series, model(mode), load(mode),
+// open(mode, row)). Like `Library`, there is none without an AppContext.
+struct BrowseSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(BrowseViewModel)
+    QML_NAMED_ELEMENT(Browse)
+    QML_SINGLETON
+
+public:
+    static BrowseViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->browse(), QJSEngine::CppOwnership);
+        return &context->browse();
     }
 };

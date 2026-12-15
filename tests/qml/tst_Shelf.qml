@@ -216,10 +216,15 @@ Item {
             root.width = 1024;
             root.height = 640;
             page.contentY = 0;
+            // Stop a scroll animation left over from the previous test (QA T-019: under load a test could pass its
+            // last tryVerify while the animation still ran; it then overwrote the contentX reset below). scrollTo
+            // with reduced motion stops it and jumps.
+            Motion.reduced = true;
             for (const shelf of [shelfA, shelfB, cards]) {
                 shelf.list.currentIndex = 0;
-                shelf.list.contentX = shelf.minContentX;
+                shelf.scrollTo(shelf.minContentX);
             }
+            Motion.reduced = false;
             root.forceActiveFocus();
             leave();
             settle();
@@ -285,8 +290,11 @@ Item {
             compare(item(cards, 0).height, 169);
             // Posters keep 2:3, cards 16:9 (rounded).
             compare(first.height / first.width, Theme.posterRatio);
-            // Gap between posters.
-            compare(item(shelfA, 1).x - (first.x + first.width), Theme.posterGap);
+            // Gap between posters (QA T-019: item 1 is moved at the list's next polish, which can come after the
+            // contentX change awaited above when the machine is loaded).
+            tryVerify(() => item(shelfA, 1).x - (first.x + first.width) === Theme.posterGap, 1000, "gap " + (item(shelfA,
+                                                                                                                  1).x - (first.x
+                                                                                                                          + first.width)));
         }
 
         function test_titleAndSeeAll() {

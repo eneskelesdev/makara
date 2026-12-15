@@ -203,7 +203,7 @@ Column {
             bottomMargin: Theme.shelfPaddingBottom
             // A horizontal ListView does not move its content by topMargin on its own: start the cross axis at
             // -topMargin so the items sit shelfPaddingTop below the clipped top (room for the scale and focus ring).
-            contentY: -Theme.shelfPaddingTop
+            contentY: -list.topMargin
             clip: true
             // Scrolled only by the wheel handler, the arrows and the keyboard (no mouse dragging; G3).
             interactive: false
@@ -229,7 +229,7 @@ Column {
                 const current = list.currentItem;
                 const view = shelf.scrollTarget();
                 if (!current || current.x + current.width <= view || current.x >= view + list.width) {
-                    const first = list.indexAt(view + shelf.gutter + 1, Theme.shelfPaddingTop + 1);
+                    const first = list.indexAt(view + shelf.gutter + 1, shelf.itemHeight / 2);
                     list.currentIndex = first >= 0 ? first : 0;
                 }
                 shelf.ensureCurrentVisible();

@@ -3,6 +3,7 @@
 
 #include "AppContext.h"
 #include "Clock.h"
+#include "Database.h"
 #include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
 #include "InMemorySecretStore.h"
@@ -12,6 +13,7 @@
 #include "library/TmdbKeyProvider.h"
 #include "net/ImageCache.h"
 #include "repositories/MediaFileRepository.h"
+#include "ui/BrowseViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 
@@ -178,6 +180,74 @@ qint64 QmlTestEnvironment::addShelfItem(qint64 folderId, const QString &kind, co
 void QmlTestEnvironment::refreshLibrary() const
 {
     m_context.appContext().home().refresh();
+    m_context.appContext().browse().refresh();
+}
+
+qint64 QmlTestEnvironment::addVolumeFolder(const QString &relative) const
+{
+    const auto added = m_context.appContext().folders().addFolder(makeDir(relative));
+    return added ? added->id : 0;
+}
+
+bool QmlTestEnvironment::buildLibrary(qint64 folderId, int movies, int series, int posterEvery) const
+{
+    Database &database = m_context.appContext().database();
+    if (!LibraryFixtureBuilder(database).buildMatchedLibrary(folderId, movies, series, movies + series, 1'000)) {
+        return false;
+    }
+    // The fixture names images that do not exist: keep only every posterEvery-th movie poster, written to disk.
+    if (!database.execute(QStringLiteral("UPDATE series SET poster_file = NULL, backdrop_file = NULL"))) {
+        return false;
+    }
+    auto query = database.prepare(QStringLiteral("SELECT id, poster_file FROM movies ORDER BY id"));
+    if (!query || !Database::exec(*query)) {
+        return false;
+    }
+    const QString source = writeImage(QStringLiteral("posters/fixture.png"));
+    const QString sourceFile = QUrl(source).toLocalFile();
+    const QDir images(m_context.appContext().images().imagesDir());
+    QList<qint64> withoutPoster;
+    for (int row = 0; query->next(); ++row) {
+        const QString file = query->value(1).toString();
+        if (posterEvery > 0 && row % posterEvery == 0 && !file.isEmpty()) {
+            if (!images.exists(file) && !QFile::copy(sourceFile, images.filePath(file))) {
+                return false;
+            }
+        } else {
+            withoutPoster.append(query->value(0).toLongLong());
+        }
+    }
+    return database
+        .transaction([&]() -> std::expected<void, Error> {
+            for (const qint64 id : withoutPoster) {
+                auto update = database.prepare(
+                    QStringLiteral("UPDATE movies SET poster_file = NULL, backdrop_file = NULL WHERE id = ?"));
+                if (!update) {
+                    return std::unexpected(update.error());
+                }
+                update->addBindValue(id);
+                if (auto done = Database::exec(*update); !done) {
+                    return done;
+                }
+            }
+            return {};
+        })
+        .has_value();
+}
+
+bool QmlTestEnvironment::setMoviePlayback(qint64 movieId, double positionS, double durationS, bool watched) const
+{
+    auto query = m_context.appContext().database().prepare(
+        QStringLiteral("INSERT OR REPLACE INTO playback_state (file_id, position_s, duration_s, watched)"
+                       " SELECT id, ?, ?, ? FROM media_files WHERE movie_id = ?"));
+    if (!query) {
+        return false;
+    }
+    query->addBindValue(positionS);
+    query->addBindValue(durationS);
+    query->addBindValue(watched ? 1 : 0);
+    query->addBindValue(movieId);
+    return Database::exec(*query).has_value();
 }
 
 QString QmlTestEnvironment::writeImage(const QString &relativePath) const

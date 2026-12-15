@@ -35,6 +35,11 @@ Item {
     property bool matchPending: false
     // Keyboard focus ring (the current poster of a focused shelf).
     property bool showFocus: false
+    // false: no caption over the image on hover / focus (the grid shows title and year under the poster).
+    property bool captionEnabled: true
+    // Rounded-corner mask shared by many posters of the same size (a grid: one mask texture instead of one per
+    // poster); an Item with layer.enabled the size of the poster. null: the poster's own mask.
+    property Item sharedMask: null
     readonly property bool hovered: mouseArea.containsMouse
     // Hovered or keyboard-focused: scale and caption.
     readonly property bool raised: poster.hovered || poster.showFocus
@@ -114,9 +119,17 @@ Item {
             anchors.fill: parent
             layer.enabled: true
             layer.smooth: true
+            // Raised (scaled by Theme.posterHoverScale): the face is drawn at the scaled size, so the hover does not
+            // blur it (T-018 review). Otherwise the default (item size x device pixel ratio).
+            layer.textureSize: poster.raised && !Motion.reduced ? Qt.size(Math.ceil(face.width * Theme.posterHoverScale
+                                                                                    * Screen.devicePixelRatio),
+                                                                          Math.ceil(face.height
+                                                                                    * Theme.posterHoverScale
+                                                                                    * Screen.devicePixelRatio)) :
+                                                                  Qt.size(0, 0)
             layer.effect: MultiEffect {
                 maskEnabled: true
-                maskSource: faceMask
+                maskSource: poster.sharedMask ?? (ownMask.item as Item)
                 maskThresholdMin: 0.5
                 maskSpreadAtMin: 1.0
             }
@@ -207,7 +220,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: captionText.height + Theme.posterCaptionFade + Theme.posterCaptionPadding
-                opacity: poster.raised ? 1 : 0
+                opacity: poster.raised && poster.captionEnabled ? 1 : 0
                 visible: opacity > 0
 
                 Behavior on opacity {
@@ -292,14 +305,12 @@ Item {
             }
         }
 
-        Rectangle {
-            id: faceMask
+        Loader {
+            id: ownMask
 
             anchors.fill: face
-            radius: Theme.radiusSm
-            antialiasing: true
-            visible: false
-            layer.enabled: true
+            active: !poster.sharedMask
+            sourceComponent: PosterMask {}
         }
 
         FocusRing {
