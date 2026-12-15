@@ -16,6 +16,7 @@
 #include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/TrackListModel.h"
+#include "ui/UnmatchedModel.h"
 #include "ui/WindowGeometry.h"
 
 #include <QJSEngine>
@@ -187,6 +188,26 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->home(), QJSEngine::CppOwnership);
         return &context->home();
+    }
+};
+
+// Singleton `Unmatched`: the Unmatched page's rows (UnmatchedModel). There is none without an AppContext.
+struct UnmatchedSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(UnmatchedModel)
+    QML_NAMED_ELEMENT(Unmatched)
+    QML_SINGLETON
+
+public:
+    static UnmatchedModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->unmatched(), QJSEngine::CppOwnership);
+        return &context->unmatched();
     }
 };
 

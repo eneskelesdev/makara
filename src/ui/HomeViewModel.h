@@ -67,6 +67,8 @@ public:
 //   recentModel: "Recently added", 20 items (LibraryQueries::recentlyAdded)
 //   scanState / scanning: the library scan (ScanService), for the progress card and the top bar's pill
 //   itemCount: shelf items in the library ("N items added so far")
+//   hasFolders: there is a library folder, connected or not. In "setup" mode: nothing in them belongs on a shelf
+//   unmatchedCount: files without a match, extras not counted (top bar badge, setup screen's link)
 //
 // Follows the library: folders added / removed / changed, scan batches written, files matched. Several changes in one
 // event loop turn cause one reload (Options::refreshDelayMs). Main thread only (Database).
@@ -76,6 +78,8 @@ class HomeViewModel : public QObject
 
     Q_PROPERTY(QString mode READ mode NOTIFY modeChanged FINAL)
     Q_PROPERTY(int itemCount READ itemCount NOTIFY itemCountChanged FINAL)
+    Q_PROPERTY(bool hasFolders READ hasFolders NOTIFY hasFoldersChanged FINAL)
+    Q_PROPERTY(int unmatchedCount READ unmatchedCount NOTIFY unmatchedCountChanged FINAL)
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(ScanState scanState READ scanState NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(HomeHero homeHero READ homeHero NOTIFY homeHeroChanged FINAL)
@@ -102,6 +106,8 @@ public:
 
     [[nodiscard]] QString mode() const;
     [[nodiscard]] int itemCount() const { return m_itemCount; }
+    [[nodiscard]] bool hasFolders() const { return m_hasFolders; }
+    [[nodiscard]] int unmatchedCount() const { return m_unmatchedCount; }
     [[nodiscard]] bool scanning() const;
     [[nodiscard]] ScanState scanState() const;
     [[nodiscard]] HomeHero homeHero() const { return m_hero; }
@@ -134,6 +140,8 @@ public:
 signals:
     void modeChanged();
     void itemCountChanged();
+    void hasFoldersChanged();
+    void unmatchedCountChanged();
     void scanStateChanged();
     void homeHeroChanged();
 
@@ -155,6 +163,8 @@ private:
     QTimer m_refreshTimer;
     HomeHero m_hero;
     int m_itemCount = 0;
+    int m_unmatchedCount = 0;
+    bool m_hasFolders = false;
     bool m_wasScanning = false;
     bool m_preparing = false;
 };

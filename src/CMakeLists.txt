@@ -186,6 +186,8 @@ add_library(makara_services STATIC
     ui/TrackListModel.h
     ui/UiLog.cpp
     ui/UiLog.h
+    ui/UnmatchedModel.cpp
+    ui/UnmatchedModel.h
     ui/WindowGeometry.cpp
     ui/WindowGeometry.h
 )

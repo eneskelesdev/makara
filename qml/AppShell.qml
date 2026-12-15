@@ -67,6 +67,7 @@ FocusScope {
         anchors.top: parent.top
         visible: Router.topBarVisible
         compact: shell.compact
+        unmatchedCount: Library ? Library.unmatchedCount : 0
         solid: !shell.currentPage || !shell.currentPage.transparentTopBar || shell.currentPage.scrolled
     }
 

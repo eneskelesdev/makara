@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Error.h"
+#include "repositories/MediaFileRepository.h" // ParsedKind, UnmatchedReason
 
 #include <QList>
 #include <QString>
@@ -74,6 +75,18 @@ struct ContinueItem
     qint64 activity = 0;    // last watched, epoch seconds
 
     friend bool operator==(const ContinueItem &, const ContinueItem &) = default;
+};
+
+// A file on disk without a match (S-07, US-019).
+struct UnmatchedFile
+{
+    PlayableFile file;
+    ParsedKind parsedKind = ParsedKind::Unknown;
+    UnmatchedReason reason = UnmatchedReason::None;
+    bool isExtra = false;
+    double savedPosition = 0.0; // seconds, if it was left half-way
+
+    friend bool operator==(const UnmatchedFile &, const UnmatchedFile &) = default;
 };
 
 // Movie detail page data (S-04, US-007).
@@ -168,6 +181,10 @@ public:
     [[nodiscard]] std::expected<QList<ShelfItem>, Error> recentlyAdded(int limit) const;
     // Number of shelf items in the library (same rules as recentlyAdded without a limit).
     [[nodiscard]] std::expected<int, Error> shelfItemCount() const;
+    // Every unmatched file on disk (extras included, last), by folder and path.
+    [[nodiscard]] std::expected<QList<UnmatchedFile>, Error> unmatchedFiles() const;
+    // Their number without the extras.
+    [[nodiscard]] std::expected<int, Error> unmatchedCount() const;
     // What "Play" opens for the item: a movie's largest file (then the oldest row), a series' first episode (lowest
     // season, then episode; season 0 "specials" last). nullopt if the item has no present file.
     // `preferredFolders` (the online ones): of several files of that movie / episode, one in such a folder is taken.

@@ -32,6 +32,7 @@ class ScanService;
 class SecretStore;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
+class UnmatchedModel;
 class VolumeSource;
 class WatchStateService;
 class WindowGeometry;
@@ -114,6 +115,8 @@ public:
     [[nodiscard]] HomeViewModel &home() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
     [[nodiscard]] BrowseViewModel &browse() const;
+    // The Unmatched page (T-029; QML singleton `Unmatched`).
+    [[nodiscard]] UnmatchedModel &unmatched() const;
     // The movie / series detail pages (T-020, T-021; QML singleton `Details`).
     [[nodiscard]] DetailsViewModel &details() const;
     // The player's rules (T-022; QML singleton `Player`).
@@ -141,6 +144,7 @@ private:
     std::unique_ptr<WatchStateService> m_watchState;
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
+    std::unique_ptr<UnmatchedModel> m_unmatched;
     std::unique_ptr<DetailsViewModel> m_details;
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;

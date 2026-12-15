@@ -74,6 +74,10 @@ class MediaFileRepository
 public:
     MediaFileRepository(Database &database, const Clock &clock);
 
+    // Column values of parsed_kind / unmatched_reason.
+    [[nodiscard]] static ParsedKind kindFromName(const QString &name);
+    [[nodiscard]] static UnmatchedReason reasonFromName(const QString &name);
+
     // Inserts or updates all files of one folder in a single transaction (all or nothing). New rows get added_at = now
     // and their initial match state from the parse: ParsedKind::Unknown (also every extra) -> unmatched /
     // parse_failed, otherwise pending. Existing rows keep id, added_at and match; size, mtime and the parsed fields

@@ -4,7 +4,7 @@
 phase: build             # idea | research | product | design | architecture | build | done
 status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 6         # build aşamasında: 1, 2, ...
+current_batch: 7         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -26,6 +26,7 @@ current_batch: 6         # build aşamasında: 1, 2, ...
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
+| 7 | T-029, T-030, T-031 | in_progress (1/3 done) | batch-07 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -33,7 +34,7 @@ current_batch: 6         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-15. `batch-06` dalı (main'den, batch-05 merge'ünden sonra).
+Son güncelleme: 2026-12-15. `batch-07` dalı (main'den, batch-06 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
@@ -53,6 +54,8 @@ Son güncelleme: 2026-12-15. `batch-06` dalı (main'den, batch-05 merge'ünden s
 - **T-028 done** (2026-12-15; 130/130 test, lint temiz; "İzlemeye devam et" rafı, sıradaki bölüm kuralı, öne çıkan alan).
   **Batch 6 onaylandı, main'e merge edildi**; sıradaki: `batch-07` dalı (main'den), T-029. Kullanıcının elle
   bakacağı: gerçek filmi 5 dk izle, çık; rafta ilerlemeyle görünmeli ve kaldığı yerden açılmalı.
+- **T-029 done** (2026-12-15; `batch-07`, 132/132 test, lint temiz; Eşleşmeyenler sayfası, rozet, kurulum ekranının "klasör var,
+  öğe yok" durumu). Sıradaki: T-030 (`UnmatchedPage.matchRequested(fileId)` sinyalini düzeltme diyaloğuna bağla), T-031.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

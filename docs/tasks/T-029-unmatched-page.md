@@ -1,6 +1,6 @@
 # T-029: Eşleşmeyenler sayfası, gezinme rozeti ve eşleşmeden oynatma
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 7
 - **Story:** US-019
 - **Bağımlılık:** T-017, T-023
@@ -9,14 +9,14 @@
 Otomatik eşleşemeyen dosyalar tek bir listede görünsün; üst gezinmede sayı rozeti olsun; dosyalar eşleşme olmadan oynatılabilsin.
 
 ## Kabul kriterleri
-- [ ] Eşleşmeyenler sayfası ayrıştırılamayan ve TMDB'de sonucu olmayan/belirsiz dosyaları dosya adı (mono) ve klasör yoluyla listeler; her satırda neden rozeti ("Ayrıştırılamadı" / "Sonuç yok" / "Birden fazla aday") (S-07).
-- [ ] Üst gezinmedeki "Eşleşmeyenler" girişinde sayı rozeti görünür; 0'da gizli; tarama/eşleştirme/düzeltme sonrası canlı güncellenir (QML testi).
-- [ ] Satırdaki "Oynat" dosyayı eşleşme olmadan oynatır; ilerleme kaydı tutulur (T-026).
-- [ ] Satırdaki "Eşleştir" düzeltme diyaloğunu açma sinyali verir (diyalog T-030).
-- [ ] Liste boşken "Tüm dosyalar eşleşti" boş durumu.
-- [ ] Eşleşmeyen dosyalar ana sayfa raflarında ve ızgaralarda görünmez (T-017 kuralının regresyon testi).
-- [ ] Çevrimdışı klasördeki eşleşmeyen dosyalar listede soluk + "Bağlı değil" ile görünür; Oynat → T-033 davranışı (o görev gelene kadar devre dışı buton).
-- [ ] **Kurulum ekranı, klasör var ama gösterilecek öğe yok** (kullanıcı kararı 2026-12-13, Batch 3 G5 kararı 1): en az
+- [x] Eşleşmeyenler sayfası ayrıştırılamayan ve TMDB'de sonucu olmayan/belirsiz dosyaları dosya adı (mono) ve klasör yoluyla listeler; her satırda neden rozeti ("Ayrıştırılamadı" / "Sonuç yok" / "Birden fazla aday") (S-07).
+- [x] Üst gezinmedeki "Eşleşmeyenler" girişinde sayı rozeti görünür; 0'da gizli; tarama/eşleştirme/düzeltme sonrası canlı güncellenir (QML testi).
+- [x] Satırdaki "Oynat" dosyayı eşleşme olmadan oynatır; ilerleme kaydı tutulur (T-026).
+- [x] Satırdaki "Eşleştir" düzeltme diyaloğunu açma sinyali verir (diyalog T-030).
+- [x] Liste boşken "Tüm dosyalar eşleşti" boş durumu.
+- [x] Eşleşmeyen dosyalar ana sayfa raflarında ve ızgaralarda görünmez (T-017 kuralının regresyon testi).
+- [x] Çevrimdışı klasördeki eşleşmeyen dosyalar listede soluk + "Bağlı değil" ile görünür; Oynat → T-033 davranışı (o görev gelene kadar devre dışı buton).
+- [x] **Kurulum ekranı, klasör var ama gösterilecek öğe yok** (kullanıcı kararı 2026-12-13, Batch 3 G5 kararı 1): en az
       bir kütüphane klasörü kayıtlıyken (çevrimdışı olanlar dahil) rafta gösterilecek öğe yoksa (hepsi eşleşmemiş/ayrıştırılamamış,
       ekstra ya da klasörde video yok) ve ilk tarama sürmüyorsa ana sayfadaki kurulum ekranında (`SetupView`):
       - klasör adımı **tamam** görünür (TMDB adımındaki gibi onay işareti, `step_folder_done` "Klasörler tamam");
@@ -34,7 +34,7 @@ Otomatik eşleşemeyen dosyalar tek bir listede görünsün; üst gezinmede say�
       görünürlüğü, sayı canlı güncellenir, klavyeyle erişim ve `Accessible.name`. Mevcut
       `tst_library_home_qa::folderWithNothingDisplayableShowsSetup` yeni davranışa göre güncellenir. Mod adları
       (`setup`/`preparing`/`home`) ve öğe gelince `home`'a geçiş değişmez.
-- [ ] Yeni metinler iki `.ts`'e bitmiş çeviri olarak eklenir (i18n.js'te yok; önerilen kimlikler):
+- [x] Yeni metinler iki `.ts`'e bitmiş çeviri olarak eklenir (i18n.js'te yok; önerilen kimlikler):
       `step_folder_done` "Klasörler tamam" / "Folders added";
       `setup_folders_no_items` "Klasörlerinde rafa konacak film ya da dizi bulunamadı. Eşleşmeyen dosyaları
       eşleştirebilir ya da klasörlerini kontrol edebilirsin." / "No movies or shows for your shelves were found in your
@@ -59,7 +59,15 @@ Otomatik eşleşemeyen dosyalar tek bir listede görünsün; üst gezinmede say�
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- 2026-12-15: `UnmatchedModel` (QML singleton `Unmatched`; `LibraryQueries::unmatchedFiles / unmatchedCount`), `UnmatchedPage`,
+  `UnmatchedRow`. Rozet ve kurulum ekranı `Library.unmatchedCount` / `Library.hasFolders` kullanır.
+- "Eşleştir" `UnmatchedPage.matchRequested(fileId)` sinyalini verir; T-030 diyaloğu bağlayana kadar görünür bir etkisi yok.
+- Yarıda kalan dosyada "Oynat" yerine "Devam et (00:12:34)"; sormadan kayıtlı konumdan açar.
+- Ekstralar (T-011 önerisi): listenin sonunda kapalı "Ekstralar (N)" grubu; rozete, dosya sayısına ve kurulum bağlantısına
+  girmez. Yeni metin `extras_group`. Kullanıcı kararı ayrıca alınmadı; istenirse değiştirilir.
+- Neden rozetlerinde kataloğun (prototip) metinleri: "Ad çözümlenemedi", "TMDB'de sonuç yok", "Birden fazla aday".
+- Sapma: prototipteki dosya boyutu gösterilmiyor (görevin rol listesinde yok, `Fmt`'te boyut biçimi yok).
+- Çevrimdışı dosyada "Oynat" kapalı (T-033'e kadar); "Eşleştir" açık.
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

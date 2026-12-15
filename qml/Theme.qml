@@ -337,6 +337,11 @@ QtObject {
     // Settings (s08-settings .s-main, .row-icon, .status::before, .kv): content column, list row icon tile, status dot.
     readonly property int settingsContentMaxWidth: 900
     readonly property int listRowIconSize: 40
+    // Unmatched page (s07-unmatched; proto.css .row): page at most 1200 px wide, lead 720 px, rows padded 14 px.
+    readonly property int unmatchedMaxWidth: 1200
+    readonly property int unmatchedLeadMaxWidth: 720
+    readonly property int unmatchedRowPadding: 14
+    readonly property color colorListRowHover: "#191D27"
     readonly property int statusDotSize: 8
     readonly property int settingsDetailLabelWidth: 160
     // Settings navigation (proto.css .s-nav a): 40 px items, 10 px icon-label gap, 3 px accent bar on the current

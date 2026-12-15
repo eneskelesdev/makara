@@ -83,6 +83,15 @@ const QString kRecentSql = kItemsSelect + QStringLiteral("ORDER BY i.added DESC,
 const QString kGridSql = kItemsSelect + QStringLiteral("WHERE i.kind IN (?, ?)");
 const QString kCountSql = kItemsCte + QStringLiteral("SELECT COUNT(*) FROM items");
 
+#define MAKARA_UNMATCHED "f.match_state = 'unmatched' AND f.presence = 'present'"
+const QString kUnmatchedSql = QStringLiteral(
+    "SELECT f.id, f.folder_id, f.rel_path, f.parsed_kind, f.unmatched_reason, f.is_extra, ps.position_s, ps.duration_s,"
+    " COALESCE(ps.watched, 0) FROM media_files f LEFT JOIN playback_state ps ON ps.file_id = f.id"
+    " WHERE " MAKARA_UNMATCHED " ORDER BY f.is_extra, f.folder_id, f.rel_path");
+const QString kUnmatchedCountSql =
+    QStringLiteral("SELECT COUNT(*) FROM media_files f WHERE f.is_extra = 0 AND " MAKARA_UNMATCHED);
+#undef MAKARA_UNMATCHED
+
 // Common filter of playable files.
 #define MAKARA_PLAYABLE "presence = 'present' AND is_extra = 0"
 
@@ -323,6 +332,37 @@ std::expected<QList<ShelfItem>, Error> LibraryQueries::recentlyAdded(int limit) 
 std::expected<int, Error> LibraryQueries::shelfItemCount() const
 {
     auto query = m_database.execute(kCountSql);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    return query->next() ? query->value(0).toInt() : 0;
+}
+
+std::expected<QList<UnmatchedFile>, Error> LibraryQueries::unmatchedFiles() const
+{
+    auto query = m_database.execute(kUnmatchedSql);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    QList<UnmatchedFile> files;
+    while (query->next()) {
+        const std::optional<double> position = SqlValues::optionalDouble(query->value(6));
+        const bool halfWatched = ContinueWatching::isHalfWatched(query->value(8).toInt() != 0, position,
+                                                                 SqlValues::optionalDouble(query->value(7)));
+        files.append({.file = {.fileId = query->value(0).toLongLong(),
+                               .folderId = query->value(1).toLongLong(),
+                               .relPath = query->value(2).toString()},
+                      .parsedKind = MediaFileRepository::kindFromName(query->value(3).toString()),
+                      .reason = MediaFileRepository::reasonFromName(query->value(4).toString()),
+                      .isExtra = query->value(5).toInt() != 0,
+                      .savedPosition = halfWatched ? *position : 0.0});
+    }
+    return files;
+}
+
+std::expected<int, Error> LibraryQueries::unmatchedCount() const
+{
+    auto query = m_database.execute(kUnmatchedCountSql);
     if (!query) {
         return std::unexpected(query.error());
     }

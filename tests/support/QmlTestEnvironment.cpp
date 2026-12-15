@@ -17,6 +17,7 @@
 #include "ui/DetailsViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
+#include "ui/UnmatchedModel.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -183,6 +184,7 @@ void QmlTestEnvironment::refreshLibrary() const
     m_context.appContext().home().refresh();
     m_context.appContext().browse().refresh();
     m_context.appContext().details().refresh();
+    m_context.appContext().unmatched().refresh();
 }
 
 qint64 QmlTestEnvironment::addVolumeFolder(const QString &relative) const

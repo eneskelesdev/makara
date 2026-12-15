@@ -9,6 +9,7 @@ Column {
     id: empty
 
     property string iconName: ""
+    property color iconColor: Theme.colorTextTertiary
     property string title: ""
     property string text: ""
     property string actionText: ""
@@ -32,7 +33,7 @@ Column {
             anchors.centerIn: parent
             name: empty.iconName
             size: Theme.iconSizeXl
-            color: Theme.colorTextTertiary
+            color: empty.iconColor
         }
     }
 

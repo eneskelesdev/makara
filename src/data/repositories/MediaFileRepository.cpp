@@ -56,14 +56,6 @@ QString kindName(ParsedKind kind)
     return u"unknown"_s;
 }
 
-ParsedKind kindFromName(const QString &name)
-{
-    if (name == u"movie"_s) {
-        return ParsedKind::Movie;
-    }
-    return name == u"episode"_s ? ParsedKind::Episode : ParsedKind::Unknown;
-}
-
 QString stateName(MatchState state)
 {
     switch (state) {
@@ -100,17 +92,6 @@ QVariant reasonValue(UnmatchedReason reason)
     return {};
 }
 
-UnmatchedReason reasonFromName(const QString &name)
-{
-    if (name == u"parse_failed"_s) {
-        return UnmatchedReason::ParseFailed;
-    }
-    if (name == u"no_result"_s) {
-        return UnmatchedReason::NoResult;
-    }
-    return name == u"ambiguous"_s ? UnmatchedReason::Ambiguous : UnmatchedReason::None;
-}
-
 MediaFileRecord readFile(const QSqlQuery &query)
 {
     return MediaFileRecord{
@@ -121,7 +102,7 @@ MediaFileRecord readFile(const QSqlQuery &query)
         .mtime = SqlValues::optionalInt64(query.value(4)),
         .addedAt = query.value(5).toLongLong(),
         .presence = query.value(6).toString() == u"missing"_s ? FilePresence::Missing : FilePresence::Present,
-        .parsedKind = kindFromName(query.value(7).toString()),
+        .parsedKind = MediaFileRepository::kindFromName(query.value(7).toString()),
         .parsedTitle = SqlValues::text(query.value(8)),
         .parsedYear = SqlValues::optionalInt(query.value(9)),
         .parsedSeason = SqlValues::optionalInt(query.value(10)),
@@ -130,7 +111,7 @@ MediaFileRecord readFile(const QSqlQuery &query)
         .parsedSeasonAssumed = query.value(18).toInt() != 0,
         .isExtra = query.value(19).toInt() != 0,
         .matchState = stateFromName(query.value(13).toString()),
-        .unmatchedReason = reasonFromName(SqlValues::text(query.value(14))),
+        .unmatchedReason = MediaFileRepository::reasonFromName(SqlValues::text(query.value(14))),
         .manualMatch = query.value(15).toInt() != 0,
         .movieId = SqlValues::optionalInt64(query.value(16)),
         .episodeId = SqlValues::optionalInt64(query.value(17)),
@@ -149,6 +130,25 @@ std::expected<std::optional<MediaFileRecord>, Error> readOne(QSqlQuery &query)
 }
 
 } // namespace
+
+ParsedKind MediaFileRepository::kindFromName(const QString &name)
+{
+    if (name == u"movie"_s) {
+        return ParsedKind::Movie;
+    }
+    return name == u"episode"_s ? ParsedKind::Episode : ParsedKind::Unknown;
+}
+
+UnmatchedReason MediaFileRepository::reasonFromName(const QString &name)
+{
+    if (name == u"parse_failed"_s) {
+        return UnmatchedReason::ParseFailed;
+    }
+    if (name == u"no_result"_s) {
+        return UnmatchedReason::NoResult;
+    }
+    return name == u"ambiguous"_s ? UnmatchedReason::Ambiguous : UnmatchedReason::None;
+}
 
 MediaFileRepository::MediaFileRepository(Database &database, const Clock &clock)
     : m_database(database)

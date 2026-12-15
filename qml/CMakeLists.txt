@@ -56,6 +56,7 @@ qt_add_qml_module(makara_qml
         components/Spinner.qml
         components/Toast.qml
         components/TopBar.qml
+        components/UnmatchedRow.qml
         components/WatchProgress.qml
         pages/BrowsePage.qml
         pages/HomePage.qml

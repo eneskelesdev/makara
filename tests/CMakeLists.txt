@@ -839,6 +839,14 @@ makara_add_test(NAME tst_continue_watching
     LIBS makara_test_fakes makara_services
 )
 makara_add_qml_test(NAME tst_ContinueShelf QML_FILE qml/tst_ContinueShelf.qml)
+# T-029: the Unmatched page: rows, reasons, extras, playing without a match, offline, badge, keyboard.
+makara_add_test(NAME tst_unmatched_model
+    SOURCES integration/tst_unmatched_model.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_unmatched_model PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_UnmatchedPage QML_FILE qml/tst_UnmatchedPage.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

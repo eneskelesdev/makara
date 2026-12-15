@@ -97,8 +97,12 @@ void HomeViewModel::refresh()
     auto items = m_queries.recentlyAdded(m_options.recentLimit);
     auto count = m_queries.shelfItemCount();
     auto watching = m_queries.continueWatching(m_options.continueLimit, LibraryPresentation::onlineFolders(m_folders));
-    if (!items || !count || !watching) {
-        const Error &error = !items ? items.error() : !count ? count.error() : watching.error();
+    auto unmatched = m_queries.unmatchedCount();
+    if (!items || !count || !watching || !unmatched) {
+        const Error &error = !items      ? items.error()
+                             : !count    ? count.error()
+                             : !watching ? watching.error()
+                                         : unmatched.error();
         qCWarning(lcUi) << "home: cannot read the library:" << error.detail;
         return;
     }
@@ -123,6 +127,14 @@ void HomeViewModel::refresh()
     if (*count != m_itemCount) {
         m_itemCount = *count;
         emit itemCountChanged();
+    }
+    if (*unmatched != m_unmatchedCount) {
+        m_unmatchedCount = *unmatched;
+        emit unmatchedCountChanged();
+    }
+    if (const bool hasFolders = !m_folders.folders().isEmpty(); hasFolders != m_hasFolders) {
+        m_hasFolders = hasFolders;
+        emit hasFoldersChanged();
     }
     if (mode() != oldMode) {
         emit modeChanged();
