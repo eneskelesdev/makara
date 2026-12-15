@@ -14,6 +14,8 @@ add_library(makara_core STATIC
     core/MediaNameParser.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/ProgressPolicy.cpp
+    core/ProgressPolicy.h
     core/Redact.cpp
     core/Redact.h
     core/SubtitleEncoding.cpp
@@ -136,6 +138,8 @@ add_library(makara_services STATIC
     player/MpvVideoItem.h
     player/ExternalSubtitleService.cpp
     player/ExternalSubtitleService.h
+    player/PlaybackSession.cpp
+    player/PlaybackSession.h
     player/PlayerController.cpp
     player/PlayerController.h
     player/PlayerEngine.cpp

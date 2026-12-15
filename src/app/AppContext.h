@@ -24,6 +24,7 @@ class HomeViewModel;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class PlaybackSession;
 class PlayerController;
 class QNetworkAccessManager;
 class Router;
@@ -114,6 +115,8 @@ public:
     [[nodiscard]] DetailsViewModel &details() const;
     // The player's rules (T-022; QML singleton `Player`).
     [[nodiscard]] PlayerController &player() const;
+    // Stores and restores the progress, tracks and subtitle delay of the files `player` plays (T-026).
+    [[nodiscard]] PlaybackSession &playback() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -137,4 +140,5 @@ private:
     std::unique_ptr<DetailsViewModel> m_details;
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
+    std::unique_ptr<PlaybackSession> m_playback;
 };

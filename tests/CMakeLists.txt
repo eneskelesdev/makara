@@ -380,6 +380,21 @@ makara_add_test(NAME tst_external_subtitles
     TIMEOUT 90
 )
 
+# ---------------------------------------------------------------------------------------------------- T-026 (progress)
+makara_add_test(NAME tst_progress_policy SOURCES unit/tst_progress_policy.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_playback_session
+    SOURCES unit/tst_playback_session.cpp
+    LABELS unit
+    LIBS makara_app makara_test_fakes
+)
+makara_add_test(NAME tst_playback_session_mpv
+    SOURCES integration/tst_playback_session_mpv.cpp
+    LABELS integration
+    LIBS makara_services makara_test_fakes
+    FIXTURES fixtures_media
+    TIMEOUT 90
+)
+
 # --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
 makara_add_test(NAME tst_diag_run_gpu
     SOURCES integration/tst_diag_run_gpu.cpp

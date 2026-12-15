@@ -112,6 +112,28 @@ QStringList ExternalSubtitleService::pathsFor(qint64 fileId) const
     return paths;
 }
 
+std::optional<qint64> ExternalSubtitleService::idOf(qint64 fileId, const QString &copyPath) const
+{
+    if (const auto rows = m_repository.listForFile(fileId)) {
+        for (const ExternalSubtitle &row : *rows) {
+            if (absolutePath(row) == copyPath) {
+                return row.id;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+QString ExternalSubtitleService::pathOf(qint64 fileId, qint64 id) const
+{
+    const auto row = m_repository.find(id);
+    if (!row || !*row || (*row)->fileId != fileId) {
+        return {};
+    }
+    const QString path = absolutePath(**row);
+    return QFileInfo::exists(path) ? path : QString();
+}
+
 void ExternalSubtitleService::discard(qint64 fileId, const QString &copyPath)
 {
     const auto rows = m_repository.listForFile(fileId);

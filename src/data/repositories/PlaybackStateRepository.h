@@ -41,6 +41,8 @@ public:
     // position_s, duration_s; last_played_at = now.
     [[nodiscard]] std::expected<void, Error> savePosition(qint64 fileId, double positionS,
                                                           std::optional<double> durationS);
+    // Played to the end: watched, watched_at = last_played_at = now, no saved position.
+    [[nodiscard]] std::expected<void, Error> finish(qint64 fileId, double durationS);
     // position_s = NULL (finished, or "start over").
     [[nodiscard]] std::expected<void, Error> clearPosition(qint64 fileId);
     // watched_at = now when marking watched, NULL when unmarking.

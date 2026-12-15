@@ -4,8 +4,8 @@
 #include <QString>
 #include <QtTypes>
 
-// What "Play" / "Resume" / "Start over" ask for (Router::play). Until PlaybackSession (T-026) resolves the file
-// and its saved position from `fileId`, the caller fills in filePath and startSeconds.
+// What "Play" / "Resume" / "Start over" ask for (Router::play). The caller fills in filePath (its folder's current
+// path) and startSeconds; PlaybackSession restores the tracks and the subtitle delay of `fileId` in both modes.
 struct PlayRequest
 {
     enum class Mode : quint8 {

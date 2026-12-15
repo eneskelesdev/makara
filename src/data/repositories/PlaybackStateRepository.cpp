@@ -52,6 +52,16 @@ std::expected<void, Error> PlaybackStateRepository::savePosition(qint64 fileId, 
                  fileId, {positionS, SqlValues::bindOptional(durationS), m_clock.nowSecs()});
 }
 
+std::expected<void, Error> PlaybackStateRepository::finish(qint64 fileId, double durationS)
+{
+    const qint64 now = m_clock.nowSecs();
+    return write(u"INSERT INTO playback_state (file_id, position_s, duration_s, watched, watched_at, last_played_at) "
+                 u"VALUES (?, NULL, ?, 1, ?, ?) ON CONFLICT (file_id) DO UPDATE SET position_s = NULL, "
+                 u"duration_s = excluded.duration_s, watched = 1, watched_at = excluded.watched_at, "
+                 u"last_played_at = excluded.last_played_at"_s,
+                 fileId, {durationS, now, now});
+}
+
 std::expected<void, Error> PlaybackStateRepository::clearPosition(qint64 fileId)
 {
     return write(u"INSERT INTO playback_state (file_id, position_s) VALUES (?, NULL) "

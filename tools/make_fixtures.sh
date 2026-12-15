@@ -108,6 +108,9 @@ gen_clip() {
 
 gen_short_mp4() { gen_clip "$1" 5 mp4; }
 
+# Long enough for a saved position (30 s) below the watched limit (54 s).
+gen_long() { gen_clip "$1" 60 matroska; }
+
 gen_film() { gen_clip "$1" 3 matroska; }
 
 # Valid Matroska header followed by a truncated body (first 40 % of a 5 s clip).
@@ -165,6 +168,7 @@ produce empty.mkv gen_empty
 produce not_video.mkv gen_not_video
 produce basic_h264_2audio_sub.mkv gen_basic media
 produce short_5s.mp4 gen_short_mp4 media
+produce long_60s.mkv gen_long media
 produce broken.mkv gen_broken media
 produce Film.mkv gen_film media
 if ((with_4k)); then

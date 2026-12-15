@@ -12,6 +12,8 @@
 #include <QString>
 #include <QUrl>
 
+#include <optional>
+
 class ExternalSubtitleService;
 class LanguageManager;
 class SleepInhibitor;
@@ -24,8 +26,8 @@ class SleepInhibitor;
 // there the file is loaded from the event loop, so other observers of the engine (Launch.attachPlayer -> --diag-run)
 // are connected before its first signal. Late signals of a replaced file (see PlayerEngine::load) are ignored.
 //
-// Per file: speed 1.0, subtitle delay 0 and no A-B points on every open(). Application-wide: volume (stored) and mute
-// (this run).
+// Per file: speed 1.0 and no A-B points on every open(); tracks and subtitle delay as given by setFilePreferences()
+// (PlaybackSession), otherwise the file's defaults and 0. Application-wide: volume (stored) and mute (this run).
 class PlayerController : public QObject
 {
     Q_OBJECT
@@ -59,6 +61,15 @@ class PlayerController : public QObject
     Q_PROPERTY(bool persistent READ persistent CONSTANT FINAL)
 
 public:
+    // What the user chose for a file earlier. Tracks the file no longer has are ignored.
+    struct FilePreferences
+    {
+        int audioTrack = 0;                 // 0 = none stored
+        std::optional<int> subtitleTrack{}; // 0 = off; never one of the added subtitles, whose numbers change
+        QString subtitlePath{};             // an added subtitle (ExternalSubtitleService) instead of a track
+        double subDelay = 0.0;              // seconds
+    };
+
     static constexpr double kMinSpeed = 0.25;
     static constexpr double kMaxSpeed = 4.0;
     static constexpr double kMaxSubDelay = 60.0;
@@ -86,6 +97,9 @@ public:
     Q_INVOKABLE void detachEngine(PlayerEngine *engine);
     // `fileId`: the library file (media_files), 0 = not from the library.
     Q_INVOKABLE void open(const QString &filePath, double startSeconds = 0.0, qint64 fileId = 0);
+
+    // For the file of the last open(), given before it is loaded (on fileChanged).
+    void setFilePreferences(const FilePreferences &preferences);
 
     Q_INVOKABLE void togglePause();
     // Jumps to `fraction` (clamped to 0..1) of the duration; ignored until the duration is known.
@@ -122,6 +136,7 @@ public:
 
     [[nodiscard]] PlayerEngine *engine() const;
     [[nodiscard]] QString filePath() const;
+    [[nodiscard]] qint64 fileId() const; // 0 = no library file
     [[nodiscard]] bool loaded() const;
     [[nodiscard]] bool paused() const;
     [[nodiscard]] double position() const;
@@ -149,6 +164,12 @@ signals:
     void osdRequested(const QString &text, const QString &kind);
     // The file played to its end.
     void finished();
+    // The loaded file is about to be left (page closed, another file); position() and duration() are still its own.
+    void fileClosing();
+    // Choices of the user, unlike the engine's defaults and restored preferences. `externalPath`: see TrackInfo.
+    void audioChosen(int id);
+    void subtitleChosen(int id, const QString &externalPath);
+    void subDelayChosen(double seconds);
     // A file given to loadSubtitle() is no readable subtitle; playback goes on.
     void subtitleLoadFailed(const QString &fileName);
 
@@ -175,6 +196,7 @@ private:
     void resetFileSettings();
     void onFileLoaded();
     void onEndOfFile(PlayerEngine::EndReason reason, const QString &error);
+    void restoreTracks();
     void checkDefaultSubtitle();
     void onSubtitleFailed(const QString &path);
     void onTracks(const QList<TrackInfo> &tracks);
@@ -215,6 +237,8 @@ private:
     SleepInhibitor *m_inhibitor = nullptr;
     ExternalSubtitleService *m_subtitleFiles = nullptr;
     QStringList m_subtitleLanguages; // order of preference, read when a file is loaded
+    FilePreferences m_preferences;   // tracks are cleared once they are applied or the user chose another one
+    QStringList m_storedSubtitles;   // copies added to the engine when the file was loaded
     bool m_defaultSubtitle = false;  // the shown subtitle is the engine's choice, not yet checked or changed
     QString m_addedSubtitle;         // path the engine got from the last loadSubtitle()
 };

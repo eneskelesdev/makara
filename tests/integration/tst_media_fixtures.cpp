@@ -23,6 +23,7 @@ namespace {
 const QStringList kDefaultFixtures = {
     QStringLiteral("basic_h264_2audio_sub.mkv"),
     QStringLiteral("short_5s.mp4"),
+    QStringLiteral("long_60s.mkv"),
     QStringLiteral("broken.mkv"),
     QStringLiteral("empty.mkv"),
     QStringLiteral("not_video.mkv"),

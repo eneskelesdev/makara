@@ -4,7 +4,7 @@
 phase: build             # idea | research | product | design | architecture | build | done
 status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 5         # build aşamasında: 1, 2, ...
+current_batch: 6         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -25,6 +25,7 @@ current_batch: 5         # build aşamasında: 1, 2, ...
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
+| 6 | T-026, T-027, T-028 | in_progress (1/3 done) | batch-06 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -32,7 +33,7 @@ current_batch: 5         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-15. `batch-05` dalı (main'den, batch-04 merge'ünden sonra).
+Son güncelleme: 2026-12-15. `batch-06` dalı (main'den, batch-05 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
@@ -46,6 +47,8 @@ Son güncelleme: 2026-12-15. `batch-05` dalı (main'den, batch-04 merge'ünden s
   isteğiyle çalışma burada durduruldu. Sıradaki: `batch-06` dalı (main'den), T-026 → T-027 → T-028 (başlanmadı).
   Merge öncesi düzeltildi: hover'da çift çizilen poster, pencere kenarında kesilen menü. Kullanıcının elle bakacakları: gerçek filmde kontrollerin gizlenmesi, ekranın kararmaması, dosya
   seçici ve sürükle-bırakla altyazı, 0,5x/2,0x hızda ses. `04-architecture.md` senkronu hâlâ yapılmadı (T-017–T-025, T-052).
+- **T-026 done** (2026-12-15; `batch-06`, 126/126 test, lint temiz; `PlaybackSession` + `ProgressPolicy`). Sıradaki: T-027 → T-028.
+  Izgara/rafların oynatma sonrası tazelenmesi T-027/T-028'de (`PlaybackSession::progressChanged`).
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

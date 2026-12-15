@@ -8,6 +8,7 @@
 #include <QStringList>
 
 #include <expected>
+#include <optional>
 
 class Clock;
 class Database;
@@ -26,6 +27,9 @@ public:
     [[nodiscard]] std::expected<QString, Error> import(qint64 fileId, const QString &sourcePath);
     // Absolute paths of the copies that exist, oldest first.
     [[nodiscard]] QStringList pathsFor(qint64 fileId) const;
+    // The row of a copy (external_subtitles.id), and back: the path is empty if the row or its file is gone.
+    [[nodiscard]] std::optional<qint64> idOf(qint64 fileId, const QString &copyPath) const;
+    [[nodiscard]] QString pathOf(qint64 fileId, qint64 id) const;
     // Removes a copy made by import() and its row (the player could not read it).
     void discard(qint64 fileId, const QString &copyPath);
 

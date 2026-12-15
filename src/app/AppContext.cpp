@@ -19,6 +19,7 @@
 #include "platform/SecretStore.h"
 #include "platform/SleepInhibitor.h"
 #include "player/ExternalSubtitleService.h"
+#include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
@@ -87,6 +88,9 @@ AppContext::AppContext(Parts parts)
                                                                                            : m_parts.subtitlesDir);
     m_player->setSubtitleService(m_subtitles.get());
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
+    m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
+                                                   PlaybackSession::Options{});
+    QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
 }
 
 AppContext::~AppContext()
@@ -95,6 +99,7 @@ AppContext::~AppContext()
         s_current = nullptr;
     }
     // Home, the grids and the detail pages follow the services below.
+    m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
     m_details.reset();
@@ -230,6 +235,11 @@ DetailsViewModel &AppContext::details() const
 PlayerController &AppContext::player() const
 {
     return *m_player;
+}
+
+PlaybackSession &AppContext::playback() const
+{
+    return *m_playback;
 }
 
 AppContext *AppContext::current()
