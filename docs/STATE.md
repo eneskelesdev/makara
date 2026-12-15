@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: awaiting_approval      # in_progress | awaiting_approval | needs_revision | approved
+status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 5         # build aşamasında: 1, 2, ...
 ```
@@ -24,7 +24,7 @@ current_batch: 5         # build aşamasında: 1, 2, ...
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
-| 5 | T-022, T-023, T-024, T-025, T-052 | 5/5 done, kullanıcı onayı bekleniyor | batch-05 | — |
+| 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -42,8 +42,9 @@ Son güncelleme: 2026-12-15. `batch-05` dalı (main'den, batch-04 merge'ünden s
 - **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 onaylandı, main'e merge edildi**; Batch 5
   (`batch-05`) sırası: T-022 → T-023 → T-024 → T-025 → T-052. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
   `LibraryQueries` metotları, `Browse`, `Details`, `Router.play`, `Motion`).
-- **T-022, T-023, T-024, T-025, T-052 done** (2026-12-15). **Batch 5 bitti, kullanıcı onayı bekleniyor**; onaydan sonra
-  `--no-ff` merge ve Batch 6. Kullanıcının elle bakacakları: gerçek filmde kontrollerin gizlenmesi, ekranın kararmaması, dosya
+- **T-022, T-023, T-024, T-025, T-052 done** (2026-12-15). **Batch 5 onaylandı, main'e merge edildi**; kullanıcı
+  isteğiyle çalışma burada durduruldu. Sıradaki: `batch-06` dalı (main'den), T-026 → T-027 → T-028 (başlanmadı).
+  Merge öncesi düzeltildi: hover'da çift çizilen poster, pencere kenarında kesilen menü. Kullanıcının elle bakacakları: gerçek filmde kontrollerin gizlenmesi, ekranın kararmaması, dosya
   seçici ve sürükle-bırakla altyazı, 0,5x/2,0x hızda ses. `04-architecture.md` senkronu hâlâ yapılmadı (T-017–T-025, T-052).
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
