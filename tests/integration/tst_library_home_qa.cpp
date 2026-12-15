@@ -324,6 +324,9 @@ private slots:
         QCOMPARE(m_context->folders().folders().size(), 2);
         QCOMPARE(home().itemCount(), 0);
         QCOMPARE(home().mode(), u"setup"_s);
+        // T-029: the setup screen knows the folders and offers the unmatched file.
+        QVERIFY(home().hasFolders());
+        QCOMPARE(home().unmatchedCount(), 1);
         // setup -> preparing -> setup, twice.
         QCOMPARE(modes, (QStringList{u"preparing"_s, u"setup"_s, u"preparing"_s, u"setup"_s}));
     }

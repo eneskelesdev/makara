@@ -48,7 +48,9 @@ public:
 
     static constexpr int kMaxRequestsPerSecond = 20;
 
-    TmdbClient(HttpClient &http, Endpoints endpoints, QObject *parent = nullptr);
+    // `maxRequestsPerSecond`: only tests with thousands of requests raise it.
+    TmdbClient(HttpClient &http, Endpoints endpoints, QObject *parent = nullptr,
+               int maxRequestsPerSecond = kMaxRequestsPerSecond);
     ~TmdbClient() override;
 
     TmdbClient(const TmdbClient &) = delete;

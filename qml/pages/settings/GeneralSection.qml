@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import Makara
 
 // Settings > General (S-08 "Genel"; US-034): interface language. Three radio rows: system language (with the language
@@ -112,6 +113,52 @@ Column {
                     text: LanguageManager.nativeLanguageName("en")
                     checked: LanguageManager.language === "en"
                     onClicked: LanguageManager.setLanguage("en")
+                }
+            }
+
+            // proto.css .d-note (#gen-refresh): the details of the library are fetched in the new language.
+            Item {
+                objectName: "refreshNote"
+                visible: !!Matcher && Matcher.refreshState.running
+                width: card.width
+                height: noteBox.height + Theme.space2
+
+                Rectangle {
+                    id: noteBox
+
+                    y: Theme.space2
+                    width: parent.width
+                    height: noteRow.implicitHeight + 2 * Theme.space2
+                    radius: Theme.radiusSm
+                    color: Theme.colorBgSurface2
+
+                    RowLayout {
+                        id: noteRow
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Theme.space3
+                        anchors.rightMargin: Theme.space3
+                        spacing: Theme.space2
+
+                        Spinner {}
+
+                        AppText {
+                            objectName: "refreshNoteText"
+                            Layout.fillWidth: true
+                            text: {
+                                Fmt.revision;
+                                const done = Matcher ? Matcher.refreshState.done : 0;
+                                const total = Matcher ? Matcher.refreshState.total : 0;
+                                //% "Refreshing movie and show details in the new language: %1 / %2. Old details stay visible meanwhile."
+                                return qsTrId("meta_refresh").arg(Fmt.count(done)).arg(Fmt.count(total));
+                            }
+                            color: Theme.colorTextSecondary
+                            font.pixelSize: Theme.typeCaptionSize
+                            wrapMode: Text.Wrap
+                        }
+                    }
                 }
             }
         }

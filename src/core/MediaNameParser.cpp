@@ -3,6 +3,7 @@
 
 #include "TextNormalize.h"
 
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringList>
@@ -521,6 +522,31 @@ bool isPlausibleYearlessTitle(const QString &title)
            !folderEpisodeTurkishOrder().match(title).hasMatch() && !seasonFromFolder(title).has_value();
 }
 
+// "... Extended", "... (Director's Cut)", "... Unrated Extended Edition" at the end of a title. "Final", "Special", ...
+// only count with "cut" / "edition" / "version": they also end real titles.
+const QRegularExpression &editionSuffix()
+{
+    static const QRegularExpression re(
+        uR"(^(.*?[\p{L}\p{N}].*?)(?:[ .:_(-]+(?:(?:extended|unrated|uncut|remastered|restored)(?:[ ._-]+(?:cut|edition|version))?|)"
+        uR"((?:theatrical|ultimate|special|final|anniversary|director['’]?s|collector['’]?s)[ ._-]+(?:cut|edition|version)))+\)?\s*$)"_s,
+        kCaseless);
+    return re;
+}
+
+// "The Godfather Part 3" -> "The Godfather Part III"; the first word is never changed.
+QString withRomanNumerals(const QString &title)
+{
+    static const QHash<QString, QString> kNumerals = {
+        {u"2"_s, u"II"_s},  {u"3"_s, u"III"_s},  {u"4"_s, u"IV"_s}, {u"5"_s, u"V"_s},  {u"6"_s, u"VI"_s},
+        {u"7"_s, u"VII"_s}, {u"8"_s, u"VIII"_s}, {u"9"_s, u"IX"_s}, {u"10"_s, u"X"_s},
+    };
+    QStringList words = title.split(u' ');
+    for (qsizetype i = 1; i < words.size(); ++i) {
+        words[i] = kNumerals.value(words.at(i), words.at(i));
+    }
+    return words.join(u' ');
+}
+
 ParsedMedia movie(const QString &stem, const QStringList &dirs, bool inSeasonFolder)
 {
     const Cleaned cleaned = preCleanWithTail(stem);
@@ -621,6 +647,42 @@ ParsedMedia parseMediaPath(const QString &relPath)
 QString cleanMediaTitle(QStringView raw)
 {
     return finishTitle(preClean(raw));
+}
+
+QStringList alternativeMovieTitles(const QString &relPath, const QString &title, std::optional<int> year)
+{
+    QStringList bases{title};
+    if (year) {
+        QStringList dirs = relPath.normalized(QString::NormalizationForm_C).split(u'/', Qt::SkipEmptyParts);
+        if (!dirs.isEmpty()) {
+            dirs.removeLast(); // the file
+        }
+        for (auto dir = dirs.crbegin(); dir != dirs.crend(); ++dir) {
+            const NameYear folder = splitNameYear(*dir);
+            if (folder.year == year && !folder.title.isEmpty() && !isGenericFolderName(folder.title)) {
+                bases.append(folder.title);
+            }
+        }
+    }
+    QStringList titles;
+    QSet<QString> seen{TextNormalize::foldKey(title)};
+    const auto add = [&](const QString &candidate) {
+        const QString key = TextNormalize::foldKey(candidate);
+        if (!key.isEmpty() && !seen.contains(key)) {
+            seen.insert(key);
+            titles.append(candidate);
+        }
+    };
+    for (const QString &base : std::as_const(bases)) {
+        add(base);
+        if (const QRegularExpressionMatch m = editionSuffix().match(base); m.hasMatch()) {
+            add(finishTitle(m.captured(1)));
+        }
+    }
+    for (const QString &base : QStringList{title} + titles) {
+        add(withRomanNumerals(base));
+    }
+    return titles;
 }
 
 QString seriesGroupKey(QStringView seriesTitle, QStringView seriesRootPath)

@@ -34,6 +34,7 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/EpisodeRow.qml
+        components/FixMatchDialog.qml
         components/FocusRing.qml
         components/Hero.qml
         components/HoverShadow.qml
@@ -49,6 +50,7 @@ qt_add_qml_module(makara_qml
         components/ResumeChoiceDialog.qml
         components/ScanProgressCard.qml
         components/ScanStatusPill.qml
+        components/StatusPill.qml
         components/SeasonSelector.qml
         components/Shelf.qml
         components/Skeleton.qml
@@ -56,6 +58,7 @@ qt_add_qml_module(makara_qml
         components/Spinner.qml
         components/Toast.qml
         components/TopBar.qml
+        components/UnmatchedRow.qml
         components/WatchProgress.qml
         pages/BrowsePage.qml
         pages/HomePage.qml

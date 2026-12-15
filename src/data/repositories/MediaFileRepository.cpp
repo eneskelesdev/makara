@@ -33,7 +33,7 @@ const QString kUpsertSql = QStringLiteral(
     "parsed_kind = excluded.parsed_kind, parsed_title = excluded.parsed_title, parsed_year = excluded.parsed_year, "
     "parsed_season = excluded.parsed_season, parsed_episode = excluded.parsed_episode, "
     "series_group_key = excluded.series_group_key, parsed_season_assumed = excluded.parsed_season_assumed, "
-    "is_extra = excluded.is_extra "
+    "is_extra = CASE WHEN manual_match = 1 THEN is_extra ELSE excluded.is_extra END "
     "RETURNING id");
 
 #undef MAKARA_PARSE_CHANGED
@@ -54,14 +54,6 @@ QString kindName(ParsedKind kind)
         break;
     }
     return u"unknown"_s;
-}
-
-ParsedKind kindFromName(const QString &name)
-{
-    if (name == u"movie"_s) {
-        return ParsedKind::Movie;
-    }
-    return name == u"episode"_s ? ParsedKind::Episode : ParsedKind::Unknown;
 }
 
 QString stateName(MatchState state)
@@ -100,17 +92,6 @@ QVariant reasonValue(UnmatchedReason reason)
     return {};
 }
 
-UnmatchedReason reasonFromName(const QString &name)
-{
-    if (name == u"parse_failed"_s) {
-        return UnmatchedReason::ParseFailed;
-    }
-    if (name == u"no_result"_s) {
-        return UnmatchedReason::NoResult;
-    }
-    return name == u"ambiguous"_s ? UnmatchedReason::Ambiguous : UnmatchedReason::None;
-}
-
 MediaFileRecord readFile(const QSqlQuery &query)
 {
     return MediaFileRecord{
@@ -121,7 +102,7 @@ MediaFileRecord readFile(const QSqlQuery &query)
         .mtime = SqlValues::optionalInt64(query.value(4)),
         .addedAt = query.value(5).toLongLong(),
         .presence = query.value(6).toString() == u"missing"_s ? FilePresence::Missing : FilePresence::Present,
-        .parsedKind = kindFromName(query.value(7).toString()),
+        .parsedKind = MediaFileRepository::kindFromName(query.value(7).toString()),
         .parsedTitle = SqlValues::text(query.value(8)),
         .parsedYear = SqlValues::optionalInt(query.value(9)),
         .parsedSeason = SqlValues::optionalInt(query.value(10)),
@@ -130,7 +111,7 @@ MediaFileRecord readFile(const QSqlQuery &query)
         .parsedSeasonAssumed = query.value(18).toInt() != 0,
         .isExtra = query.value(19).toInt() != 0,
         .matchState = stateFromName(query.value(13).toString()),
-        .unmatchedReason = reasonFromName(SqlValues::text(query.value(14))),
+        .unmatchedReason = MediaFileRepository::reasonFromName(SqlValues::text(query.value(14))),
         .manualMatch = query.value(15).toInt() != 0,
         .movieId = SqlValues::optionalInt64(query.value(16)),
         .episodeId = SqlValues::optionalInt64(query.value(17)),
@@ -149,6 +130,25 @@ std::expected<std::optional<MediaFileRecord>, Error> readOne(QSqlQuery &query)
 }
 
 } // namespace
+
+ParsedKind MediaFileRepository::kindFromName(const QString &name)
+{
+    if (name == u"movie"_s) {
+        return ParsedKind::Movie;
+    }
+    return name == u"episode"_s ? ParsedKind::Episode : ParsedKind::Unknown;
+}
+
+UnmatchedReason MediaFileRepository::reasonFromName(const QString &name)
+{
+    if (name == u"parse_failed"_s) {
+        return UnmatchedReason::ParseFailed;
+    }
+    if (name == u"no_result"_s) {
+        return UnmatchedReason::NoResult;
+    }
+    return name == u"ambiguous"_s ? UnmatchedReason::Ambiguous : UnmatchedReason::None;
+}
 
 MediaFileRepository::MediaFileRepository(Database &database, const Clock &clock)
     : m_database(database)
@@ -226,7 +226,8 @@ std::expected<void, Error> MediaFileRepository::setPresence(const QList<qint64> 
 std::expected<void, Error> MediaFileRepository::setMatch(qint64 fileId, const MatchUpdate &match)
 {
     auto query = m_database.prepare(u"UPDATE media_files SET match_state = ?, unmatched_reason = ?, movie_id = ?, "
-                                    u"episode_id = ?, manual_match = ? WHERE id = ?"_s);
+                                    u"episode_id = ?, manual_match = ?, "
+                                    u"is_extra = CASE WHEN ? THEN 0 ELSE is_extra END WHERE id = ?"_s);
     if (!query) {
         return std::unexpected(query.error());
     }
@@ -234,6 +235,7 @@ std::expected<void, Error> MediaFileRepository::setMatch(qint64 fileId, const Ma
     query->addBindValue(match.state == MatchState::Unmatched ? reasonValue(match.reason) : QVariant());
     query->addBindValue(SqlValues::bindOptional(match.movieId));
     query->addBindValue(SqlValues::bindOptional(match.episodeId));
+    query->addBindValue(match.manual ? 1 : 0);
     query->addBindValue(match.manual ? 1 : 0);
     query->addBindValue(fileId);
     if (auto done = Database::exec(*query); !done) {
@@ -264,12 +266,15 @@ std::expected<bool, Error> MediaFileRepository::setAutoMatch(qint64 fileId, cons
     return query->numRowsAffected() > 0;
 }
 
-std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listPending() const
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::list(const QString &where,
+                                                                       const QVariantList &values) const
 {
-    auto query = m_database.prepare(
-        kSelectColumns + u"WHERE match_state = 'pending' AND manual_match = 0 AND is_extra = 0 ORDER BY id"_s);
+    auto query = m_database.prepare(kSelectColumns + where);
     if (!query) {
         return std::unexpected(query.error());
+    }
+    for (const QVariant &value : values) {
+        query->addBindValue(value);
     }
     if (auto done = Database::exec(*query); !done) {
         return std::unexpected(done.error());
@@ -281,21 +286,31 @@ std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listPending() 
     return files;
 }
 
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listPending() const
+{
+    return list(u"WHERE match_state = 'pending' AND manual_match = 0 AND is_extra = 0 ORDER BY id"_s, {});
+}
+
 std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listByFolder(qint64 folderId) const
 {
-    auto query = m_database.prepare(kSelectColumns + u"WHERE folder_id = ? ORDER BY rel_path"_s);
-    if (!query) {
-        return std::unexpected(query.error());
-    }
-    query->addBindValue(folderId);
-    if (auto done = Database::exec(*query); !done) {
-        return std::unexpected(done.error());
-    }
-    QList<MediaFileRecord> files;
-    while (query->next()) {
-        files.append(readFile(*query));
-    }
-    return files;
+    return list(u"WHERE folder_id = ? ORDER BY rel_path"_s, {folderId});
+}
+
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listByGroup(qint64 folderId,
+                                                                              const QString &seriesGroupKey) const
+{
+    return list(u"WHERE folder_id = ? AND series_group_key = ? AND parsed_kind = 'episode' ORDER BY rel_path"_s,
+                {folderId, seriesGroupKey});
+}
+
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listByMovie(qint64 movieId) const
+{
+    return list(u"WHERE movie_id = ? ORDER BY id"_s, {movieId});
+}
+
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listBySeries(qint64 seriesId) const
+{
+    return list(u"WHERE episode_id IN (SELECT id FROM episodes WHERE series_id = ?) ORDER BY id"_s, {seriesId});
 }
 
 std::expected<int, Error> MediaFileRepository::countByFolder(qint64 folderId) const

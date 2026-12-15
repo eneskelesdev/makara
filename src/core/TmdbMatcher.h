@@ -21,18 +21,21 @@ struct Candidate
     QString originalTitle;
     std::optional<int> year;
     QStringList originCountries; // TV only (ISO 3166-1: "US", "GB")
+    int voteCount = 0;
+    double popularity = 0.0;
 };
 
 enum class Outcome {
     Match,     // exactly one strong candidate: `id`
-    Ambiguous, // several strong candidates and nothing to tell them apart (no year): Unmatched / ambiguous
+    Ambiguous, // several strong candidates and nothing to tell them apart: Unmatched / ambiguous
     NoResult,  // no strong candidate (or none with the given year): Unmatched / no_result
 };
 
 struct Decision
 {
     Outcome outcome = Outcome::NoResult;
-    int id = 0; // TMDB id for Match
+    int id = 0;           // TMDB id for Match
+    QList<int> tied = {}; // Ambiguous: TMDB ids of the strong candidates
 
     friend bool operator==(const Decision &, const Decision &) = default;
 };
@@ -40,16 +43,22 @@ struct Decision
 // Chooses the TMDB record for a parsed title (US-004 "yanlış eşleştirmek yerine sormak").
 //
 // A candidate is strong when its title or original title equals the query after TextNormalize::foldKey() (case,
-// accent, Turkish I and punctuation insensitive: "2001 A Space Odyssey" == "2001: A Space Odyssey"). Only when no
-// candidate is strong that way, a query ending in a country tag ("The Office US", "... UK") also accepts candidates
-// whose title equals the query without the tag and whose origin countries contain that country (or are unknown).
-// Partial titles never count ("Inception" != "Inception: The Cobol Job").
+// accent, Turkish I and punctuation insensitive: "2001 A Space Odyssey" == "2001: A Space Odyssey"), or after
+// titleKey() ("Jacobs Ladder" == "Jacob's Ladder", "Part 3" == "Part III"); among several, those equal after foldKey()
+// win. Only when no candidate is strong that way, a query ending in a country tag ("The Office US", "... UK") also
+// accepts candidates whose title equals the query without the tag and whose origin countries contain that country (or
+// are unknown). Partial titles never count ("Inception" != "Inception: The Cobol Job").
 //
-// - `year` given: only strong candidates of exactly that year (±0) count; one -> Match, several -> Ambiguous, none ->
-//   NoResult (a number taken for a year, "Blade Runner 2049.mkv" -> "Blade Runner" / 2049, never matches 1982).
+// - `year` given: only strong candidates of exactly that year (±0) count; one -> Match, several -> the one that is far
+//   better known than all others (at least 10 times the votes, or the popularity when votes are few), else Ambiguous;
+//   none -> NoResult (a number taken for a year, "Blade Runner 2049.mkv" -> "Blade Runner" / 2049, never matches 1982).
 // - no year: one strong candidate -> Match, several -> Ambiguous, none -> NoResult.
 // An empty or blank query is NoResult.
 [[nodiscard]] Decision choose(const QString &query, std::optional<int> year, const QList<Candidate> &candidates);
+
+// TextNormalize::foldKey() for comparing titles: apostrophes join ("Jacob's" -> "jacobs", not "jacob s") and Roman
+// numerals II..X after the first word become digits ("The Godfather Part III" -> "the godfather part 3").
+[[nodiscard]] QString titleKey(const QString &title);
 
 // One entry of a TMDB `images.posters` / `images.backdrops` list.
 struct ImageOption

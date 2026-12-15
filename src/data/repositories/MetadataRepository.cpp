@@ -331,6 +331,51 @@ std::expected<QList<GenreRecord>, Error> MetadataRepository::genres() const
     return result;
 }
 
+std::expected<QList<int>, Error> MetadataRepository::moviesNotIn(const QString &metaLanguage) const
+{
+    return notIn(u"SELECT tmdb_id FROM movies WHERE meta_language <> ? ORDER BY id DESC"_s, metaLanguage);
+}
+
+std::expected<QList<int>, Error> MetadataRepository::seriesNotIn(const QString &metaLanguage) const
+{
+    return notIn(u"SELECT tmdb_id FROM series WHERE meta_language <> ? ORDER BY id DESC"_s, metaLanguage);
+}
+
+std::expected<QList<int>, Error> MetadataRepository::notIn(const QString &sql, const QString &metaLanguage) const
+{
+    auto query = m_database.prepare(sql);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(metaLanguage);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    QList<int> ids;
+    while (query->next()) {
+        ids.append(query->value(0).toInt());
+    }
+    return ids;
+}
+
+std::expected<std::optional<int>, Error> MetadataRepository::manualSeries(qint64 folderId,
+                                                                          const QString &seriesGroupKey) const
+{
+    auto query = m_database.prepare(
+        u"SELECT s.tmdb_id FROM media_files f JOIN episodes e ON e.id = f.episode_id JOIN series s ON s.id = "
+        u"e.series_id "
+        u"WHERE f.series_group_key = ? AND f.folder_id = ? AND f.manual_match = 1 ORDER BY f.id DESC LIMIT 1"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(seriesGroupKey);
+    query->addBindValue(folderId);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    return query->next() ? std::optional<int>(query->value(0).toInt()) : std::nullopt;
+}
+
 std::expected<int, Error> MetadataRepository::pruneOrphans()
 {
     int removed = 0;

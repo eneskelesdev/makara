@@ -8,6 +8,7 @@
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
+#include "ui/FixMatchViewModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
@@ -16,6 +17,7 @@
 #include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/TrackListModel.h"
+#include "ui/UnmatchedModel.h"
 #include "ui/WindowGeometry.h"
 
 #include <QJSEngine>
@@ -187,6 +189,46 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->home(), QJSEngine::CppOwnership);
         return &context->home();
+    }
+};
+
+// Singleton `Unmatched`: the Unmatched page's rows (UnmatchedModel). There is none without an AppContext.
+struct UnmatchedSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(UnmatchedModel)
+    QML_NAMED_ELEMENT(Unmatched)
+    QML_SINGLETON
+
+public:
+    static UnmatchedModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->unmatched(), QJSEngine::CppOwnership);
+        return &context->unmatched();
+    }
+};
+
+// Singleton `FixMatch`: the "Fix match" dialog (FixMatchViewModel). There is none without an AppContext.
+struct FixMatchSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(FixMatchViewModel)
+    QML_NAMED_ELEMENT(FixMatch)
+    QML_SINGLETON
+
+public:
+    static FixMatchViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->fixMatch(), QJSEngine::CppOwnership);
+        return &context->fixMatch();
     }
 };
 

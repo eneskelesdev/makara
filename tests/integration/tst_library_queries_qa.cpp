@@ -586,19 +586,20 @@ private slots:
         QVERIFY(!detail.load(other + 1000) || !detail.valid());
     }
 
-    // AC 8: the shipped migrations bring v1 and v2 databases to v4 with their rows, and the grid works on them.
-    void shippedMigrationsReachV4_data()
+    // AC 8: the shipped migrations bring older databases to the newest version with their rows, and the grid works on
+    // them.
+    void shippedMigrationsReachLatest_data()
     {
         QTest::addColumn<QStringList>("shipped");
         QTest::newRow("v1") << QStringList{u"0001_initial.sql"_s};
         QTest::newRow("v2") << QStringList{u"0001_initial.sql"_s, u"0002_scan.sql"_s};
         QTest::newRow("v3") << QStringList{u"0001_initial.sql"_s, u"0002_scan.sql"_s, u"0003_parser_version.sql"_s};
     }
-    void shippedMigrationsReachV4()
+    void shippedMigrationsReachLatest()
     {
         QFETCH(QStringList, shipped);
-        // Fresh DB of the class is v4.
-        QCOMPARE(m_database->schemaVersion(), 4);
+        // Fresh DB of the class is the newest version.
+        QCOMPARE(m_database->schemaVersion(), 5);
         const QString migrations = m_dir->path() + u"/mig-"_s + QString::number(shipped.size());
         QVERIFY(QDir().mkpath(migrations));
         for (const QString &name : shipped) {
@@ -619,7 +620,7 @@ private slots:
         }
         auto db = Database::open(path);
         QVERIFY2(db, db ? "" : qPrintable(describe(db.error())));
-        QCOMPARE((*db)->schemaVersion(), 4);
+        QCOMPARE((*db)->schemaVersion(), 5);
         auto indexes = (*db)->execute(u"SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name IN "
                                       u"('idx_files_parsed_movie', 'idx_files_series_group')"_s);
         QVERIFY(indexes && indexes->next());

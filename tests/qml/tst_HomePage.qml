@@ -247,6 +247,52 @@ Item {
             verify(setup.openFileButton.activeFocus, "Tab did not reach Open file");
         }
 
+        // T-029: folders without anything for the shelves: step 2 is done, "Manage folders" and the unmatched link.
+        function test_setupWithFoldersButNoItems_data() {
+            return test_setupScreenWhenTheLibraryIsEmpty_data();
+        }
+
+        function test_setupWithFoldersButNoItems(data) {
+            LanguageManager.setLanguage(data.language);
+            const setup = page().setupView;
+            const step = findChild(setup, "folderStep");
+            verify(!step.done);
+            verify(!setup.unmatchedLink.visible);
+            const folder = TestEnv.addLibraryFolder("bos/Filmler");
+            TestEnv.refreshLibrary();
+            compare(Library.mode, "setup");
+            verify(step.done);
+            compare(findChild(step, "stepTitle").text, qsTrId("step_folder_done"));
+            compare(findChild(step, "stepText").text, qsTrId("setup_folders_no_items"));
+            compare(findChild(setup, "setupLead").text, qsTrId("setup_folders_no_items"));
+            compare(findChild(setup, "setupTitle").text, qsTrId("empty_lib_title"));
+            compare(setup.addButton.text, qsTrId("manage_folders"));
+            verify(!setup.unmatchedLink.visible, "no link without unmatched files");
+            checkTextsFit(data.tag + " no videos");
+
+            verify(TestEnv.addShelfItem(folder, "unmatched", "Nope", 0, 10) > 0);
+            TestEnv.refreshLibrary();
+            verify(setup.unmatchedLink.visible);
+            compare(setup.unmatchedLink.text, qsTrId("unmatched_count", 1));
+            verify(TestEnv.addShelfItem(folder, "unmatched", "Nope", 0, 20) > 0);
+            TestEnv.refreshLibrary();
+            compare(setup.unmatchedLink.Accessible.name, qsTrId("unmatched_count", 2));
+            checkTextsFit(data.tag + " unmatched files");
+
+            setup.keyButton.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Tab);
+            verify(setup.addButton.activeFocus);
+            keyClick(Qt.Key_Tab);
+            verify(setup.unmatchedLink.activeFocus, "Tab did not reach the unmatched link");
+            keyClick(Qt.Key_Return);
+            compare(page().objectName, "unmatchedPage");
+            Router.back();
+            page().ensureVisible(setup.addButton);
+            mouseClick(setup.addButton);
+            compare(page().objectName, "settingsPage");
+            compare(page().section, "library");
+        }
+
         // Errors of "Add library folder" are toasts (err_folder_read, err_folder_dup) with the path, and an open toast
         // follows a language change (US-034).
         function test_addFolderErrorsAreToasts() {

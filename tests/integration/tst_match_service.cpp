@@ -195,6 +195,16 @@ private:
         return QTest::qWaitFor([&] { return !finished.isEmpty(); }, kWaitMs) && settle();
     }
 
+    std::expected<qint64, Error> applyByHand(qint64 fileId, bool series, int tmdbId)
+    {
+        std::optional<std::expected<qint64, Error>> answer;
+        if (!m_matches->applyManualMatch(fileId, series, tmdbId, [&answer](const auto &item) { answer = item; }) ||
+            !QTest::qWaitFor([&answer] { return answer.has_value(); }, kWaitMs)) {
+            return std::unexpected(Error{.code = ErrorCode::Unknown, .detail = u"no answer"_s});
+        }
+        return *answer;
+    }
+
     std::optional<MediaFileRecord> file(qint64 folderId, const QString &relPath) const
     {
         auto found = MediaFileRepository(*m_database, m_clock).findByPath(folderId, relPath);
@@ -820,6 +830,147 @@ private slots:
         QCOMPARE(row->matchState, MatchState::Unmatched);
         QCOMPARE(row->unmatchedReason, UnmatchedReason::Ambiguous);
         QCOMPARE(count(u"SELECT COUNT(*) FROM series"_s), 0);
+    }
+
+    // T-053: no result for the file's own title -> without the edition, then the folder's name.
+    void otherTitlesAreTriedWithoutAResult()
+    {
+        build();
+        mountArsiv();
+        const QString edition = u"The.Matrix.Extended.1999.1080p.mkv"_s;
+        const QString folderName = u"Inception (2010)/Incption.2010.mkv"_s;
+        const QString nothing = u"Nothing Like It (2010)/Nothing.Extended.2010.mkv"_s;
+        for (const QString &path : {edition, folderName, nothing}) {
+            touch(u"arsiv/K/"_s + path);
+        }
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        QCOMPARE(tmdbIdOf(folder, edition), 603);
+        QCOMPARE(tmdbIdOf(folder, folderName), 27205);
+        QCOMPARE(file(folder, nothing)->unmatchedReason, UnmatchedReason::NoResult);
+    }
+
+    // T-053: a series without a year joins the same-named one the library has, also when its folder comes first.
+    void yearlessSeriesJoinsTheKnownOne()
+    {
+        build();
+        mountArsiv();
+        const QString yearless = u"A/The Office - Season 2/The Office - S02E03.mkv"_s;
+        const QString dated = u"The Office - 2005/Season 2/The Office - S02E03.mkv"_s;
+        touch(u"arsiv/K/"_s + yearless);
+        touch(u"arsiv/K/"_s + dated);
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        QCOMPARE(tmdbIdOf(folder, dated), 2316);
+        QCOMPARE(tmdbIdOf(folder, yearless), 2316);
+        QCOMPARE(file(folder, yearless)->episodeId, file(folder, dated)->episodeId);
+        QCOMPARE(count(u"SELECT COUNT(*) FROM series"_s), 1);
+    }
+
+    // T-030 (US-020): a movie bound by hand keeps its playback state, survives rescans and runs, and can be changed
+    // again; a movie without files leaves the library.
+    void manualMovie()
+    {
+        build();
+        mountArsiv();
+        const QString path = u"Yanlis.Ad.2001.mkv"_s;
+        touch(u"arsiv/K/"_s + path);
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        const qint64 id = file(folder, path)->id;
+        QCOMPARE(file(folder, path)->matchState, MatchState::Unmatched);
+        QVERIFY(m_database->execute(
+            u"INSERT INTO playback_state (file_id, position_s, duration_s, watched) VALUES (%1, 754, 3000, 0)"_s.arg(
+                id)));
+
+        const auto first = applyByHand(id, false, 603);
+        QVERIFY2(first.has_value(), first ? "" : qPrintable(describe(first.error())));
+        auto row = file(folder, path);
+        QCOMPARE(row->matchState, MatchState::Matched);
+        QCOMPARE(row->manualMatch, true);
+        QCOMPARE(row->movieId, std::optional<qint64>(*first));
+        QCOMPARE(tmdbIdOf(folder, path), 603);
+        QVERIFY(count(u"SELECT COUNT(*) FROM movies WHERE poster_file <> ''"_s) == 1);
+
+        // Rescan of a changed file, then another run.
+        QFile changed(fsPath(u"arsiv/K/"_s + path));
+        QVERIFY(changed.resize(9));
+        m_scans->rescanAll();
+        QVERIFY(settle());
+        QVERIFY(runAndWait());
+        row = file(folder, path);
+        QCOMPARE(row->sizeBytes, std::optional<qint64>(9));
+        QCOMPARE(row->manualMatch, true);
+        QCOMPARE(tmdbIdOf(folder, path), 603);
+
+        QVERIFY(applyByHand(id, false, 27205).has_value());
+        QCOMPARE(tmdbIdOf(folder, path), 27205);
+        QCOMPARE(count(u"SELECT COUNT(*) FROM movies"_s), 1);
+        QCOMPARE(count(u"SELECT position_s FROM playback_state WHERE file_id = %1"_s.arg(id)), 754);
+    }
+
+    // T-030: a show is applied to the whole series group and to nothing else; a new episode of the group follows it.
+    void manualSeriesGroup()
+    {
+        build();
+        mountArsiv();
+        const QString one = u"Yanlis Dizi/Season 1/Yanlis Dizi - S01E01.mkv"_s;
+        const QString two = u"Yanlis Dizi/Season 1/Yanlis Dizi - S01E02.mkv"_s;
+        const QString later = u"Yanlis Dizi/Season 1/Yanlis Dizi - S01E03.mkv"_s;
+        const QString other = u"Kopya/Yanlis Dizi/Season 1/Yanlis Dizi - S01E01.mkv"_s;
+        for (const QString &path : {one, two, other}) {
+            touch(u"arsiv/K/"_s + path);
+        }
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        const qint64 id = file(folder, two)->id;
+        QCOMPARE(m_matches->filesToFix(id, true).size(), 2);
+
+        const auto series = applyByHand(id, true, 1396);
+        QVERIFY2(series.has_value(), series ? "" : qPrintable(describe(series.error())));
+        for (const QString &path : {one, two}) {
+            QCOMPARE(tmdbIdOf(folder, path), 1396);
+            QVERIFY(file(folder, path)->manualMatch);
+        }
+        QVERIFY(file(folder, one)->episodeId != file(folder, two)->episodeId);
+        QCOMPARE(count(u"SELECT COUNT(*) FROM episodes WHERE title <> ''"_s), 2);
+        QCOMPARE(file(folder, other)->matchState, MatchState::Unmatched);
+        QCOMPARE(m_matches->fileToFix(*series, true), file(folder, one)->id);
+
+        m_server->clearRequests();
+        touch(u"arsiv/K/"_s + later);
+        m_scans->rescanAll();
+        QVERIFY(settle());
+        QCOMPARE(tmdbIdOf(folder, later), 1396);
+        QCOMPARE(m_server->requestCount(u"/search/tv"_s), 0);
+    }
+
+    // T-030: an error or "Cancel" leaves the files as they are.
+    void manualMatchFailsOrIsCancelled()
+    {
+        build();
+        mountArsiv();
+        const QString path = u"Yanlis Dizi/Season 1/Yanlis Dizi - S01E01.mkv"_s;
+        touch(u"arsiv/K/"_s + path);
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        const auto before = file(folder, path);
+
+        bool answered = false;
+        QVERIFY(m_matches->applyManualMatch(before->id, true, 1396, [&answered](const auto &) { answered = true; }));
+        QVERIFY(!m_matches->applyManualMatch(before->id, true, 1396, [](const auto &) {})); // one at a time
+        QVERIFY(QTest::qWaitFor([this] { return m_server->requestCount(u"/tv/1396"_s) > 0; }, kWaitMs));
+        m_matches->cancelManualMatch();
+        QTest::qWait(500);
+        QVERIFY(!answered);
+        QCOMPARE(file(folder, path), before);
+        QCOMPARE(count(u"SELECT COUNT(*) FROM series"_s), 0);
+
+        m_server.reset();
+        const auto offline = applyByHand(before->id, true, 1396);
+        QVERIFY(!offline.has_value());
+        QCOMPARE(offline.error().code, ErrorCode::Offline);
+        QCOMPARE(file(folder, path), before);
     }
 
     // AC 10: matchState {running, done, total}; the main thread keeps running during a run.

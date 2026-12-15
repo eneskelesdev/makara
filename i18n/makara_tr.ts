@@ -1461,5 +1461,17 @@
         <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
         <translation>Profil açılamadı. Bu oynatmada kalınan yer kaydedilmeyecek.</translation>
     </message>
+    <message id="step_folder_done">
+        <source>Folders added</source>
+        <translation>Klasörler tamam</translation>
+    </message>
+    <message id="setup_folders_no_items">
+        <source>No movies or shows for your shelves were found in your folders. You can match the unmatched files or check your folders.</source>
+        <translation>Klasörlerinde rafa konacak film ya da dizi bulunamadı. Eşleşmeyen dosyaları eşleştirebilir ya da klasörlerini kontrol edebilirsin.</translation>
+    </message>
+    <message id="extras_group">
+        <source>Extras (%1)</source>
+        <translation>Ekstralar (%1)</translation>
+    </message>
 </context>
 </TS>

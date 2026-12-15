@@ -195,6 +195,8 @@ Item {
                 } else if (page.objectName === "moviePage" || page.objectName === "seriesPage") {
                     // T-020 / T-021: an id that is not in the library.
                     compare(findChild(page, "emptyTitle").text, qsTrId("item_gone"));
+                } else if (page.objectName === "unmatchedPage") {
+                    compare(findChild(page, "emptyTitle").text, qsTrId("all_matched"));
                 } else {
                     compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
                 }

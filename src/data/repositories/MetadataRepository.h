@@ -81,6 +81,9 @@ public:
     [[nodiscard]] std::expected<std::optional<MovieRecord>, Error> movieByTmdbId(qint64 tmdbId) const;
     [[nodiscard]] std::expected<std::optional<SeriesRecord>, Error> series(qint64 id) const;
     [[nodiscard]] std::expected<std::optional<SeriesRecord>, Error> seriesByTmdbId(qint64 tmdbId) const;
+    // TMDB ids of the records whose texts are not in `metaLanguage` ("tr-TR"), newest row first.
+    [[nodiscard]] std::expected<QList<int>, Error> moviesNotIn(const QString &metaLanguage) const;
+    [[nodiscard]] std::expected<QList<int>, Error> seriesNotIn(const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<EpisodeRecord>, Error> episodes(qint64 seriesId) const; // by season, episode
     [[nodiscard]] std::expected<QList<GenreRecord>, Error> genres() const;                    // by name
 
@@ -88,10 +91,14 @@ public:
     // episodes, genre links and "hidden from continue" rows cascade). Returns the number of movie + series rows
     // removed.
     [[nodiscard]] std::expected<int, Error> pruneOrphans();
+    // TMDB id of the series the group's files were bound to by hand (T-030); nullopt if none was.
+    [[nodiscard]] std::expected<std::optional<int>, Error> manualSeries(qint64 folderId,
+                                                                        const QString &seriesGroupKey) const;
 
 private:
     [[nodiscard]] std::expected<void, Error> replaceGenres(const QString &deleteSql, const QString &insertSql,
                                                            qint64 ownerId, const QList<int> &genreIds);
+    [[nodiscard]] std::expected<QList<int>, Error> notIn(const QString &sql, const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<int>, Error> genreIdsOf(const QString &sql, qint64 ownerId) const;
 
     Database &m_database;

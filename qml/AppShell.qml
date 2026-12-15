@@ -14,6 +14,7 @@ FocusScope {
     readonly property alias stack: stack
     readonly property alias topBar: topBar
     readonly property alias toast: toast
+    readonly property alias fixMatchDialog: fixMatchDialog
     readonly property AppPage currentPage: stack.currentItem as AppPage
     readonly property bool compact: shell.width < Theme.compactBreakpoint
 
@@ -50,6 +51,20 @@ FocusScope {
         ignoreUnknownSignals: true
     }
 
+    // "Match" on the Unmatched page, "Fix match" in the menus of the detail pages.
+    Connections {
+        function onFixMatchRequested(itemId: real) {
+            FixMatch.openItem(itemId, Router.currentPage === Router.Series);
+        }
+
+        function onMatchRequested(fileId: real) {
+            FixMatch.openFile(fileId);
+        }
+
+        target: stack.currentItem
+        ignoreUnknownSignals: true
+    }
+
     // Mouse "back" button anywhere in the window (below everything else; other buttons pass through).
     MouseArea {
         anchors.fill: parent
@@ -67,6 +82,7 @@ FocusScope {
         anchors.top: parent.top
         visible: Router.topBarVisible
         compact: shell.compact
+        unmatchedCount: Library ? Library.unmatchedCount : 0
         solid: !shell.currentPage || !shell.currentPage.transparentTopBar || shell.currentPage.scrolled
     }
 
@@ -103,6 +119,12 @@ FocusScope {
         popExit: null
         replaceEnter: null
         replaceExit: null
+    }
+
+    FixMatchDialog {
+        id: fixMatchDialog
+
+        objectName: "fixMatchDialog"
     }
 
     Toast {

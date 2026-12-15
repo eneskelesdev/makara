@@ -162,6 +162,66 @@ private slots:
         QCOMPARE(TmdbMatcher::choose(u"isik"_s, 2020, {c}), match(9));
     }
 
+    // T-053: apostrophes and numerals never decide.
+    void looseTitles()
+    {
+        const auto one = [](const QString &title) {
+            return QList<Candidate>{
+                Candidate{.id = 5, .title = title, .originalTitle = title, .year = 1990, .originCountries = {}}};
+        };
+        QCOMPARE(TmdbMatcher::choose(u"Jacobs Ladder"_s, 1990, one(u"Jacob's Ladder"_s)), match(5));
+        QCOMPARE(TmdbMatcher::choose(u"Jacobs Ladder"_s, 1990, one(u"Jacob’s Ladder"_s)), match(5));
+        QCOMPARE(TmdbMatcher::choose(u"Jacob s Ladder"_s, 1990, one(u"Jacob's Ladder"_s)), match(5));
+        QCOMPARE(TmdbMatcher::choose(u"The Godfather Part 3"_s, 1990, one(u"The Godfather Part III"_s)), match(5));
+        QCOMPARE(TmdbMatcher::choose(u"The Godfather Part 2"_s, 1990, one(u"The Godfather Part III"_s)),
+                 outcome(Outcome::NoResult));
+        QCOMPARE(TmdbMatcher::choose(u"10"_s, 1990, one(u"X"_s)), outcome(Outcome::NoResult)); // first word
+        // The title as written wins over one that is only equal loosely.
+        QList<Candidate> both = one(u"Rocky V"_s) + one(u"Rocky 5"_s);
+        both[1].id = 6;
+        QCOMPARE(TmdbMatcher::choose(u"Rocky 5"_s, 1990, both), match(6));
+    }
+
+    // T-053: same name and year: only a far better known record is taken.
+    void clearLeader_data()
+    {
+        QTest::addColumn<int>("votesA");
+        QTest::addColumn<double>("popularityA");
+        QTest::addColumn<int>("votesB");
+        QTest::addColumn<double>("popularityB");
+        QTest::addColumn<bool>("withYear");
+        QTest::addColumn<bool>("matched");
+        QTest::newRow("many votes") << 3000 << 80.0 << 4 << 1.0 << true << true;
+        QTest::newRow("just released") << 12 << 300.0 << 0 << 2.0 << true << true;
+        QTest::newRow("both known") << 3000 << 80.0 << 900 << 20.0 << true << false;
+        QTest::newRow("both unknown") << 3 << 0.6 << 0 << 0.0 << true << false;
+        QTest::newRow("popularity against votes") << 12 << 300.0 << 40 << 2.0 << true << false;
+        QTest::newRow("no year: ask") << 3000 << 80.0 << 4 << 1.0 << false << false;
+    }
+    void clearLeader()
+    {
+        QFETCH(int, votesA);
+        QFETCH(double, popularityA);
+        QFETCH(int, votesB);
+        QFETCH(double, popularityB);
+        QFETCH(bool, withYear);
+        QFETCH(bool, matched);
+        const auto film = [](int id, int votes, double popularity) {
+            return Candidate{.id = id,
+                             .title = u"Frankenstein"_s,
+                             .originalTitle = u"Frankenstein"_s,
+                             .year = 2025,
+                             .originCountries = {},
+                             .voteCount = votes,
+                             .popularity = popularity};
+        };
+        const Decision decision =
+            TmdbMatcher::choose(u"Frankenstein"_s, withYear ? std::optional<int>(2025) : std::nullopt,
+                                {film(1, votesB, popularityB), film(2, votesA, popularityA)});
+        QCOMPARE(decision,
+                 matched ? match(2) : (Decision{.outcome = Outcome::Ambiguous, .id = 0, .tied = QList<int>{1, 2}}));
+    }
+
     void countryTagNeedsTheCountry()
     {
         const Candidate gb{

@@ -1043,7 +1043,7 @@ private slots:
         auto upgraded = Database::open(path);
         QVERIFY2(upgraded, upgraded ? "" : qPrintable(describe(upgraded.error())));
         m_database = std::move(*upgraded);
-        QCOMPARE(m_database->schemaVersion(), 4);
+        QCOMPARE(m_database->schemaVersion(), 5);
         QCOMPARE(scalar(u"PRAGMA integrity_check"_s).toString(), u"ok"_s);
         QVERIFY(!scalar(u"PRAGMA foreign_key_check"_s).isValid());
         // v1 columns of every table unchanged (media_files got two more columns at the end in v2, library_folders one

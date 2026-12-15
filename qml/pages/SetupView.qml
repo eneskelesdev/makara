@@ -8,13 +8,18 @@ import Makara
 
 // First start / empty library (S-01, s01-setup; US-001, US-002, US-005): poster fan, "Your library is empty" and two
 // steps: the TMDB key (done once there is one, otherwise "Enter key" -> Settings > TMDB) and "Add library folder"
-// (system folder chooser -> Folders). An add error is reported through `addFailed` (Home shows it as a toast). Below
+// (system folder chooser -> Folders; done once there is a folder, otherwise nothing of it could go on a shelf: then
+// "Manage folders" and a link to the unmatched files). An add error is reported through `addFailed` (Home shows it as a toast). Below
 // them "Open file" plays a single file (T-005 entry, until Ctrl+O of T-044).
 Column {
     id: setup
 
     readonly property bool keyDone: !!TmdbSettings && TmdbSettings.hasKey
+    // There are library folders, but nothing in them belongs on a shelf (the folder is not asked for again).
+    readonly property bool foldersDone: !!Library && Library.hasFolders
+    readonly property int unmatchedCount: Library ? Library.unmatchedCount : 0
     readonly property alias folderDialog: folderDialog
+    readonly property alias unmatchedLink: unmatchedLink
     readonly property alias addButton: addButton
     readonly property alias keyButton: keyButton
     readonly property alias openFileButton: openFileButton
@@ -190,8 +195,11 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(setup.width, Theme.setupLeadMaxWidth)
         horizontalAlignment: Text.AlignHCenter
-        //% "Add the folder that holds your movies and shows. We recognise films and episodes from file names and fetch posters and details. Folders on external disks work too: your library stays visible even when the disk is unplugged."
-        text: qsTrId("empty_lib_text")
+        text: setup.foldersDone ?
+                  //% "No movies or shows for your shelves were found in your folders. You can match the unmatched files or check your folders."
+                  qsTrId("setup_folders_no_items") :
+                  //% "Add the folder that holds your movies and shows. We recognise films and episodes from file names and fetch posters and details. Folders on external disks work too: your library stays visible even when the disk is unplugged."
+                  qsTrId("empty_lib_text")
         color: Theme.colorTextSecondary
         lineHeight: Theme.typeBodyLine
         lineHeightMode: Text.FixedHeight
@@ -239,21 +247,56 @@ Column {
         objectName: "folderStep"
         width: setup.width
         number: 2
-        //% "Library folder"
-        title: qsTrId("step_folder")
-        //% "For example, the Movies and TV folders on your external disk."
-        text: qsTrId("step_folder_text")
+        done: setup.foldersDone
+        title: setup.foldersDone ?
+                   //% "Folders added"
+                   qsTrId("step_folder_done") :
+                   //% "Library folder"
+                   qsTrId("step_folder")
+        text: setup.foldersDone ?
+                  //% "No movies or shows for your shelves were found in your folders. You can match the unmatched files or check your folders."
+                  qsTrId("setup_folders_no_items") :
+                  //% "For example, the Movies and TV folders on your external disk."
+                  qsTrId("step_folder_text")
 
         AppButton {
             id: addButton
 
             objectName: "addFolderButton"
-            variant: "primary"
-            iconName: "folder-plus"
-            //% "Add library folder"
-            text: qsTrId("add_folder")
-            onClicked: folderDialog.open()
+            variant: setup.foldersDone ? "secondary" : "primary"
+            iconName: setup.foldersDone ? "folder" : "folder-plus"
+            text: setup.foldersDone ?
+                      //% "Manage folders"
+                      qsTrId("manage_folders") :
+                      //% "Add library folder"
+                      qsTrId("add_folder")
+            onClicked: {
+                if (setup.foldersDone)
+                Router.openSettings("library");
+                else
+                folderDialog.open();
+            }
         }
+    }
+
+    Item {
+        width: 1
+        height: Theme.space3
+        visible: unmatchedLink.visible
+    }
+
+    AppButton {
+        id: unmatchedLink
+
+        objectName: "unmatchedLink"
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: setup.foldersDone && setup.unmatchedCount > 0
+        variant: "outline"
+        size: "sm"
+        iconName: "file-question-mark"
+        //% "%n unmatched files"
+        text: qsTrId("unmatched_count", setup.unmatchedCount)
+        onClicked: Router.openUnmatched()
     }
 
     Item {

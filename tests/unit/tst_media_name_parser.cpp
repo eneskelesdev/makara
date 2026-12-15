@@ -628,6 +628,37 @@ private slots:
     }
     void collectionMovies() { checkRow(); }
 
+    // T-053: what is searched when the parsed title finds nothing.
+    void alternativeTitles_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::addColumn<QStringList>("expected");
+        const auto row = [](const char *name, const QString &path, const QStringList &expected) {
+            QTest::newRow(name) << path << expected;
+        };
+        row("folder name", u"Jacob's Ladder (1990)/Jacobs Ladder (1990)/Jacobs.Ladder.1990.720p.mp4"_s,
+            {u"Jacob's Ladder"_s});
+        row("edition",
+            u"Leon the Professional - 1994/Leon The Professional Extended (1994)/Leon.the.Professional.Extended.1994.mp4"_s,
+            {u"Leon the Professional"_s});
+        row("numeral", u"The Godfather Part 3 - 1990/The.Godfather.Part.3.1990.mp4"_s, {u"The Godfather Part III"_s});
+        row("director's cut", u"Alien.Directors.Cut.1979.mkv"_s, {u"Alien"_s});
+        row("two editions", u"Alien (Extended Remastered) 1979.mkv"_s, {u"Alien"_s});
+        row("edition words inside a title", u"Uncut.Gems.2019.mkv"_s, {});
+        row("final alone is a title word", u"Son.Final.2019.mkv"_s, {});
+        row("folder of another year", u"Alien Quadrilogy (2003)/Alien.1979.mkv"_s, {});
+        row("folder without a year", u"Ridley Scott/Alien.1979.mkv"_s, {});
+        row("category folder", u"Filmler 1979/Alien.1979.mkv"_s, {});
+    }
+    void alternativeTitles()
+    {
+        QFETCH(QString, path);
+        QFETCH(QStringList, expected);
+        const ParsedMedia parsed = parseMediaPath(path);
+        QCOMPARE(parsed.kind, Kind::Movie);
+        QCOMPARE(alternativeMovieTitles(path, parsed.title, parsed.year), expected);
+    }
+
     void sampleLimitIs150MiB() { QCOMPARE(kSampleMaxBytes, qint64(157'286'400)); }
 
     void foldsUsedForKeyMatchTextNormalize()

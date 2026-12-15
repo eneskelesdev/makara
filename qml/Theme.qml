@@ -337,6 +337,21 @@ QtObject {
     // Settings (s08-settings .s-main, .row-icon, .status::before, .kv): content column, list row icon tile, status dot.
     readonly property int settingsContentMaxWidth: 900
     readonly property int listRowIconSize: 40
+    // Unmatched page (s07-unmatched; proto.css .row): page at most 1200 px wide, lead 720 px, rows padded 14 px.
+    readonly property int unmatchedMaxWidth: 1200
+    readonly property int unmatchedLeadMaxWidth: 720
+    readonly property int unmatchedRowPadding: 14
+    // "Fix match" dialog (s07-unmatched .fix-form, .results, .res-row; the year is 116 instead of 96 px wide, "İsteğe bağlı" does not fit otherwise): the results are 340 px high, less in a low
+    // window (the rest of the dialog and its margins take fixDialogChrome).
+    readonly property int fixYearWidth: 116
+    readonly property int fixResultsHeight: 340
+    readonly property int fixResultsMinHeight: 120
+    readonly property int fixDialogChrome: 400
+    readonly property int fixRowPadding: 10
+    readonly property int fixPosterWidth: 56
+    readonly property int fixPosterHeight: 84
+    readonly property int segmentPadding: 3
+    readonly property color colorListRowHover: "#191D27"
     readonly property int statusDotSize: 8
     readonly property int settingsDetailLabelWidth: 160
     // Settings navigation (proto.css .s-nav a): 40 px items, 10 px icon-label gap, 3 px accent bar on the current

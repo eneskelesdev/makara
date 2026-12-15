@@ -1470,5 +1470,17 @@
         <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
         <translation>Couldn’t open your profile. Your position won’t be saved for this playback.</translation>
     </message>
+    <message id="step_folder_done">
+        <source>Folders added</source>
+        <translation>Folders added</translation>
+    </message>
+    <message id="setup_folders_no_items">
+        <source>No movies or shows for your shelves were found in your folders. You can match the unmatched files or check your folders.</source>
+        <translation>No movies or shows for your shelves were found in your folders. You can match the unmatched files or check your folders.</translation>
+    </message>
+    <message id="extras_group">
+        <source>Extras (%1)</source>
+        <translation>Extras (%1)</translation>
+    </message>
 </context>
 </TS>

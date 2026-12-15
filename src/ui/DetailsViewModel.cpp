@@ -31,6 +31,8 @@ DetailsViewModel::DetailsViewModel(Database &database, FolderService &folders, S
     connect(&scans, &ScanService::scanStateChanged, this, schedule);
     connect(&matches, &MatchService::matchStateChanged, this, schedule);
     connect(&matches, &MatchService::runFinished, this, schedule);
+    connect(&matches, &MatchService::metadataRefreshed, this, schedule);
+    connect(&matches, &MatchService::manualMatchApplied, this, schedule);
     // At once: the page answers the menu that was just used.
     connect(&watchState, &WatchStateService::changed, this, &DetailsViewModel::refresh);
 }

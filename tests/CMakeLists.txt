@@ -729,6 +729,14 @@ makara_add_test(NAME tst_match_service
     LIBS makara_test_fakes makara_test_servers
 )
 target_compile_options(tst_match_service PRIVATE -Wno-missing-field-initializers)
+# T-031: another interface language fetches the details again (AppContext + LanguageManager + fake TMDB server); 2,000
+# movies with MatchService alone and canned answers.
+makara_add_test(NAME tst_metadata_refresh
+    SOURCES integration/tst_metadata_refresh.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+target_compile_options(tst_metadata_refresh PRIVATE -Wno-missing-field-initializers)
 # QA (T-015): strict AC 3 row ("Dizi Adı"), title fallback chain, unsafe image paths, image host failures, NFR-08
 # tree snapshot, secrets in logs, extras, queued runs; fake TMDB server with extra fixtures + scripted image host.
 makara_add_test(NAME tst_match_service_qa
@@ -839,6 +847,16 @@ makara_add_test(NAME tst_continue_watching
     LIBS makara_test_fakes makara_services
 )
 makara_add_qml_test(NAME tst_ContinueShelf QML_FILE qml/tst_ContinueShelf.qml)
+# T-029: the Unmatched page: rows, reasons, extras, playing without a match, offline, badge, keyboard.
+makara_add_test(NAME tst_unmatched_model
+    SOURCES integration/tst_unmatched_model.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_unmatched_model PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_UnmatchedPage QML_FILE qml/tst_UnmatchedPage.qml)
+# T-030: the "Fix match" dialog: form, search states, apply to a movie and a series group, cancel, keyboard, fit.
+makara_add_qml_test(NAME tst_FixMatchDialog QML_FILE qml/tst_FixMatchDialog.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

@@ -69,6 +69,8 @@ public:
     Q_INVOKABLE void openMovie(qint64 id);
     Q_INVOKABLE void openSeries(qint64 id);
     Q_INVOKABLE void openUnmatched();
+    // The detail page on top makes way for the item its file belongs to now ("Fix match").
+    void replaceItem(qint64 id, bool series);
     // Unknown or empty section = "general". With the settings page on top only its section changes (no new page):
     // settingsSectionChanged(section) tells the page to switch.
     Q_INVOKABLE void openSettings(const QString &section = {});

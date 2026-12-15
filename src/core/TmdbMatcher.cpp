@@ -3,6 +3,8 @@
 
 #include "TextNormalize.h"
 
+#include <QHash>
+
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
@@ -15,9 +17,42 @@ constexpr std::pair<QLatin1StringView, QLatin1StringView> kCountryTags[] = {
     {"au"_L1, "AU"_L1}, {"ca"_L1, "CA"_L1},  {"nz"_L1, "NZ"_L1},
 };
 
+// A candidate is "far better known" with this many times the votes / popularity of every other one, and at least the
+// minimum itself (2 votes against 0 say nothing).
+constexpr int kLeadFactor = 10;
+constexpr int kMinLeadVotes = 50;
+constexpr double kMinLeadPopularity = 10.0;
+
 bool sameName(const TmdbMatcher::Candidate &candidate, const QString &key)
 {
     return TextNormalize::foldKey(candidate.title) == key || TextNormalize::foldKey(candidate.originalTitle) == key;
+}
+
+bool sameTitleKey(const TmdbMatcher::Candidate &candidate, const QString &key)
+{
+    return TmdbMatcher::titleKey(candidate.title) == key || TmdbMatcher::titleKey(candidate.originalTitle) == key;
+}
+
+// The candidate that is far better known than all others; nullptr if there is none.
+const TmdbMatcher::Candidate *clearLeader(const QList<const TmdbMatcher::Candidate *> &list)
+{
+    for (const auto *leader : list) {
+        const auto leads = [&](auto &&ahead) {
+            return std::ranges::all_of(list, [&](const auto *other) { return other == leader || ahead(*other); });
+        };
+        if (leader->voteCount >= kMinLeadVotes &&
+            leads([&](const auto &other) { return leader->voteCount >= kLeadFactor * other.voteCount; })) {
+            return leader;
+        }
+        // A film just released has few votes yet. Never against the votes there are.
+        if (leader->popularity >= kMinLeadPopularity && leads([&](const auto &other) {
+                return leader->popularity >= kLeadFactor * other.popularity && leader->voteCount >= other.voteCount &&
+                       other.voteCount < kMinLeadVotes;
+            })) {
+            return leader;
+        }
+    }
+    return nullptr;
 }
 
 void appendUnique(QList<const TmdbMatcher::Candidate *> &list, const TmdbMatcher::Candidate &candidate)
@@ -31,6 +66,22 @@ void appendUnique(QList<const TmdbMatcher::Candidate *> &list, const TmdbMatcher
 
 namespace TmdbMatcher {
 
+QString titleKey(const QString &title)
+{
+    static const QHash<QString, QString> kNumerals = {
+        {u"ii"_s, u"2"_s},  {u"iii"_s, u"3"_s},  {u"iv"_s, u"4"_s}, {u"v"_s, u"5"_s},  {u"vi"_s, u"6"_s},
+        {u"vii"_s, u"7"_s}, {u"viii"_s, u"8"_s}, {u"ix"_s, u"9"_s}, {u"x"_s, u"10"_s},
+    };
+    QString joined = title;
+    joined.removeIf(
+        [](QChar c) { return c == u'\'' || c == u'\u2019' || c == u'\u2018' || c == u'\u02BC' || c == u'`'; });
+    QStringList words = TextNormalize::foldKey(joined).split(u' ');
+    for (qsizetype i = 1; i < words.size(); ++i) {
+        words[i] = kNumerals.value(words.at(i), words.at(i));
+    }
+    return words.join(u' ');
+}
+
 Decision choose(const QString &query, std::optional<int> year, const QList<Candidate> &candidates)
 {
     const QString key = TextNormalize::foldKey(query);
@@ -38,9 +89,10 @@ Decision choose(const QString &query, std::optional<int> year, const QList<Candi
         return {};
     }
 
+    const QString looseKey = titleKey(query);
     QList<const Candidate *> strong;
     for (const Candidate &candidate : candidates) {
-        if (sameName(candidate, key)) {
+        if (sameName(candidate, key) || sameTitleKey(candidate, looseKey)) {
             appendUnique(strong, candidate);
         }
     }
@@ -67,10 +119,23 @@ Decision choose(const QString &query, std::optional<int> year, const QList<Candi
     if (year) {
         strong.removeIf([&year](const Candidate *c) { return c->year != year; });
     }
+    if (strong.isEmpty()) {
+        return {};
+    }
+    if (std::ranges::any_of(strong, [&key](const Candidate *c) { return sameName(*c, key); })) {
+        strong.removeIf([&key](const Candidate *c) { return !sameName(*c, key); });
+    }
     if (strong.size() == 1) {
         return Decision{.outcome = Outcome::Match, .id = strong.front()->id};
     }
-    return Decision{.outcome = strong.isEmpty() ? Outcome::NoResult : Outcome::Ambiguous, .id = 0};
+    if (const Candidate *leader = year ? clearLeader(strong) : nullptr) {
+        return Decision{.outcome = Outcome::Match, .id = leader->id};
+    }
+    Decision decision{.outcome = Outcome::Ambiguous, .id = 0};
+    for (const Candidate *candidate : std::as_const(strong)) {
+        decision.tied.append(candidate->id);
+    }
+    return decision;
 }
 
 QString pickImage(const QList<ImageOption> &images, const QString &language, const QString &defaultPath)

@@ -46,8 +46,8 @@ QVariant scalar(Database &db, const QString &sql)
     return query->value(0);
 }
 
-// Newest built-in schema version (0004_browse_indexes.sql since T-017).
-constexpr int kLatestVersion = 4;
+// Newest built-in schema version (0005_rematch_unmatched.sql since T-053).
+constexpr int kLatestVersion = 5;
 
 // Copies the built-in v1 migration into `dir` (tests then add 0002_test.sql / 0002_broken.sql from the fixtures, which
 // exercise the migration mechanism on top of schema v1).
@@ -325,7 +325,7 @@ private slots:
         }
         auto db = Database::open(path);
         REQUIRE_OK(db);
-        QCOMPARE((*db)->schemaVersion(), 4);
+        QCOMPARE((*db)->schemaVersion(), kLatestVersion);
         QCOMPARE(scalar(**db, u"SELECT parser_version FROM library_folders"_s).toInt(), 2);
         QCOMPARE(scalar(**db, u"SELECT series_group_key FROM media_files WHERE id = 1"_s).toString(), u"show|/S"_s);
         QCOMPARE(scalar(**db, u"SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name IN "
@@ -339,6 +339,41 @@ private slots:
         QVERIFY2(plan->value(3).toString().contains(u"idx_files_series_group"_s),
                  qPrintable(plan->value(3).toString()));
         QCOMPARE(scalar(**db, u"PRAGMA foreign_key_check"_s), QVariant());
+    }
+
+    // T-053: 0005_rematch_unmatched.sql gives files TMDB matching gave up on another try, and only those.
+    void migratesV4ToV5RetryingUnmatched()
+    {
+        const QString migrations = m_dir.filePath(u"migrations-shipped-v4"_s);
+        const QString path = dbPath(u"upgrade-v5.sqlite"_s);
+        {
+            QVERIFY(makeMigrationsDir(migrations));
+            for (const QString &name :
+                 {u"0002_scan.sql"_s, u"0003_parser_version.sql"_s, u"0004_browse_indexes.sql"_s}) {
+                QVERIFY(QFile::copy(u":/migrations/"_s + name, QDir(migrations).filePath(name)));
+            }
+            auto db = Database::open(path, Database::Options{.migrationsDir = migrations});
+            REQUIRE_OK(db);
+            QCOMPARE((*db)->schemaVersion(), 4);
+            REQUIRE_OK((*db)->execute(u"INSERT INTO library_folders (id, identity_mode, rel_path, last_abs_path, "
+                                      u"added_at) VALUES (1, 'path', '/a', '/a', 10)"_s));
+            REQUIRE_OK(
+                (*db)->execute(u"INSERT INTO media_files (id, folder_id, rel_path, added_at, parsed_kind, match_state, "
+                               u"unmatched_reason, manual_match, is_extra) VALUES "
+                               u"(1, 1, '1', 1, 'movie', 'unmatched', 'no_result', 0, 0), "
+                               u"(2, 1, '2', 1, 'episode', 'unmatched', 'ambiguous', 0, 0), "
+                               u"(3, 1, '3', 1, 'unknown', 'unmatched', 'parse_failed', 0, 0), "
+                               u"(4, 1, '4', 1, 'movie', 'unmatched', 'no_result', 1, 0), "
+                               u"(5, 1, '5', 1, 'movie', 'matched', NULL, 0, 0)"_s));
+        }
+        auto db = Database::open(path);
+        REQUIRE_OK(db);
+        QCOMPARE((*db)->schemaVersion(), kLatestVersion);
+        QCOMPARE(scalar(**db, u"SELECT group_concat(id) FROM media_files WHERE match_state = 'pending' AND "
+                              u"unmatched_reason IS NULL"_s)
+                     .toString(),
+                 u"1,2"_s);
+        QCOMPARE(scalar(**db, u"SELECT count(*) FROM media_files WHERE match_state = 'unmatched'"_s).toInt(), 2);
     }
 
     void failedMigrationLeavesPreviousVersion()

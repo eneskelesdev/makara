@@ -62,6 +62,7 @@ qt_add_resources(makara_data "makara_migrations"
         data/migrations/0002_scan.sql
         data/migrations/0003_parser_version.sql
         data/migrations/0004_browse_indexes.sql
+        data/migrations/0005_rematch_unmatched.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).
@@ -186,6 +187,10 @@ add_library(makara_services STATIC
     ui/TrackListModel.h
     ui/UiLog.cpp
     ui/UiLog.h
+    ui/FixMatchViewModel.cpp
+    ui/FixMatchViewModel.h
+    ui/UnmatchedModel.cpp
+    ui/UnmatchedModel.h
     ui/WindowGeometry.cpp
     ui/WindowGeometry.h
 )

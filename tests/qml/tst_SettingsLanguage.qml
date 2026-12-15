@@ -2,6 +2,7 @@
 import QtQuick
 import QtTest
 import Makara
+import MakaraTest
 
 // T-010 (S-08, US-034): the settings page with its section navigation (General, Library, TMDB, Subtitles, About;
 // placeholders for the sections not built yet; Router.openSettings(section)) and Settings > General > interface
@@ -122,6 +123,35 @@ Item {
 
         function cleanupTestCase() {
             LanguageManager.setLanguage("system");
+        }
+
+        // T-031: while the library's details are fetched in another language, the note and the top bar pill say so.
+        function test_detailsAreRefreshed() {
+            TestEnv.clearLibrary();
+            const folder = TestEnv.addLibraryFolder("Filmler");
+            verify(TestEnv.addShelfItem(folder, "movie", "Film", 2010, 1000) > 0);
+            verify(TestEnv.sql("UPDATE movies SET meta_language = 'tr-TR'"));
+            const note = part("refreshNote");
+            const pill = shell.topBar.statusPill;
+            verify(!note.visible);
+            verify(!pill.active);
+            TestEnv.setTmdbServerMode("slow");
+            Matcher.retryPending();
+            tryVerify(() => note.visible && pill.active);
+            compare(findChild(note, "refreshNoteText").text,
+                    "Refreshing movie and show details in the new language: 0 / 1. Old details stay visible meanwhile.");
+            compare(pill.item.text, "Refreshing details 0 / 1");
+            verify(pill.item.label.text.endsWith("0 / 1"));
+            verify(pill.item.width <= pill.availableWidth);
+            wait(50); // the (slow) request is on its way; a change of language before it would end the run at once
+            verify(!pill.item.label.truncated);
+            LanguageManager.setLanguage("tr");
+            tryCompare(pill.item, "text", "Bilgiler yenileniyor 0 / 1");
+            compare(pill.item.Accessible.name, pill.item.text);
+            tryVerify(() => !pill.item.label.truncated);
+            TestEnv.setTmdbServerMode("");
+            tryVerify(() => !note.visible && !pill.active, 20000);
+            TestEnv.clearLibrary();
         }
 
         // ------------------------------------------------------------------ Page skeleton
