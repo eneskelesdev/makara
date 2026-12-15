@@ -34,6 +34,7 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/EpisodeRow.qml
+        components/FixMatchDialog.qml
         components/FocusRing.qml
         components/Hero.qml
         components/HoverShadow.qml

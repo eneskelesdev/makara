@@ -24,6 +24,7 @@
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
+#include "ui/FixMatchViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/Router.h"
 #include "ui/TmdbSettingsViewModel.h"
@@ -84,6 +85,7 @@ AppContext::AppContext(Parts parts)
     m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                  m_images->imagesDir(), BrowseViewModel::Options{});
     m_unmatched = std::make_unique<UnmatchedModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router);
+    m_fixMatch = std::make_unique<FixMatchViewModel>(*m_matches, *m_tmdb, *m_tmdbKeys, *m_router);
     m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
                                                    *m_router, m_images->imagesDir());
     m_player = std::make_unique<PlayerController>(m_parts.settingsFile, LanguageManager::current());
@@ -116,6 +118,7 @@ AppContext::~AppContext()
     m_player.reset();
     m_subtitles.reset();
     m_details.reset();
+    m_fixMatch.reset();
     m_unmatched.reset();
     m_browse.reset();
     m_home.reset();
@@ -245,6 +248,11 @@ HomeViewModel &AppContext::home() const
 BrowseViewModel &AppContext::browse() const
 {
     return *m_browse;
+}
+
+FixMatchViewModel &AppContext::fixMatch() const
+{
+    return *m_fixMatch;
 }
 
 UnmatchedModel &AppContext::unmatched() const

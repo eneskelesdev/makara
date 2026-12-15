@@ -6,7 +6,7 @@ import QtQuick.Templates as T
 import Makara
 
 // Unmatched files (S-07, US-019; s07-unmatched): every file without a movie or series, with the reason, "Play" (works
-// without a match) and "Match" (matchRequested: the fix dialog of T-030). Extras follow in a closed group. "All files
+// without a match) and "Match" (matchRequested: FixMatchDialog, opened by AppShell). Extras follow in a closed group. "All files
 // are matched" when there is none. The ListView is the page's scroller (AppPage.flickable): a new library may have
 // thousands of rows here.
 //

@@ -331,6 +331,24 @@ std::expected<QList<GenreRecord>, Error> MetadataRepository::genres() const
     return result;
 }
 
+std::expected<std::optional<int>, Error> MetadataRepository::manualSeries(qint64 folderId,
+                                                                          const QString &seriesGroupKey) const
+{
+    auto query = m_database.prepare(
+        u"SELECT s.tmdb_id FROM media_files f JOIN episodes e ON e.id = f.episode_id JOIN series s ON s.id = "
+        u"e.series_id "
+        u"WHERE f.series_group_key = ? AND f.folder_id = ? AND f.manual_match = 1 ORDER BY f.id DESC LIMIT 1"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(seriesGroupKey);
+    query->addBindValue(folderId);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    return query->next() ? std::optional<int>(query->value(0).toInt()) : std::nullopt;
+}
+
 std::expected<int, Error> MetadataRepository::pruneOrphans()
 {
     int removed = 0;

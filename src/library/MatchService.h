@@ -13,6 +13,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <expected>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -67,6 +68,12 @@ public:
 //   ServerError) stops the run and leaves the remaining files pending; any other failure (unexpected answer, image or
 //   database error) leaves that group pending and goes on.
 //
+// - Files of a series group that was bound by hand earlier (a new episode of it) go to that series without a search.
+//
+// By hand (US-020, T-030): applyManualMatch() binds one file, or its whole series group, to a chosen TMDB record with
+// the same steps as above and locks it (manual_match = 1). Nothing is written to the files before everything is
+// fetched; it works alongside a run.
+//
 // Runs start with retryPending(); with Options::followTriggers it is called when the TMDB key has been loaded at start
 // and there is one (TmdbKeyProvider::loadedChanged), when a key was just validated (keyBecameValid) and after every
 // completed folder scan (ScanService::scanFinished). Without a loaded key retryPending() does nothing (rows stay
@@ -101,6 +108,22 @@ public:
     // Starts a run over every pending row (see class comment); queued if one is running.
     Q_INVOKABLE void retryPending();
 
+    // The files "Apply" binds together (US-020). Series: the episode files of the same series group; movie: the files
+    // of the same movie with the same parsed title and year (copies). Otherwise only the file itself; empty if it is
+    // gone.
+    [[nodiscard]] QList<MediaFileRecord> filesToFix(qint64 fileId, bool series) const;
+    // The file "Fix match" on a detail page stands for: of a movie / series made of several names, the one most likely
+    // wrong (not fixed by hand yet, parsed without a year); 0 if the item has no file.
+    [[nodiscard]] qint64 fileToFix(qint64 itemId, bool series) const;
+    // `done` gets movies.id / series.id, always later (never before this returns) and not after cancelManualMatch().
+    // false if another one is still being applied.
+    bool applyManualMatch(qint64 fileId, bool series, int tmdbId,
+                          std::function<void(const std::expected<qint64, Error> &)> done);
+    // Drops the manual match being applied: the files stay as they are.
+    void cancelManualMatch();
+    // Language of titles and texts: "tr" | "en".
+    [[nodiscard]] QString language() const;
+
     [[nodiscard]] MatchProgress matchState() const { return m_state; }
     [[nodiscard]] bool isIdle() const { return !m_state.running && !m_again; }
 
@@ -109,6 +132,8 @@ signals:
     // A run ended: `completed` false if it was stopped by a network problem (or the pending rows could not be read).
     // Also emitted (completed) by a run that found nothing pending.
     void runFinished(bool completed);
+    // Files were bound by hand.
+    void manualMatchApplied();
 
 private:
     struct Job;
@@ -121,28 +146,34 @@ private:
     // Network problems stop the run; other errors skip the group. Returns true if the run was stopped.
     bool handleError(const Job &job, const Error &error, const char *step);
     void setState(const MatchProgress &state);
-    [[nodiscard]] QString language() const;
 
     void runMovie(const std::shared_ptr<Job> &job);
     void searchMovie(const std::shared_ptr<Job> &job, const QStringList &titles);
+    void bindMovie(const std::shared_ptr<Job> &job, int tmdbId);
     void fetchMovie(const std::shared_ptr<Job> &job, int tmdbId);
     void storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDetails &details,
                     const std::optional<TmdbMovieDetails> &english);
     void runSeries(const std::shared_ptr<Job> &job);
     // The one series among `tmdbIds` that the library already has; 0 if none or several.
     [[nodiscard]] int knownSeries(const QList<int> &tmdbIds) const;
+    void bindSeries(const std::shared_ptr<Job> &job, int tmdbId);
     void fetchSeries(const std::shared_ptr<SeriesWork> &work);
     void storeSeries(const std::shared_ptr<SeriesWork> &work, const TmdbTvDetails &details,
                      const std::optional<TmdbTvDetails> &english);
     void fetchSeasons(const std::shared_ptr<SeriesWork> &work);
     void storeEpisodes(const std::shared_ptr<SeriesWork> &work);
+    void storeManualEpisodes(const SeriesWork &work);
+    void finishManual(const Job &job, const std::optional<Error> &error = std::nullopt);
+    // Removes movies / series no file belongs to any more, once nothing is being stored.
+    void pruneWhenIdle();
 
     // Calls `then` once the genre list of `kind` in the current language is stored (requested at most once per
     // language and kind); on an error the job ends through handleError() instead.
     void ensureGenres(TmdbMediaKind kind, const std::shared_ptr<Job> &job, std::function<void()> then);
     // Genre ids of a record that exist in the genres table (stores names the list did not have).
     [[nodiscard]] QList<int> storeGenres(const QList<TmdbGenre> &genres, const QList<TmdbGenre> &english);
-    void markFiles(const Job &job, const MatchUpdate &update);
+    // Automatic: problems are only logged. By hand: the first one is returned.
+    std::expected<void, Error> markFiles(const Job &job, MatchUpdate update);
 
     Database &m_database;
     TmdbClient &m_tmdb;
@@ -154,6 +185,8 @@ private:
 
     QList<std::shared_ptr<Job>> m_jobs;
     qsizetype m_nextJob = 0;
+    std::shared_ptr<Job> m_manual; // being applied by hand
+    bool m_prune = false;
     QString m_language;    // "tr" | "en" of the current run
     QString m_languageTag; // "tr-TR" | "en-US"
     bool m_again = false;  // a trigger arrived during the run

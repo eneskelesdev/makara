@@ -25,6 +25,8 @@ T.Popup {
     property bool acceptEnabled: true
     property bool acceptLoading: false
     property string acceptIconName: ""
+    // false: the owner closes the dialog once `accepted` has been carried out ("Apply" with a wait).
+    property bool acceptCloses: true
     // true: the focus starts on accept (a harmless default, "Resume") instead of reject.
     property bool acceptFocused: false
     // Optional third button between reject and accept ("Start over"); closes the dialog with `alternative`.
@@ -43,6 +45,10 @@ T.Popup {
     signal rejected
 
     function accept() {
+        if (!dialog.acceptCloses) {
+            dialog.accepted();
+            return;
+        }
         d.resolved = true;
         dialog.accepted();
         dialog.close();

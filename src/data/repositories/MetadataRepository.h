@@ -88,6 +88,9 @@ public:
     // episodes, genre links and "hidden from continue" rows cascade). Returns the number of movie + series rows
     // removed.
     [[nodiscard]] std::expected<int, Error> pruneOrphans();
+    // TMDB id of the series the group's files were bound to by hand (T-030); nullopt if none was.
+    [[nodiscard]] std::expected<std::optional<int>, Error> manualSeries(qint64 folderId,
+                                                                        const QString &seriesGroupKey) const;
 
 private:
     [[nodiscard]] std::expected<void, Error> replaceGenres(const QString &deleteSql, const QString &insertSql,

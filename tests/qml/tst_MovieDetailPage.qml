@@ -181,6 +181,9 @@ Item {
             tryCompare(page.moreMenu, "opened", true);
             mouseClick(page.moreMenu.itemAt(1));
             compare(fixSpy.count, 1);
+            tryCompare(shell.fixMatchDialog, "opened", true);
+            shell.fixMatchDialog.reject();
+            tryCompare(shell.fixMatchDialog, "visible", false);
             tryCompare(page.moreMenu, "visible", false);
             compare(page.moreMenu.itemAt(0).text, qsTrId("mark_unwatched"));
         }

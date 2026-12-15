@@ -104,6 +104,16 @@ void Router::openSeries(qint64 id)
     pushDetail({.page = Page::Series, .properties = {{QStringLiteral("itemId"), id}}});
 }
 
+void Router::replaceItem(qint64 id, bool series)
+{
+    QList<Entry> target = m_stack;
+    if (currentPage() == Page::Movie || currentPage() == Page::Series) {
+        target.removeLast();
+    }
+    target.append({.page = series ? Page::Series : Page::Movie, .properties = {{QStringLiteral("itemId"), id}}});
+    setStack(target);
+}
+
 void Router::openUnmatched()
 {
     setStack({homeEntry(), {.page = Page::Unmatched, .properties = {}}});

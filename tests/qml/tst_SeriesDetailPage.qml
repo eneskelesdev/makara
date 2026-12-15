@@ -256,6 +256,9 @@ Item {
             tryCompare(page.moreMenu, "opened", true);
             mouseClick(page.moreMenu.itemAt(0));
             compare(spy.count, 1);
+            tryCompare(shell.fixMatchDialog, "opened", true);
+            shell.fixMatchDialog.reject();
+            tryCompare(shell.fixMatchDialog, "visible", false);
         }
 
         function test_keyboard() {

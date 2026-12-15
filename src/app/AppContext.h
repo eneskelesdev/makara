@@ -32,6 +32,7 @@ class ScanService;
 class SecretStore;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
+class FixMatchViewModel;
 class UnmatchedModel;
 class VolumeSource;
 class WatchStateService;
@@ -115,6 +116,8 @@ public:
     [[nodiscard]] HomeViewModel &home() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
     [[nodiscard]] BrowseViewModel &browse() const;
+    // The "Fix match" dialog (T-030; QML singleton `FixMatch`).
+    [[nodiscard]] FixMatchViewModel &fixMatch() const;
     // The Unmatched page (T-029; QML singleton `Unmatched`).
     [[nodiscard]] UnmatchedModel &unmatched() const;
     // The movie / series detail pages (T-020, T-021; QML singleton `Details`).
@@ -145,6 +148,7 @@ private:
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<UnmatchedModel> m_unmatched;
+    std::unique_ptr<FixMatchViewModel> m_fixMatch;
     std::unique_ptr<DetailsViewModel> m_details;
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;

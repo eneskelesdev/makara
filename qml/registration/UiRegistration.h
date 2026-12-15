@@ -8,6 +8,7 @@
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
+#include "ui/FixMatchViewModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
@@ -208,6 +209,26 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->unmatched(), QJSEngine::CppOwnership);
         return &context->unmatched();
+    }
+};
+
+// Singleton `FixMatch`: the "Fix match" dialog (FixMatchViewModel). There is none without an AppContext.
+struct FixMatchSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(FixMatchViewModel)
+    QML_NAMED_ELEMENT(FixMatch)
+    QML_SINGLETON
+
+public:
+    static FixMatchViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->fixMatch(), QJSEngine::CppOwnership);
+        return &context->fixMatch();
     }
 };
 

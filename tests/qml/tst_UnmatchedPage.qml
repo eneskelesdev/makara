@@ -60,6 +60,13 @@ Item {
             return id;
         }
 
+        // "Match" opens the fix dialog (T-030).
+        function closeFixDialog() {
+            tryCompare(shell.fixMatchDialog, "opened", true);
+            shell.fixMatchDialog.reject();
+            tryCompare(shell.fixMatchDialog, "visible", false);
+        }
+
         function open() {
             TestEnv.refreshLibrary();
             Router.openUnmatched();
@@ -102,6 +109,7 @@ Item {
             mouseClick(row(0).fileRow.matchButton);
             compare(matchSpy.count, 1);
             compare(matchSpy.signalArguments[0][0], first);
+            closeFixDialog();
             mouseClick(row(0).fileRow.playButton);
             compare(current().objectName, "playerScreen");
             compare(current().fileId, first);
@@ -179,6 +187,8 @@ Item {
             verify(row(1).fileRow.matchButton.activeFocus, "Down did not move to the next row");
             keyClick(Qt.Key_Return);
             compare(matchSpy.count, 1);
+            closeFixDialog();
+            verify(row(1).fileRow.matchButton.activeFocus, "the dialog did not give the focus back");
             keyClick(Qt.Key_End);
             compare(page.list.currentIndex, 29);
             const last = page.list.currentItem;

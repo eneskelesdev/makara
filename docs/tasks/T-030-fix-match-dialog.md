@@ -1,6 +1,6 @@
 # T-030: Eşleşme düzeltme diyaloğu: TMDB'de ara, uygula (film / dizi grubu), elle kilit
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 7
 - **Story:** US-020
 - **Bağımlılık:** T-029, T-015
@@ -10,14 +10,14 @@ Kullanıcı yanlış eşleşmiş ya da eşleşmemiş bir öğeyi TMDB'de arayıp
 taramada korunsun.
 
 ## Kabul kriterleri
-- [ ] Diyalog (720 px) Eşleşmeyenler'deki "Eşleştir" ve detay sayfasındaki "Eşleşmeyi düzelt" ile açılır; tür (Film/Dizi segmented), ad ve yıl alanları mevcut ayrıştırma sonucuyla dolu gelir.
-- [ ] "Ara" TMDB'de arar; ≤5 sn içinde en fazla 20 sonuç poster, ad, yıl ve kısa özetle listelenir (sahte sunucu testi); aranırken skeleton satırlar.
-- [ ] Film sonucu seçilip "Uygula" → öğenin metadata ve görselleri ≤5 sn içinde güncellenir, detay sayfası ve raflar yeni bilgiyi gösterir; `manual_match=1`.
-- [ ] Dizi sonucu seçilip "Uygula" → aynı `series_group_key`'e sahip (aynı ayrıştırılmış dizi adı + aynı dizi kök klasörü) tüm bölümler yeni diziye bağlanır; bölüm bilgileri yeni diziden çekilir (sahte sunucu testi). Diyalogda bu davranışı açıklayan not görünür.
-- [ ] Elle düzeltilmiş öğeler yeniden taramada ve otomatik eşleştirmede değişmez (test).
-- [ ] Düzeltme sonrası öğenin ilerleme ve izlendi kayıtları korunur (test: `playback_state` aynı).
-- [ ] Sonuç yoksa "Sonuç bulunamadı" mesajı, diyalog açık kalır; ağ yok / anahtar yok / anahtar geçersiz ise nedeni belirten hata, diyalog açık kalır (sahte sunucu modları).
-- [ ] "İptal" (ya da Esc) hiçbir değişiklik yapmaz.
+- [x] Diyalog (720 px) Eşleşmeyenler'deki "Eşleştir" ve detay sayfasındaki "Eşleşmeyi düzelt" ile açılır; tür (Film/Dizi segmented), ad ve yıl alanları mevcut ayrıştırma sonucuyla dolu gelir.
+- [x] "Ara" TMDB'de arar; ≤5 sn içinde en fazla 20 sonuç poster, ad, yıl ve kısa özetle listelenir (sahte sunucu testi); aranırken skeleton satırlar.
+- [x] Film sonucu seçilip "Uygula" → öğenin metadata ve görselleri ≤5 sn içinde güncellenir, detay sayfası ve raflar yeni bilgiyi gösterir; `manual_match=1`.
+- [x] Dizi sonucu seçilip "Uygula" → aynı `series_group_key`'e sahip (aynı ayrıştırılmış dizi adı + aynı dizi kök klasörü) tüm bölümler yeni diziye bağlanır; bölüm bilgileri yeni diziden çekilir (sahte sunucu testi). Diyalogda bu davranışı açıklayan not görünür.
+- [x] Elle düzeltilmiş öğeler yeniden taramada ve otomatik eşleştirmede değişmez (test).
+- [x] Düzeltme sonrası öğenin ilerleme ve izlendi kayıtları korunur (test: `playback_state` aynı).
+- [x] Sonuç yoksa "Sonuç bulunamadı" mesajı, diyalog açık kalır; ağ yok / anahtar yok / anahtar geçersiz ise nedeni belirten hata, diyalog açık kalır (sahte sunucu modları).
+- [x] "İptal" (ya da Esc) hiçbir değişiklik yapmaz.
 
 ## Teknik notlar
 - Tasarım: `s07-unmatched.html` (film sonuçları, dizi grup notu, aranıyor, sonuç yok, ağ yok, anahtar geçersiz, uygulanıyor).
@@ -32,7 +32,17 @@ taramada korunsun.
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- `MatchService::applyManualMatch/cancelManualMatch/filesToFix/fileToFix`, `FixMatchViewModel` (QML `FixMatch`), `FixMatchDialog.qml`
+  (`AppShell` içinde tek örnek), `Router::replaceItem`, `AppDialog.acceptCloses`. Her şey indirilene kadar dosyalara yazılmaz;
+  hata ya da iptal hiçbir dosyayı değiştirmez. Sonra kullanılmayan film/dizi satırları silinir.
+- Film: aynı filme bağlı, aynı ad ve yıllı kopyalar birlikte taşınır. Dizi: aynı klasördeki aynı `series_group_key`.
+- Detay sayfasından açılınca, öğe birkaç gruptan oluşuyorsa elle düzeltilmemiş ve yılsız olan grup seçilir; pencerede dosya adı
+  görünür. Uygulanınca detay sayfasının yerini yeni öğeninki alır.
+- Ek: elle düzeltilmiş gruba sonradan gelen bölüm, aramadan aynı diziye bağlanır. Elle eşleştirilen ekstra kütüphane öğesi olur.
+- Sapma: yıl alanı 96 yerine 116 px ("İsteğe bağlı" sığmıyordu); alçak pencerede sonuç listesi 340 px'ten kısa.
+- Sınır: adında bölüm numarası olmayan dosya diziye S1 B0 olarak, dosya adıyla eklenir (pencerede sezon/bölüm alanı yok).
+- Testler: `tst_match_service` (ayrı `tst_manual_match` yerine; aynı düzenek), `tst_FixMatchDialog`.
+- Elle doğrulama: gerçek TMDB ile ara ve uygula (posterler, süre); ikonlar (test çiziminde görünmüyor).
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

@@ -11,9 +11,11 @@
 #include "net/ImageCache.h"
 #include "net/TmdbClient.h"
 
+#include <QFileInfo>
 #include <QTimer>
 
 #include <algorithm>
+#include <tuple>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -24,6 +26,10 @@ struct MatchService::Job
     QString query; // parsed title (movie) / series name
     std::optional<int> year;
     QList<MediaFileRecord> files;
+    bool manual = false; // applyManualMatch()
+    bool cancelled = false;
+    qint64 itemId = 0; // movies.id / series.id the files were bound to
+    std::function<void(const std::expected<qint64, Error> &)> done;
 };
 
 struct MatchService::SeriesWork
@@ -47,6 +53,7 @@ struct MatchService::SeriesWork
     QHash<int, TmdbSeasonDetails> seasons; // interface language
     QHash<int, TmdbSeasonDetails> english; // en-US, only for seasons with blank texts
     qsizetype nextTarget = 0;
+    QList<std::pair<qint64, EpisodeRecord>> prepared; // by hand: file id and episode, written together at the end
 };
 
 namespace {
@@ -229,7 +236,7 @@ void MatchService::startRun()
         auto &job = byKey[key];
         if (!job) {
             job = std::make_shared<Job>(
-                Job{.movie = movie, .query = file.parsedTitle, .year = std::nullopt, .files = {}});
+                Job{.movie = movie, .query = file.parsedTitle, .year = std::nullopt, .files = {}, .done = {}});
             jobs.append(job);
         }
         if (!job->year && file.parsedYear) {
@@ -270,6 +277,10 @@ void MatchService::nextJob()
 
 void MatchService::finishJob(const Job &job)
 {
+    if (job.manual) {
+        finishManual(job);
+        return;
+    }
     MatchProgress state = m_state;
     state.done = std::min(state.total, state.done + static_cast<int>(job.files.size()));
     setState(state);
@@ -283,6 +294,9 @@ void MatchService::finishRun(bool completed)
     m_nextJob = 0;
     qCInfo(lcScan) << "match: run" << (completed ? "finished" : "stopped") << m_state.done << "/" << m_state.total;
     setState(MatchProgress{.running = false, .done = m_state.done, .total = m_state.total});
+    if (m_prune) {
+        pruneWhenIdle();
+    }
     emit runFinished(completed);
     if (m_again) {
         m_again = false;
@@ -292,6 +306,11 @@ void MatchService::finishRun(bool completed)
 
 bool MatchService::handleError(const Job &job, const Error &error, const char *step)
 {
+    if (job.manual) {
+        qCWarning(lcScan).noquote() << "match: by hand:" << step << "failed for" << job.query << "-" << describe(error);
+        finishManual(job, error);
+        return false;
+    }
     if (isNetworkProblem(error.code)) {
         qCWarning(lcScan).noquote() << "match: stopped at" << step << "for" << job.query << "-" << describe(error)
                                     << "; remaining files stay pending";
@@ -304,13 +323,130 @@ bool MatchService::handleError(const Job &job, const Error &error, const char *s
     return false;
 }
 
-void MatchService::markFiles(const Job &job, const MatchUpdate &update)
+std::expected<void, Error> MatchService::markFiles(const Job &job, MatchUpdate update)
 {
+    update.manual = job.manual;
     for (const MediaFileRecord &file : job.files) {
+        if (job.manual) {
+            if (auto done = m_files.setMatch(file.id, update); !done) {
+                return done;
+            }
+            continue;
+        }
         if (auto done = m_files.setAutoMatch(file.id, update); !done) {
             qCWarning(lcScan).noquote() << "match: cannot store the result of file" << file.id
                                         << describe(done.error());
         }
+    }
+    return {};
+}
+
+// ----------------------------------------------------------------------------------------------------------- by hand
+
+QList<MediaFileRecord> MatchService::filesToFix(qint64 fileId, bool series) const
+{
+    const auto found = m_files.find(fileId);
+    if (!found || !*found) {
+        return {};
+    }
+    const MediaFileRecord &file = **found;
+    if (series && file.parsedKind == ParsedKind::Episode && !file.seriesGroupKey.isEmpty()) {
+        if (const auto group = m_files.listByGroup(file.folderId, file.seriesGroupKey); group && !group->isEmpty()) {
+            return *group;
+        }
+    }
+    if (!series && file.movieId) {
+        if (auto copies = m_files.listByMovie(*file.movieId); copies) {
+            copies->removeIf([&file](const MediaFileRecord &other) {
+                return other.id != file.id &&
+                       (TextNormalize::foldKey(other.parsedTitle) != TextNormalize::foldKey(file.parsedTitle) ||
+                        other.parsedYear != file.parsedYear);
+            });
+            return *copies;
+        }
+    }
+    return {file};
+}
+
+qint64 MatchService::fileToFix(qint64 itemId, bool series) const
+{
+    const auto files = series ? m_files.listBySeries(itemId) : m_files.listByMovie(itemId);
+    if (!files || files->isEmpty()) {
+        return 0;
+    }
+    return std::ranges::min_element(*files, {},
+                                    [](const MediaFileRecord &file) {
+                                        return std::tuple(file.presence == FilePresence::Missing, file.manualMatch,
+                                                          file.parsedYear.has_value());
+                                    })
+        ->id;
+}
+
+bool MatchService::applyManualMatch(qint64 fileId, bool series, int tmdbId,
+                                    std::function<void(const std::expected<qint64, Error> &)> done)
+{
+    if (m_manual) {
+        return false;
+    }
+    auto job = std::make_shared<Job>();
+    job->movie = !series;
+    job->manual = true;
+    job->files = filesToFix(fileId, series);
+    job->query = u"file %1"_s.arg(fileId);
+    job->done = std::move(done);
+    m_manual = job;
+    if (!m_state.running) {
+        m_language = language();
+        m_languageTag = TmdbClient::languageTag(m_language);
+    }
+    QTimer::singleShot(0, this, [this, job, tmdbId] {
+        if (job->files.isEmpty()) {
+            finishManual(*job, Error{.code = ErrorCode::NotFound, .detail = u"the file is gone"_s});
+        } else if (!m_keys.hasKey()) {
+            finishManual(*job, Error{.code = ErrorCode::Unauthorized, .detail = u"no TMDB key"_s});
+        } else if (job->movie) {
+            bindMovie(job, tmdbId);
+        } else {
+            bindSeries(job, tmdbId);
+        }
+    });
+    return true;
+}
+
+void MatchService::cancelManualMatch()
+{
+    if (m_manual) {
+        m_manual->cancelled = true;
+        m_manual.reset();
+    }
+}
+
+void MatchService::finishManual(const Job &job, const std::optional<Error> &error)
+{
+    if (m_manual.get() == &job) {
+        m_manual.reset();
+    }
+    pruneWhenIdle();
+    if (job.cancelled) {
+        return;
+    }
+    if (error) {
+        job.done(std::unexpected(*error));
+        return;
+    }
+    qCInfo(lcScan) << "match:" << job.files.size() << "files bound by hand";
+    emit manualMatchApplied();
+    job.done(job.itemId);
+}
+
+void MatchService::pruneWhenIdle()
+{
+    m_prune = m_state.running || m_manual;
+    if (m_prune) {
+        return;
+    }
+    if (auto pruned = m_metadata.pruneOrphans(); !pruned) {
+        qCWarning(lcScan).noquote() << "match: cannot remove unused metadata:" << describe(pruned.error());
     }
 }
 
@@ -420,14 +556,26 @@ void MatchService::searchMovie(const std::shared_ptr<Job> &job, const QStringLis
                 finishJob(*job);
                 return;
             }
-            const auto existing = m_metadata.movieByTmdbId(decision.id);
-            if (existing && *existing && (*existing)->metaLanguage == m_languageTag) {
-                markFiles(*job, matchedMovie((*existing)->id));
-                finishJob(*job);
-                return;
-            }
-            fetchMovie(job, decision.id);
+            bindMovie(job, decision.id);
         });
+}
+
+void MatchService::bindMovie(const std::shared_ptr<Job> &job, int tmdbId)
+{
+    const auto existing = m_metadata.movieByTmdbId(tmdbId);
+    if (!existing || !*existing || (*existing)->metaLanguage != m_languageTag) {
+        fetchMovie(job, tmdbId);
+        return;
+    }
+    job->itemId = (*existing)->id;
+    if (!job->cancelled) {
+        auto stored = m_database.transaction([&] { return markFiles(*job, matchedMovie(job->itemId)); });
+        if (!stored) {
+            handleError(*job, stored.error(), "storing the match");
+            return;
+        }
+    }
+    finishJob(*job);
 }
 
 void MatchService::fetchMovie(const std::shared_ptr<Job> &job, int tmdbId)
@@ -482,6 +630,10 @@ void MatchService::storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDe
                         handleError(*job, backdropFile.error(), "backdrop");
                         return;
                     }
+                    if (job->cancelled) {
+                        finishJob(*job);
+                        return;
+                    }
                     const TmdbMovieDetails empty;
                     const TmdbMovieDetails &en = english ? *english : empty;
                     MovieRecord record{
@@ -505,8 +657,8 @@ void MatchService::storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDe
                         if (!id) {
                             return std::unexpected(id.error());
                         }
-                        markFiles(*job, matchedMovie(*id));
-                        return {};
+                        job->itemId = *id;
+                        return markFiles(*job, matchedMovie(*id));
                     });
                     if (!stored) {
                         handleError(*job, stored.error(), "storing the movie");
@@ -543,6 +695,12 @@ void MatchService::runSeries(const std::shared_ptr<Job> &job)
         finishJob(*job);
         return;
     }
+    // A new file of a group that was fixed by hand belongs to the series chosen then.
+    const MediaFileRecord &file = job->files.first();
+    if (const auto chosen = m_metadata.manualSeries(file.folderId, file.seriesGroupKey); chosen && *chosen) {
+        bindSeries(job, **chosen);
+        return;
+    }
     m_tmdb.searchTv(job->query, job->year, m_language)
         .then(this, [this, job](const TmdbClient::Result<TmdbSearchPage> &page) {
             if (!page) {
@@ -560,19 +718,24 @@ void MatchService::runSeries(const std::shared_ptr<Job> &job)
                 finishJob(*job);
                 return;
             }
-            auto work = std::make_shared<SeriesWork>();
-            work->job = job;
-            work->tmdbId = decision.id;
-            const bool assumed =
-                std::ranges::any_of(job->files, [](const MediaFileRecord &f) { return f.parsedSeasonAssumed; });
-            const auto existing = m_metadata.seriesByTmdbId(decision.id);
-            if (!assumed && existing && *existing && (*existing)->metaLanguage == m_languageTag) {
-                work->seriesId = (*existing)->id;
-                fetchSeasons(work);
-                return;
-            }
-            fetchSeries(work);
+            bindSeries(job, decision.id);
         });
+}
+
+void MatchService::bindSeries(const std::shared_ptr<Job> &job, int tmdbId)
+{
+    auto work = std::make_shared<SeriesWork>();
+    work->job = job;
+    work->tmdbId = tmdbId;
+    const bool assumed =
+        std::ranges::any_of(job->files, [](const MediaFileRecord &f) { return f.parsedSeasonAssumed; });
+    const auto existing = m_metadata.seriesByTmdbId(tmdbId);
+    if (!assumed && existing && *existing && (*existing)->metaLanguage == m_languageTag) {
+        work->seriesId = (*existing)->id;
+        fetchSeasons(work);
+        return;
+    }
+    fetchSeries(work);
 }
 
 void MatchService::fetchSeries(const std::shared_ptr<SeriesWork> &work)
@@ -745,6 +908,10 @@ void MatchService::fetchSeasons(const std::shared_ptr<SeriesWork> &work)
 void MatchService::storeEpisodes(const std::shared_ptr<SeriesWork> &work)
 {
     if (work->nextTarget >= work->targets.size()) {
+        if (work->job->manual) {
+            storeManualEpisodes(*work);
+            return;
+        }
         qCInfo(lcScan).noquote() << "match: series" << work->job->query << "-> tmdb" << work->tmdbId;
         finishJob(*work->job);
         return;
@@ -773,6 +940,11 @@ void MatchService::storeEpisodes(const std::shared_ptr<SeriesWork> &work)
                       .runtimeMin = episode.runtime ? episode.runtime : (found ? work->fallbackRuntime : std::nullopt),
                       .stillFile = stillFile.value_or(QString()),
                   };
+                  if (work->job->manual) {
+                      work->prepared.append({target.fileId, record});
+                      storeEpisodes(work);
+                      return;
+                  }
                   auto stored = m_database.transaction([&]() -> std::expected<void, Error> {
                       auto id = m_metadata.upsertEpisode(record);
                       if (!id) {
@@ -790,4 +962,37 @@ void MatchService::storeEpisodes(const std::shared_ptr<SeriesWork> &work)
                   }
                   storeEpisodes(work);
               });
+}
+
+void MatchService::storeManualEpisodes(const SeriesWork &work)
+{
+    Job &job = *work.job;
+    if (!job.cancelled) {
+        auto stored = m_database.transaction([&]() -> std::expected<void, Error> {
+            for (auto [fileId, record] : work.prepared) {
+                record.seriesId = work.seriesId;
+                if (record.title.isEmpty() && record.episode == 0) {
+                    // The name has no episode number: the file name is all there is to show.
+                    const auto file = std::ranges::find(job.files, fileId, &MediaFileRecord::id);
+                    record.title = cleanMediaTitle(QFileInfo(file->relPath).completeBaseName());
+                }
+                auto id = m_metadata.upsertEpisode(record);
+                if (!id) {
+                    return std::unexpected(id.error());
+                }
+                MatchUpdate update = matchedEpisode(*id);
+                update.manual = true;
+                if (auto bound = m_files.setMatch(fileId, update); !bound) {
+                    return bound;
+                }
+            }
+            return {};
+        });
+        if (!stored) {
+            handleError(job, stored.error(), "storing the episodes");
+            return;
+        }
+        job.itemId = work.seriesId;
+    }
+    finishJob(job);
 }

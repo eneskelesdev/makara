@@ -56,6 +56,7 @@ UnmatchedModel::UnmatchedModel(Database &database, FolderService &folders, ScanS
     connect(&scans, &ScanService::scanStateChanged, this, &UnmatchedModel::scheduleRefresh);
     connect(&matches, &MatchService::matchStateChanged, this, &UnmatchedModel::scheduleRefresh);
     connect(&matches, &MatchService::runFinished, this, &UnmatchedModel::scheduleRefresh);
+    connect(&matches, &MatchService::manualMatchApplied, this, &UnmatchedModel::scheduleRefresh);
 }
 
 int UnmatchedModel::rowCount(const QModelIndex &parent) const

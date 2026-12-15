@@ -14,6 +14,7 @@ FocusScope {
     readonly property alias stack: stack
     readonly property alias topBar: topBar
     readonly property alias toast: toast
+    readonly property alias fixMatchDialog: fixMatchDialog
     readonly property AppPage currentPage: stack.currentItem as AppPage
     readonly property bool compact: shell.width < Theme.compactBreakpoint
 
@@ -47,6 +48,20 @@ FocusScope {
         }
 
         target: shell.currentPage
+        ignoreUnknownSignals: true
+    }
+
+    // "Match" on the Unmatched page, "Fix match" in the menus of the detail pages.
+    Connections {
+        function onFixMatchRequested(itemId: real) {
+            FixMatch.openItem(itemId, Router.currentPage === Router.Series);
+        }
+
+        function onMatchRequested(fileId: real) {
+            FixMatch.openFile(fileId);
+        }
+
+        target: stack.currentItem
         ignoreUnknownSignals: true
     }
 
@@ -104,6 +119,12 @@ FocusScope {
         popExit: null
         replaceEnter: null
         replaceExit: null
+    }
+
+    FixMatchDialog {
+        id: fixMatchDialog
+
+        objectName: "fixMatchDialog"
     }
 
     Toast {

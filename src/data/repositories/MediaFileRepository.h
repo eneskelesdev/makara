@@ -5,6 +5,7 @@
 
 #include <QList>
 #include <QString>
+#include <QVariantList>
 
 #include <expected>
 #include <optional>
@@ -90,7 +91,7 @@ public:
     // folders that are Online (US-021, US-030, US-033).
     [[nodiscard]] std::expected<void, Error> setPresence(const QList<qint64> &fileIds, FilePresence presence);
     // NotFound if there is no such file. Writes manual_match = match.manual, so it overwrites a manual match: only for
-    // a match made by hand (T-030). Automatic matching uses setAutoMatch().
+    // a match made by hand (T-030), which also makes an extra a library item. Automatic matching uses setAutoMatch().
     [[nodiscard]] std::expected<void, Error> setMatch(qint64 fileId, const MatchUpdate &match);
     // Automatic match result (T-015): like setMatch() with manual = false, but only if the row is not a manual match
     // (`WHERE manual_match = 0`; match.manual is ignored). Returns whether a row was changed (false: no such file, or
@@ -100,6 +101,12 @@ public:
     // id.
     [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listPending() const;
 
+    // Episode files of one series group (US-020: same parsed series name and series root folder), by rel_path.
+    [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listByGroup(qint64 folderId,
+                                                                           const QString &seriesGroupKey) const;
+    // Files matched to the movie / to an episode of the series, by id.
+    [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listByMovie(qint64 movieId) const;
+    [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listBySeries(qint64 seriesId) const;
     [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listByFolder(qint64 folderId) const; // by rel_path
     // Number of rows of the folder (present and missing).
     [[nodiscard]] std::expected<int, Error> countByFolder(qint64 folderId) const;
@@ -108,6 +115,10 @@ public:
                                                                                   const QString &relPath) const;
 
 private:
+    // Rows of `SELECT ... FROM media_files <where>` with `values` bound in order.
+    [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> list(const QString &where,
+                                                                    const QVariantList &values) const;
+
     Database &m_database;
     const Clock &m_clock;
 };
