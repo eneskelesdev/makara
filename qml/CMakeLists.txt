@@ -36,6 +36,7 @@ qt_add_qml_module(makara_qml
         components/EpisodeRow.qml
         components/FocusRing.qml
         components/Hero.qml
+        components/HoverShadow.qml
         components/IconButton.qml
         components/MetaRow.qml
         components/NavTab.qml

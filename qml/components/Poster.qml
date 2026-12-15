@@ -106,9 +106,8 @@ Item {
             objectName: "posterShadow"
             anchors.fill: face
             active: poster.hovered
-            sourceComponent: ElevationShadow {
-                level: 1
-                source: face
+            sourceComponent: HoverShadow {
+                radius: Theme.radiusSm
             }
         }
 

@@ -54,6 +54,9 @@ T.Menu {
     //% "Context menu"
     title: qsTrId("ctx_menu")
     padding: Theme.menuPadding
+    // Opened at the right or bottom edge of the window the menu moves in. Without margins Qt squeezes it into the room
+    // that is left and cuts the texts off.
+    margins: Theme.space2
     implicitWidth: Math.max(Theme.menuMinWidth, menu.contentWidth + menu.leftPadding + menu.rightPadding)
     implicitHeight: menu.contentHeight + menu.topPadding + menu.bottomPadding
     onActionsChanged: menu.rebuild()

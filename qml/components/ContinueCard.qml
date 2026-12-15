@@ -82,9 +82,8 @@ Item {
             objectName: "cardShadow"
             anchors.fill: face
             active: card.hovered
-            sourceComponent: ElevationShadow {
-                level: 1
-                source: face
+            sourceComponent: HoverShadow {
+                radius: Theme.radiusSm
             }
         }
 
