@@ -22,6 +22,7 @@ class HomeViewModel;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class PlayerController;
 class QNetworkAccessManager;
 class Router;
 class ScanService;
@@ -107,6 +108,8 @@ public:
     [[nodiscard]] BrowseViewModel &browse() const;
     // The movie / series detail pages (T-020, T-021; QML singleton `Details`).
     [[nodiscard]] DetailsViewModel &details() const;
+    // The player's rules (T-022; QML singleton `Player`).
+    [[nodiscard]] PlayerController &player() const;
 
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
@@ -128,4 +131,5 @@ private:
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<DetailsViewModel> m_details;
+    std::unique_ptr<PlayerController> m_player;
 };

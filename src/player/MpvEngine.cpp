@@ -10,6 +10,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <utility>
 
 #include <mpv/client.h>
 
@@ -52,7 +53,13 @@ MpvEngine::MpvEngine(MpvController *controller, QObject *parent)
     Q_ASSERT(controller != nullptr && controller->mpv() != nullptr);
 
     connect(controller, &MpvController::propertyChanged, this, &MpvEngine::onPropertyChanged, Qt::QueuedConnection);
-    connect(controller, &MpvController::fileLoaded, this, &MpvEngine::fileLoaded, Qt::QueuedConnection);
+    connect(
+        controller, &MpvController::fileLoaded, this,
+        [this] {
+            m_fileLoaded = true;
+            emit fileLoaded();
+        },
+        Qt::QueuedConnection);
     connect(controller, &MpvController::videoReconfig, this, &MpvEngine::onVideoReconfig, Qt::QueuedConnection);
 
     m_endFileClient = mpv_create_weak_client(controller->mpv(), "makara-end-file");
@@ -143,13 +150,28 @@ QList<TrackInfo> MpvEngine::tracksFromNode(const QVariant &trackList)
         track.external = map.value(QStringLiteral("external")).toBool();
         track.isDefault = map.value(QStringLiteral("default")).toBool();
         track.externalPath = map.value(QStringLiteral("external-filename")).toString();
+        track.selected = map.value(QStringLiteral("selected")).toBool();
         tracks.append(track);
     }
     return tracks;
 }
 
+void MpvEngine::setRenderReady(bool ready)
+{
+    m_renderReady = ready;
+    if (ready && m_pendingLoad) {
+        const PendingLoad pending = *std::exchange(m_pendingLoad, std::nullopt);
+        load(pending.path, pending.startSeconds);
+    }
+}
+
 void MpvEngine::load(const QString &path, double startSeconds)
 {
+    if (!m_renderReady) {
+        qCDebug(lcPlayer) << "load waits for the render context:" << path;
+        m_pendingLoad = PendingLoad{.path = path, .startSeconds = startSeconds};
+        return;
+    }
     // A new file: forget the previous file's stream facts (GL info and the requested hwdec stay).
     PlaybackDiagnostics next;
     next.hwdecRequested = m_diagnostics.hwdecRequested;
@@ -160,6 +182,7 @@ void MpvEngine::load(const QString &path, double startSeconds)
     m_duration = 0.0;
     m_containerFps = 0.0;
     m_estimatedFps = 0.0;
+    m_fileLoaded = false;
     m_sinceLoad.start();
     updateDiagnostics(next);
 
@@ -233,6 +256,7 @@ void MpvEngine::addExternalSubtitle(const QString &path, bool select)
 
 void MpvEngine::stop()
 {
+    m_pendingLoad.reset();
     commandAsync({QStringLiteral("stop")});
 }
 
@@ -328,7 +352,8 @@ void MpvEngine::onVideoReconfig()
 {
     // MPV_EVENT_VIDEO_RECONFIG: the first decoded frame has reached the video output (later ones: size/format
     // changes). Only the first after load() counts; it arrives queued, so the value includes the hop to this thread.
-    if (!m_sinceLoad.isValid() || m_diagnostics.firstFrameMs >= 0) {
+    // Before the new file's file-loaded it is a late event of the replaced file.
+    if (!m_sinceLoad.isValid() || !m_fileLoaded || m_diagnostics.firstFrameMs >= 0) {
         return;
     }
     PlaybackDiagnostics next = m_diagnostics;

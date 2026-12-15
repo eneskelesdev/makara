@@ -20,6 +20,14 @@ Router::Entry homeEntry()
     return {.page = Router::Page::Home, .properties = {}};
 }
 
+Router::Entry playerEntry(const PlayRequest &request)
+{
+    return {.page = Router::Page::Player,
+            .properties = {{QStringLiteral("filePath"), request.filePath},
+                           {QStringLiteral("startPosition"), request.startSeconds},
+                           {QStringLiteral("title"), request.title}}};
+}
+
 bool isSection(Router::Page page)
 {
     switch (page) {
@@ -63,7 +71,7 @@ void Router::start(const QString &initialFile)
 {
     QList<Entry> target{homeEntry()};
     if (!initialFile.isEmpty()) {
-        target.append({.page = Page::Player, .properties = {{QStringLiteral("filePath"), initialFile}}});
+        target.append(playerEntry({.filePath = initialFile}));
     }
     setStack(target);
 }
@@ -116,27 +124,14 @@ void Router::openSettings(const QString &section)
     setStack({homeEntry(), {.page = Page::Settings, .properties = {{QStringLiteral("section"), effective}}}});
 }
 
-void Router::openPlayer(const QString &filePath)
-{
-    showPlayer({.page = Page::Player, .properties = {{QStringLiteral("filePath"), filePath}}});
-}
-
 void Router::play(const PlayRequest &request)
 {
-    showPlayer({.page = Page::Player,
-                .properties = {{QStringLiteral("filePath"), request.filePath},
-                               {QStringLiteral("startPosition"), request.startSeconds}}});
+    pushDetail(playerEntry(request));
 }
 
-void Router::showPlayer(const Entry &player)
+void Router::playFile(const QString &filePath)
 {
-    if (currentPage() == Page::Player) {
-        QList<Entry> target = m_stack;
-        target.last() = player;
-        setStack(target);
-        return;
-    }
-    pushDetail(player);
+    play({.filePath = filePath});
 }
 
 bool Router::back()
@@ -231,7 +226,12 @@ void Router::pushDetail(const Entry &entry)
         return;
     }
     QList<Entry> target = m_stack.isEmpty() ? QList<Entry>{homeEntry()} : m_stack;
-    target.append(entry);
+    if (target.constLast().page == Page::Player) {
+        target.removeLast();
+    }
+    if (target.isEmpty() || target.constLast() != entry) {
+        target.append(entry);
+    }
     setStack(target);
 }
 

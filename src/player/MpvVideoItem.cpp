@@ -24,6 +24,9 @@ MpvVideoItem::MpvVideoItem(QQuickItem *parent)
     , m_engine(std::make_unique<MpvEngine>(mpvController()))
 {
     QQmlEngine::setObjectOwnership(m_engine.get(), QQmlEngine::CppOwnership);
+    // MpvQt emits `ready` once its render context exists (see MpvEngine::setRenderReady).
+    m_engine->setRenderReady(false);
+    connect(this, &MpvAbstractItem::ready, m_engine.get(), [engine = m_engine.get()] { engine->setRenderReady(true); });
     m_engine->applyOptions(MpvEngine::startupOptions(HwdecConfig::effective()));
 }
 

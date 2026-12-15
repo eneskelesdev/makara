@@ -3,17 +3,19 @@ import QtQuick
 import QtQuick.Templates as T
 import Makara
 
-// The player as a page of the shell (Router.openPlayer): covers the whole window (no top bar), back returns to the
+// The player as a page of the shell (Router.play): covers the whole window (no top bar), back returns to the
 // page it was opened from. Full screen is the window's state; leaving the player by any route (Esc, Back button,
 // Alt+Left, mouse back, any Router navigation) leaves full screen: the page restores the window when the StackView
 // removes it (or, as a fallback, when it is destroyed).
 FocusScope {
     id: screen
 
-    // Absolute path of the video (Router.openPlayer).
+    // Absolute path of the video (Router.play).
     property string filePath: ""
     // Start position in seconds (Router.play; 0 = from the beginning).
     property real startPosition: 0
+    // Title line; empty: the file name.
+    property string title: ""
     readonly property bool fullScreen: screen.Window.window !== null && screen.Window.window.visibility
                                        === Window.FullScreen
 

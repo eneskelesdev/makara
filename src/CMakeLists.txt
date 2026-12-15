@@ -3,6 +3,8 @@
 
 # core: pure logic, Qt Core only (no network, database, file system or mpv).
 add_library(makara_core STATIC
+    core/AbLoopState.cpp
+    core/AbLoopState.h
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
@@ -128,10 +130,14 @@ add_library(makara_services STATIC
     player/MpvEngine.h
     player/MpvVideoItem.cpp
     player/MpvVideoItem.h
+    player/PlayerController.cpp
+    player/PlayerController.h
     player/PlayerEngine.cpp
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    player/TrackNames.cpp
+    player/TrackNames.h
     ui/BrowseViewModel.cpp
     ui/BrowseViewModel.h
     ui/DetailsViewModel.cpp

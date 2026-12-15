@@ -26,6 +26,9 @@ namespace LibraryPresentation {
 // Current state of a library folder; Offline for an unknown id.
 [[nodiscard]] FolderStatus folderStatus(const FolderService &folders, qint64 folderId);
 
+// Ids of the folders that are Online now.
+[[nodiscard]] QList<qint64> onlineFolders(const FolderService &folders);
+
 // "available" of an item (US-021): one of its folders is Online.
 [[nodiscard]] bool anyOnline(const FolderService &folders, const QList<qint64> &folderIds);
 

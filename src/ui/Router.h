@@ -18,7 +18,8 @@ struct PlayRequest;
 //
 // Pages below the top stay alive in the StackView, so back() returns to the previous page with its scroll position.
 // Stack shape: Home is always the root; a top-level section (Browse, Unmatched, Settings) sits directly on Home;
-// detail pages and the player are pushed on top of whatever is open.
+// detail pages and the player are pushed on top of whatever is open. The player is never below another page (it would
+// go on playing there): opening a detail page from the player replaces it.
 class Router : public QObject
 {
     Q_OBJECT
@@ -41,7 +42,7 @@ public:
         Series,    // itemId
         Unmatched, //
         Settings,  // section ("general" | "library" | "tmdb" | "subtitles" | "about")
-        Player,    // filePath, startPosition (play() only; seconds)
+        Player,    // filePath, startPosition (seconds), title (empty: the file name)
     };
     Q_ENUM(Page)
 
@@ -71,10 +72,10 @@ public:
     // Unknown or empty section = "general". With the settings page on top only its section changes (no new page):
     // settingsSectionChanged(section) tells the page to switch.
     Q_INVOKABLE void openSettings(const QString &section = {});
-    // Batch 1 spike: plays a local file (T-005); Router.play(request) replaces it with PlaybackSession (T-022).
-    Q_INVOKABLE void openPlayer(const QString &filePath);
-    // Opens a library file in the player at the request's start position (DetailsViewModel, T-020).
+    // Opens a file in the player at the request's start position; a player on top is replaced.
     void play(const PlayRequest &request);
+    // Plays a file that is not from the library ("Open file"), from the beginning.
+    Q_INVOKABLE void playFile(const QString &filePath);
     // Pops the top page; false (nothing happens) on the root page.
     Q_INVOKABLE bool back();
 
@@ -100,7 +101,6 @@ signals:
 private:
     void setStack(const QList<Entry> &target);
     void pushDetail(const Entry &entry);
-    void showPlayer(const Entry &player);
 
     QList<Entry> m_stack;
 };

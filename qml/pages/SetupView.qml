@@ -309,6 +309,6 @@ Column {
         nameFilters: [qsTrId("video_files_filter"), allFilesFilter]
         //% "All files (*)"
         readonly property string allFilesFilter: qsTrId("all_files_filter")
-        onAccepted: Router.openPlayer(Launch.localFile(fileDialog.selectedFile))
+        onAccepted: Router.playFile(Launch.localFile(fileDialog.selectedFile))
     }
 }

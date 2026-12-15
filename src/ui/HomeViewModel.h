@@ -97,7 +97,7 @@ public:
     // The featured item's "Details" (same as openRecent(0)).
     Q_INVOKABLE bool openHeroDetails();
     // The featured item's "Play": a movie's file, a series' first episode (LibraryQueries::firstPlayable) in the
-    // player (Router.openPlayer). false if there is nothing to play.
+    // player (Router.play). false if there is nothing to play.
     Q_INVOKABLE bool playHero();
 
 signals:

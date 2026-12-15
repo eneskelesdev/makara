@@ -9,6 +9,7 @@
 #include <QString>
 #include <QVariant>
 
+#include <optional>
 #include <utility>
 
 class MpvController;
@@ -60,6 +61,10 @@ public:
     // mpv `track-list` (MPV_FORMAT_NODE as QVariantList of QVariantMap) -> audio and subtitle tracks, in mpv order.
     [[nodiscard]] static QList<TrackInfo> tracksFromNode(const QVariant &trackList);
 
+    // false: there is no render context yet (MpvVideoItem, until MpvQt's `ready`). A file loaded then would play its
+    // sound only, so load() is kept (the last one) and runs when the context is ready. Headless engines are ready.
+    void setRenderReady(bool ready);
+
     void load(const QString &path, double startSeconds) override;
     void setPaused(bool paused) override;
     void seek(double seconds, SeekMode mode = SeekMode::Absolute) override;
@@ -80,6 +85,12 @@ public:
     void setGlInfo(const QString &renderer, const QString &vendor);
 
 private:
+    struct PendingLoad
+    {
+        QString path;
+        double startSeconds = 0.0;
+    };
+
     void observe();
     void onPropertyChanged(const QString &name, const QVariant &value);
     void onVideoReconfig();
@@ -99,5 +110,8 @@ private:
     double m_duration = 0.0;
     double m_containerFps = 0.0;
     double m_estimatedFps = 0.0;
+    bool m_renderReady = true;
+    std::optional<PendingLoad> m_pendingLoad;
+    bool m_fileLoaded = false; // since the last load()
     QElapsedTimer m_sinceLoad; // firstFrameMs: started by load(), read at the first video-reconfig after it
 };

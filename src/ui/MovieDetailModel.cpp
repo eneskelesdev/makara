@@ -28,13 +28,7 @@ MovieDetailModel::MovieDetailModel(Database &database, FolderService &folders, Q
 
 bool MovieDetailModel::load(qint64 movieId)
 {
-    QList<qint64> online;
-    for (const FolderInfo &folder : m_folders.folders()) {
-        if (folder.status == FolderStatus::Online) {
-            online.append(folder.id);
-        }
-    }
-    auto detail = LibraryQueries(m_database).movieDetail(movieId, online);
+    auto detail = LibraryQueries(m_database).movieDetail(movieId, LibraryPresentation::onlineFolders(m_folders));
     if (!detail) {
         qCWarning(lcUi) << "movie detail: cannot read the library:" << detail.error().detail;
         return false;

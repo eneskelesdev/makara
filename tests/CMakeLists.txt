@@ -343,6 +343,22 @@ makara_add_test(NAME tst_player_page_model SOURCES unit/tst_player_page_model.cp
 makara_add_test(NAME tst_diag_run SOURCES unit/tst_diag_run.cpp LABELS unit LIBS makara_app makara_test_fakes)
 makara_add_qml_test(NAME tst_PlayerPageBasic QML_FILE qml/tst_PlayerPageBasic.qml)
 
+# ---------------------------------------------------------------------------------------------------- T-022 (player rules)
+makara_add_test(NAME tst_ab_loop_state SOURCES unit/tst_ab_loop_state.cpp LABELS unit LIBS makara_core)
+# makara_qml: the embedded translations (":/i18n").
+makara_add_test(NAME tst_player_controller
+    SOURCES unit/tst_player_controller.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_ab_loop_mpv
+    SOURCES integration/tst_ab_loop_mpv.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
 # --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
 makara_add_test(NAME tst_diag_run_gpu
     SOURCES integration/tst_diag_run_gpu.cpp

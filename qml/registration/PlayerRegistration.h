@@ -4,9 +4,14 @@
 // QML registration of the player types (QML_FOREIGN pattern, T-046): the classes live in makara_services
 // (src/player); only these registration structs belong to the Makara QML module.
 
+#include "app/AppContext.h"
+#include "platform/LanguageManager.h"
 #include "player/MpvVideoItem.h"
+#include "player/PlayerController.h"
 #include "player/PlayerEngine.h"
 
+#include <QJSEngine>
+#include <QQmlEngine>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 // Base class of VideoSurface; known to QML so its QQuickItem properties (anchors, width, ...) resolve.
@@ -38,4 +43,31 @@ struct PlaybackDiagnosticsRegistration
     Q_GADGET
     QML_FOREIGN(PlaybackDiagnostics)
     QML_VALUE_TYPE(playbackDiagnostics)
+};
+
+// TrackInfo as a QML value type (`track.lang`, ...), read-only in practice.
+struct TrackInfoRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(TrackInfo)
+    QML_VALUE_TYPE(trackInfo)
+};
+
+// Singleton `Player`: the AppContext's controller, or one per engine (no stored volume) without an AppContext.
+struct PlayerControllerRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(PlayerController)
+    QML_NAMED_ELEMENT(Player)
+    QML_SINGLETON
+
+public:
+    static PlayerController *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        if (AppContext *context = AppContext::current()) {
+            QJSEngine::setObjectOwnership(&context->player(), QJSEngine::CppOwnership);
+            return &context->player();
+        }
+        return new PlayerController({}, LanguageManager::current()); // owned by the QML engine
+    }
 };

@@ -84,21 +84,26 @@ const QString kCountSql = kItemsCte + QStringLiteral("SELECT COUNT(*) FROM items
 // Common filter of playable files.
 #define MAKARA_PLAYABLE "presence = 'present' AND is_extra = 0"
 
-const QString kMovieFileSql =
-    QStringLiteral("SELECT id, folder_id, rel_path FROM media_files WHERE movie_id = ? AND match_state = 'matched' "
-                   "AND " MAKARA_PLAYABLE " ORDER BY COALESCE(size_bytes, 0) DESC, id LIMIT 1");
+const QString kMovieFileSql = QStringLiteral(
+    "SELECT id, folder_id, rel_path, 0, 0 FROM media_files WHERE movie_id = ? AND match_state = 'matched' "
+    "AND " MAKARA_PLAYABLE " ORDER BY COALESCE(size_bytes, 0) DESC, id");
 const QString kSeriesFileSql =
-    QStringLiteral("SELECT f.id, f.folder_id, f.rel_path FROM media_files f JOIN episodes e ON e.id = f.episode_id"
-                   " WHERE e.series_id = ? AND f.match_state = 'matched' AND f.presence = 'present' AND f.is_extra = 0"
-                   " ORDER BY (e.season = 0), e.season, e.episode, f.id LIMIT 1");
+    QStringLiteral("SELECT f.id, f.folder_id, f.rel_path, e.season, e.episode FROM media_files f"
+                   " JOIN episodes e ON e.id = f.episode_id WHERE e.series_id = ? AND f.match_state = 'matched' AND "
+                   "f.presence = 'present' AND f.is_extra = 0"
+                   " ORDER BY (e.season = 0), e.season, e.episode, f.id");
 const QString kPendingMovieFileSql = QStringLiteral(
-    "SELECT id, folder_id, rel_path FROM media_files WHERE match_state = 'pending' AND parsed_kind = 'movie'"
-    " AND parsed_title IS ? AND parsed_year IS ? AND " MAKARA_PLAYABLE
-    " ORDER BY COALESCE(size_bytes, 0) DESC, id LIMIT 1");
-const QString kPendingSeriesFileSql = QStringLiteral(
-    "SELECT id, folder_id, rel_path FROM media_files WHERE match_state = 'pending' AND parsed_kind = 'episode'"
-    " AND series_group_key IS ? AND " MAKARA_PLAYABLE
-    " ORDER BY (COALESCE(parsed_season, 1) = 0), parsed_season, parsed_episode, id LIMIT 1");
+    "SELECT id, folder_id, rel_path, 0, 0 FROM media_files WHERE match_state = 'pending' AND parsed_kind = 'movie'"
+    " AND parsed_title IS ? AND parsed_year IS ? AND " MAKARA_PLAYABLE " ORDER BY COALESCE(size_bytes, 0) DESC, id");
+const QString kPendingSeriesFileSql =
+    QStringLiteral("SELECT id, folder_id, rel_path, COALESCE(parsed_season, 1), parsed_episode FROM media_files"
+                   " WHERE match_state = 'pending' AND parsed_kind = 'episode'"
+                   " AND series_group_key IS ? AND " MAKARA_PLAYABLE
+                   " ORDER BY (COALESCE(parsed_season, 1) = 0), parsed_season, parsed_episode, id");
+const QString kPlayTitleSql = QStringLiteral(
+    "SELECT m.title, s.title, e.season, e.episode, e.title, f.parsed_title, f.parsed_season, f.parsed_episode"
+    " FROM media_files f LEFT JOIN movies m ON m.id = f.movie_id LEFT JOIN episodes e ON e.id = f.episode_id"
+    " LEFT JOIN series s ON s.id = e.series_id WHERE f.id = ?");
 
 const QString kMovieSql = QStringLiteral("SELECT title, original_title, year, runtime_min, rating, overview,"
                                          " poster_file, backdrop_file FROM movies WHERE id = ?");
@@ -275,7 +280,8 @@ std::expected<int, Error> LibraryQueries::shelfItemCount() const
     return query->next() ? query->value(0).toInt() : 0;
 }
 
-std::expected<std::optional<PlayableFile>, Error> LibraryQueries::firstPlayable(const ShelfItem &item) const
+std::expected<std::optional<PlayableFile>, Error>
+LibraryQueries::firstPlayable(const ShelfItem &item, const QList<qint64> &preferredFolders) const
 {
     const bool series = item.kind == ShelfItem::Kind::Series;
     const QString &sql = item.pending ? (series ? kPendingSeriesFileSql : kPendingMovieFileSql)
@@ -295,12 +301,51 @@ std::expected<std::optional<PlayableFile>, Error> LibraryQueries::firstPlayable(
     if (auto done = Database::exec(*query); !done) {
         return std::unexpected(done.error());
     }
-    if (!query->next()) {
-        return std::optional<PlayableFile>();
+    std::optional<PlayableFile> first;
+    std::pair<QVariant, QVariant> episode; // of the first row; later rows count only as other copies of it
+    while (query->next()) {
+        const std::pair rowEpisode{query->value(3), query->value(4)};
+        if (first && rowEpisode != episode) {
+            break;
+        }
+        PlayableFile file{.fileId = query->value(0).toLongLong(),
+                          .folderId = query->value(1).toLongLong(),
+                          .relPath = query->value(2).toString()};
+        if (preferredFolders.contains(file.folderId)) {
+            return std::optional(std::move(file));
+        }
+        if (!first) {
+            first = std::move(file);
+            episode = rowEpisode;
+        }
     }
-    return std::optional<PlayableFile>(PlayableFile{.fileId = query->value(0).toLongLong(),
-                                                    .folderId = query->value(1).toLongLong(),
-                                                    .relPath = query->value(2).toString()});
+    return first;
+}
+
+std::expected<QString, Error> LibraryQueries::playTitle(qint64 fileId) const
+{
+    auto query = run(m_database, kPlayTitleSql, {fileId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    if (!query->next()) {
+        return QString();
+    }
+    if (const QString movie = query->value(0).toString(); !movie.isEmpty()) {
+        return movie;
+    }
+    const bool matched = !query->value(1).isNull();
+    QStringList parts{query->value(matched ? 1 : 5).toString()};
+    const QVariant season = query->value(matched ? 2 : 6);
+    const QVariant number = query->value(matched ? 3 : 7);
+    if (!number.isNull()) {
+        parts.append(QStringLiteral("S%1E%2")
+                         .arg(season.isNull() ? 1 : season.toInt(), 2, 10, QLatin1Char('0'))
+                         .arg(number.toInt(), 2, 10, QLatin1Char('0')));
+    }
+    parts.append(query->value(4).toString());
+    parts.removeAll(QString());
+    return parts.join(QStringLiteral(" – "));
 }
 
 std::expected<QList<GridItem>, Error> LibraryQueries::gridItems(ShelfItem::Kind kind) const

@@ -22,6 +22,7 @@ struct TrackInfo
     Q_PROPERTY(bool external MEMBER external)
     Q_PROPERTY(bool isDefault MEMBER isDefault)
     Q_PROPERTY(QString externalPath MEMBER externalPath)
+    Q_PROPERTY(bool selected MEMBER selected)
 
 public:
     enum Type { Audio, Subtitle };
@@ -36,6 +37,7 @@ public:
     bool external = false;
     bool isDefault = false;
     QString externalPath{}; // external subtitles only
+    bool selected = false;  // the track being played; at most one per type
 
     friend bool operator==(const TrackInfo &, const TrackInfo &) = default;
 };
