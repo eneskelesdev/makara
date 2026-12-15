@@ -13,7 +13,7 @@ class Database;
 
 // The watched marks the user sets by hand (US-017): "Mark as watched / unwatched" of a movie or an episode, "Mark
 // season as watched". Marking removes a saved position; what was watched already keeps its date. The automatic mark at
-// 90 % is PlaybackSession's. Main thread only.
+// 90 % is PlaybackSession's. Also what the user removes from "Continue watching". Main thread only.
 class WatchStateService : public QObject
 {
     Q_OBJECT
@@ -32,8 +32,13 @@ public:
     // The season's episode files on disk.
     bool markSeason(qint64 seriesId, int season);
 
+    // "Remove from row" of "Continue watching" (US-018): a movie loses its saved position, a series stays away until
+    // something of it is watched later.
+    bool removeMovieFromContinue(qint64 movieId);
+    bool removeSeriesFromContinue(qint64 seriesId);
+
 signals:
-    // Marks were stored: pages, shelves and grids read them again.
+    // Something was stored: pages, shelves and grids read them again.
     void changed();
 
 private:

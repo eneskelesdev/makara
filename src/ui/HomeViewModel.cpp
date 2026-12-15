@@ -3,6 +3,7 @@
 
 #include "library/FolderService.h"
 #include "library/MatchService.h"
+#include "library/WatchStateService.h"
 #include "ui/LibraryPresentation.h"
 #include "ui/PlayRequest.h"
 #include "ui/Router.h"
@@ -13,13 +14,16 @@
 using namespace Qt::StringLiterals;
 
 HomeViewModel::HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                             Router &router, const QString &imagesDir, Options options, QObject *parent)
+                             WatchStateService &watchState, Router &router, const QString &imagesDir, Options options,
+                             QObject *parent)
     : QObject(parent)
     , m_folders(folders)
     , m_scans(scans)
+    , m_watchState(watchState)
     , m_router(router)
     , m_options(options)
     , m_queries(database)
+    , m_continue(new ContinueShelfModel(imagesDir, this))
     , m_recent(new RecentShelfModel(imagesDir, this))
 {
     m_refreshTimer.setSingleShot(true);
@@ -92,23 +96,25 @@ void HomeViewModel::refresh()
     const QString oldMode = mode();
     auto items = m_queries.recentlyAdded(m_options.recentLimit);
     auto count = m_queries.shelfItemCount();
-    if (!items || !count) {
-        qCWarning(lcUi) << "home: cannot read the library:" << (!items ? items.error() : count.error()).detail;
+    auto watching = m_queries.continueWatching(m_options.continueLimit, LibraryPresentation::onlineFolders(m_folders));
+    if (!items || !count || !watching) {
+        const Error &error = !items ? items.error() : !count ? count.error() : watching.error();
+        qCWarning(lcUi) << "home: cannot read the library:" << error.detail;
         return;
     }
     m_recent->setItems(*items);
 
+    QList<ContinueShelfModel::Row> cards;
+    for (const ContinueItem &item : std::as_const(*watching)) {
+        cards.append({.item = item, .available = LibraryPresentation::anyOnline(m_folders, {item.file.folderId})});
+    }
+    m_continue->setRows(cards);
+
     HomeHero hero;
-    if (!items->isEmpty()) {
-        const ShelfItem &first = items->constFirst();
-        hero.valid = true;
-        hero.kind = LibraryPresentation::kindName(first.kind);
-        hero.itemId = first.itemId;
-        hero.pending = first.pending;
-        hero.title = first.title;
-        hero.year = first.year.value_or(0);
-        hero.overview = first.overview;
-        hero.backdropUrl = m_recent->imageUrl(first.backdropFile);
+    if (!cards.isEmpty()) {
+        hero = continueHero(cards.constFirst());
+    } else if (!items->isEmpty()) {
+        hero = recentHero(items->constFirst());
     }
     if (hero != m_hero) {
         m_hero = hero;
@@ -123,50 +129,144 @@ void HomeViewModel::refresh()
     }
 }
 
-bool HomeViewModel::openRecent(int row)
+HomeHero HomeViewModel::continueHero(const ContinueShelfModel::Row &row) const
 {
-    const QList<ShelfItem> &items = m_recent->items();
-    if (row < 0 || row >= items.size()) {
-        return false;
+    const ContinueItem &item = row.item;
+    HomeHero hero;
+    hero.valid = true;
+    hero.kind = LibraryPresentation::kindName(item.kind);
+    hero.itemId = item.itemId;
+    hero.title = item.title;
+    hero.year = item.year.value_or(0);
+    hero.overview = item.overview;
+    hero.backdropUrl = m_recent->imageUrl(item.backdropFile);
+    hero.continuing = true;
+    hero.available = row.available;
+    hero.season = item.season;
+    hero.episode = item.episode;
+    hero.position = item.positionS;
+    hero.duration = item.durationS;
+    return hero;
+}
+
+HomeHero HomeViewModel::recentHero(const ShelfItem &item) const
+{
+    HomeHero hero;
+    hero.valid = true;
+    hero.kind = LibraryPresentation::kindName(item.kind);
+    hero.itemId = item.itemId;
+    hero.pending = item.pending;
+    hero.title = item.title;
+    hero.year = item.year.value_or(0);
+    hero.overview = item.overview;
+    hero.backdropUrl = m_recent->imageUrl(item.backdropFile);
+    if (item.kind == ShelfItem::Kind::Series && !item.pending) {
+        // Removed from "Continue watching", but "Play" still knows where it was left.
+        const auto next = m_queries.nextEpisode(item.itemId, LibraryPresentation::onlineFolders(m_folders));
+        if (next && *next && (*next)->resumePosition() > 0.0) {
+            hero.season = (*next)->season;
+            hero.episode = (*next)->episode;
+            hero.position = (*next)->resumePosition();
+            hero.duration = (*next)->durationS.value_or(0.0);
+        }
     }
-    const ShelfItem &item = items.at(row);
-    if (item.pending || item.itemId <= 0) {
-        return false;
+    return hero;
+}
+
+bool HomeViewModel::openDetails(ShelfItem::Kind kind, qint64 itemId)
+{
+    if (itemId <= 0) {
+        return false; // pending: no detail page yet
     }
-    if (item.kind == ShelfItem::Kind::Series) {
-        m_router.openSeries(item.itemId);
+    if (kind == ShelfItem::Kind::Series) {
+        m_router.openSeries(itemId);
     } else {
-        m_router.openMovie(item.itemId);
+        m_router.openMovie(itemId);
     }
     return true;
 }
 
+bool HomeViewModel::openRecent(int row)
+{
+    const QList<ShelfItem> &items = m_recent->items();
+    return row >= 0 && row < items.size() && openDetails(items.at(row).kind, items.at(row).itemId);
+}
+
+bool HomeViewModel::openContinueDetails(const QString &key)
+{
+    const ContinueItem *item = m_continue->find(key);
+    return item && openDetails(item->kind, item->itemId);
+}
+
+bool HomeViewModel::markContinueWatched(const QString &key)
+{
+    const ContinueItem *item = m_continue->find(key);
+    if (!item) {
+        return false;
+    }
+    return item->kind == ShelfItem::Kind::Series ? m_watchState.markFile(item->file.fileId, true)
+                                                 : m_watchState.markMovie(item->itemId, true);
+}
+
+bool HomeViewModel::removeFromContinue(const QString &key)
+{
+    const ContinueItem *item = m_continue->find(key);
+    if (!item) {
+        return false;
+    }
+    return item->kind == ShelfItem::Kind::Series ? m_watchState.removeSeriesFromContinue(item->itemId)
+                                                 : m_watchState.removeMovieFromContinue(item->itemId);
+}
+
 bool HomeViewModel::openHeroDetails()
 {
-    return openRecent(0);
+    return m_hero.continuing ? openContinueDetails(ContinueShelfModel::keyOf(m_continue->rows().constFirst().item))
+                             : openRecent(0);
+}
+
+bool HomeViewModel::playContinue(int row)
+{
+    const QList<ContinueShelfModel::Row> &rows = m_continue->rows();
+    return row >= 0 && row < rows.size() && play(rows.at(row).item.file, rows.at(row).item.positionS);
 }
 
 bool HomeViewModel::playHero()
 {
+    if (m_hero.continuing) {
+        return playContinue(0);
+    }
     const QList<ShelfItem> &items = m_recent->items();
     if (items.isEmpty()) {
         return false;
     }
-    auto file = m_queries.firstPlayable(items.constFirst(), LibraryPresentation::onlineFolders(m_folders));
+    const ShelfItem &item = items.constFirst();
+    const QList<qint64> online = LibraryPresentation::onlineFolders(m_folders);
+    if (item.kind == ShelfItem::Kind::Series && !item.pending) {
+        const auto next = m_queries.nextEpisode(item.itemId, online);
+        if (next && *next && (*next)->resumePosition() > 0.0) {
+            const EpisodeRow &row = **next;
+            return play({.fileId = row.fileId, .folderId = row.folderId, .relPath = row.relPath}, row.resumePosition());
+        }
+    }
+    const auto file = m_queries.firstPlayable(item, online);
     if (!file) {
         qCWarning(lcUi) << "home: cannot find a file to play:" << file.error().detail;
         return false;
     }
-    if (!*file) {
-        return false;
-    }
-    const std::optional<FolderInfo> folder = m_folders.folder((*file)->folderId);
+    return *file && play(**file, 0.0);
+}
+
+bool HomeViewModel::play(const PlayableFile &file, double position)
+{
+    const std::optional<FolderInfo> folder = m_folders.folder(file.folderId);
     if (!folder) {
         return false;
     }
     // An offline folder's file fails in the player for now; T-033 asks for the disk first.
-    m_router.play({.fileId = (*file)->fileId,
-                   .filePath = QDir(folder->absPath).filePath((*file)->relPath),
-                   .title = m_queries.playTitle((*file)->fileId).value_or(QString())});
+    m_router.play({.fileId = file.fileId,
+                   .mode = position > 0.0 ? PlayRequest::Mode::Resume : PlayRequest::Mode::Start,
+                   .filePath = QDir(folder->absPath).filePath(file.relPath),
+                   .startSeconds = position,
+                   .title = m_queries.playTitle(file.fileId).value_or(QString())});
     return true;
 }

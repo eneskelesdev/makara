@@ -118,6 +118,14 @@ struct HomeHeroRegistration
 };
 
 // `Library.recentModel` (roles: itemId, kind, title, year, posterUrl, pending).
+struct ContinueShelfModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(ContinueShelfModel)
+    QML_NAMED_ELEMENT(ContinueShelfModel)
+    QML_UNCREATABLE("ContinueShelfModel is provided by Library.continueModel")
+};
+
 struct RecentShelfModelRegistration
 {
     Q_GADGET
@@ -161,7 +169,8 @@ struct SeriesDetailModelRegistration
 };
 
 // Singleton `Library`: Home's view-model (HomeViewModel: mode, homeHero, recentModel, scanState, scanning, itemCount,
-// openRecent(row), openHeroDetails(), playHero()). Like `Folders`, there is none without an AppContext.
+// openRecent(row), openHeroDetails(), playHero(), continueModel, playContinue(row), openContinueDetails(key),
+// markContinueWatched(key), removeFromContinue(key)). Like `Folders`, there is none without an AppContext.
 struct LibrarySingletonRegistration
 {
     Q_GADGET

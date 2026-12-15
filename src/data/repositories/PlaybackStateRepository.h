@@ -57,6 +57,9 @@ public:
     [[nodiscard]] std::expected<void, Error> setSubDelay(qint64 fileId, int subDelayMs);
     [[nodiscard]] std::expected<void, Error> setHiddenFromContinue(qint64 fileId, bool hidden);
 
+    // position_s = NULL for every file of the movie ("Remove from row").
+    [[nodiscard]] std::expected<void, Error> clearMoviePosition(qint64 movieId);
+
     // series_continue_hidden: hide (hidden_at = now) or show a whole series in "Continue watching".
     [[nodiscard]] std::expected<void, Error> setSeriesHiddenFromContinue(qint64 seriesId, bool hidden);
     [[nodiscard]] std::expected<bool, Error> isSeriesHiddenFromContinue(qint64 seriesId) const;

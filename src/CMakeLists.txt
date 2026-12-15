@@ -75,6 +75,8 @@ find_package(Qt6Keychain REQUIRED)
 # QML-exposed classes stay here and are registered by thin QML_FOREIGN structs in makara_qml (qml/registration,
 # ADR-010 update T-046), so every service can use every other one without a target cycle.
 add_library(makara_services STATIC
+    library/ContinueWatching.cpp
+    library/ContinueWatching.h
     library/FileWalker.cpp
     library/FileWalker.h
     library/FolderInfo.h
@@ -152,6 +154,8 @@ add_library(makara_services STATIC
     player/TrackNames.h
     ui/BrowseViewModel.cpp
     ui/BrowseViewModel.h
+    ui/ContinueShelfModel.cpp
+    ui/ContinueShelfModel.h
     ui/DetailsViewModel.cpp
     ui/DetailsViewModel.h
     ui/EpisodeListModel.cpp

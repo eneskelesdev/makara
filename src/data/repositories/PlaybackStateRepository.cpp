@@ -136,6 +136,13 @@ std::expected<void, Error> PlaybackStateRepository::setHiddenFromContinue(qint64
                  fileId, {hidden ? 1 : 0});
 }
 
+std::expected<void, Error> PlaybackStateRepository::clearMoviePosition(qint64 movieId)
+{
+    return write(u"UPDATE playback_state SET position_s = NULL WHERE file_id IN"
+                 u" (SELECT id FROM media_files WHERE movie_id = ?)"_s,
+                 movieId, {});
+}
+
 std::expected<void, Error> PlaybackStateRepository::setSeriesHiddenFromContinue(qint64 seriesId, bool hidden)
 {
     auto query = hidden ? m_database.prepare(u"INSERT INTO series_continue_hidden (series_id, hidden_at) VALUES (?, ?) "

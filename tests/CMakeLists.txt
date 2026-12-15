@@ -832,6 +832,13 @@ makara_add_test(NAME tst_watch_state_service
     LIBS makara_test_fakes makara_services
 )
 makara_add_qml_test(NAME tst_WatchedMarks QML_FILE qml/tst_WatchedMarks.qml)
+# T-028: "Continue watching": the query, the shelf, its menu and the featured item.
+makara_add_test(NAME tst_continue_watching
+    SOURCES integration/tst_continue_watching.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+makara_add_qml_test(NAME tst_ContinueShelf QML_FILE qml/tst_ContinueShelf.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

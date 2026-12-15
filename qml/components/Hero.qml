@@ -4,12 +4,14 @@ import Makara
 
 // Featured item at the top of Home (S-02 "öne çıkan alan", proto.css .hero): backdrop image (or, without one, a
 // surface-2 -> bg-base gradient; docs/03-design.md rule 8), the two scrim gradients, and bottom-left the title (hero
-// type, smaller below 1440 px), year, a three-line overview and "Play" / "Details". Shows `Library.homeHero`; what
-// the buttons do is the page's business (playClicked / detailsClicked). No blur, no text on the image itself.
+// type, smaller below 1440 px), year, a three-line overview and "Play" / "Details". The item watched last has a
+// "Continue watching" line above the title, "Resume" instead of "Play" and its progress below. Shows
+// `Library.homeHero`; what the buttons do is the page's business (playClicked / detailsClicked). No blur, no text on
+// the image itself.
 Item {
     id: hero
 
-    // valid, kind, itemId, pending, title, year, overview, backdropUrl (HomeHero).
+    // See HomeHero (HomeViewModel.h).
     property homeHero item
     property bool compact: true
     property int gutter: Theme.pageGutterSm
@@ -76,6 +78,37 @@ Item {
         width: Math.min(Theme.heroBodyMaxWidth, hero.width * (hero.compact ? Theme.heroBodyWidthRatioSm :
                                                                              Theme.heroBodyWidthRatio))
 
+        Row {
+            objectName: "heroKicker"
+            visible: hero.item.continuing
+            spacing: Theme.space2
+            bottomPadding: Theme.space2
+
+            AppIcon {
+                anchors.verticalCenter: kickerText.verticalCenter
+                name: "clock"
+                size: Theme.iconSizeSm
+                color: Theme.colorAccent
+            }
+
+            AppText {
+                id: kickerText
+
+                //% "Continue watching"
+                text: qsTrId("continue_watching")
+                color: Theme.colorAccent
+                font.pixelSize: Theme.typeCaptionSize
+                font.weight: Theme.fontWeightSemibold
+                lineHeight: Theme.typeCaptionLine
+                lineHeightMode: Text.FixedHeight
+            }
+
+            OfflineBadge {
+                anchors.verticalCenter: kickerText.verticalCenter
+                visible: !hero.item.available
+            }
+        }
+
         AppText {
             id: titleText
 
@@ -125,7 +158,10 @@ Item {
             lineHeight: Theme.typeBodyLine
             lineHeightMode: Text.FixedHeight
             wrapMode: Text.Wrap
-            maximumLineCount: Theme.heroOverviewMaxLines
+            // In a small window the two extra lines of a continued item take the room of one line, of two under a
+            // title that wraps.
+            maximumLineCount: Theme.heroOverviewMaxLines - (hero.compact && hero.item.continuing ? Math.min(titleText.lineCount,
+                                                                                                            2) : 0)
         }
 
         Item {
@@ -143,8 +179,23 @@ Item {
                 variant: "primary"
                 size: "lg"
                 iconName: "play"
-                //% "Play"
-                text: qsTrId("play")
+                text: {
+                    Fmt.revision;
+                    if (hero.item.episode > 0) {
+                        const label = hero.item.position > 0 ?
+                                  //% "Resume · S%1 E%2"
+                                  qsTrId("resume_ep") :
+                                  //% "Play · S%1 E%2"
+                                  qsTrId("play_ep");
+                        return label.arg(Fmt.count(hero.item.season)).arg(Fmt.count(hero.item.episode));
+                    }
+                    if (hero.item.position > 0) {
+                        //% "Resume (%1)"
+                        return qsTrId("resume_at").arg(Fmt.clock(hero.item.position));
+                    }
+                    //% "Play"
+                    return qsTrId("play");
+                }
                 onClicked: hero.playClicked()
             }
 
@@ -161,6 +212,20 @@ Item {
                 text: qsTrId("details")
                 onClicked: hero.detailsClicked()
             }
+        }
+
+        Item {
+            width: 1
+            height: Theme.space4
+            visible: heroProgress.visible
+        }
+
+        WatchProgress {
+            id: heroProgress
+
+            objectName: "heroProgress"
+            position: hero.item.position
+            duration: hero.item.duration
         }
     }
 }

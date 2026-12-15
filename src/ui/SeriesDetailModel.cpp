@@ -43,7 +43,7 @@ bool SeriesDetailModel::apply(qint64 seriesId, bool keepSeason)
         qCWarning(lcUi) << "series detail: cannot read the library:" << detail.error().detail;
         return false;
     }
-    auto next = LibraryQueries(m_database).nextEpisode(seriesId);
+    auto next = LibraryQueries(m_database).nextEpisode(seriesId, LibraryPresentation::onlineFolders(m_folders));
     if (!next) {
         qCWarning(lcUi) << "series detail: cannot find the next episode:" << next.error().detail;
         return false;

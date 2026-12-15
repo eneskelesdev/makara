@@ -25,10 +25,20 @@ bool WatchStateService::markSeason(qint64 seriesId, int season)
     return finish(m_states.markSeasonWatched(seriesId, season));
 }
 
+bool WatchStateService::removeMovieFromContinue(qint64 movieId)
+{
+    return finish(m_states.clearMoviePosition(movieId));
+}
+
+bool WatchStateService::removeSeriesFromContinue(qint64 seriesId)
+{
+    return finish(m_states.setSeriesHiddenFromContinue(seriesId, true));
+}
+
 bool WatchStateService::finish(const std::expected<void, Error> &result)
 {
     if (!result) {
-        qCWarning(lcDb) << "cannot store the watched mark:" << result.error().detail;
+        qCWarning(lcDb) << "cannot store the watch state:" << result.error().detail;
         return false;
     }
     emit changed();

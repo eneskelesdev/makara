@@ -2,8 +2,9 @@
 #pragma once
 
 #include "library/LibraryQueries.h"
-#include "library/ScanService.h" // ScanState (property type)
-#include "ui/RecentShelfModel.h" // complete type for the `recentModel` property
+#include "library/ScanService.h"   // ScanState (property type)
+#include "ui/ContinueShelfModel.h" // complete types for the model properties
+#include "ui/RecentShelfModel.h"
 
 #include <QObject>
 #include <QString>
@@ -13,6 +14,7 @@ class Database;
 class FolderService;
 class MatchService;
 class Router;
+class WatchStateService;
 
 // The featured item at the top of Home (S-02 "öne çıkan alan"). QML value type `homeHero`; read-only in practice.
 struct HomeHero
@@ -26,6 +28,12 @@ struct HomeHero
     Q_PROPERTY(int year MEMBER year FINAL)
     Q_PROPERTY(QString overview MEMBER overview FINAL)
     Q_PROPERTY(QString backdropUrl MEMBER backdropUrl FINAL)
+    Q_PROPERTY(bool continuing MEMBER continuing FINAL)
+    Q_PROPERTY(bool available MEMBER available FINAL)
+    Q_PROPERTY(int season MEMBER season FINAL)
+    Q_PROPERTY(int episode MEMBER episode FINAL)
+    Q_PROPERTY(double position MEMBER position FINAL)
+    Q_PROPERTY(double duration MEMBER duration FINAL)
 
 public:
     bool valid = false;   // there is an item to feature
@@ -36,6 +44,14 @@ public:
     int year = 0;         // 0 = unknown
     QString overview;     //
     QString backdropUrl;  // file:// URL; empty = gradient instead (docs/03-design.md rule 8)
+    // What "Play" does: `position` > 0 = "Resume" from there; `season` / `episode` name a series' episode (0 / 0: not
+    // named).
+    bool continuing = false; // the first "Continue watching" card, otherwise the newest item
+    bool available = true;   // false: that file's disk is not connected
+    int season = 0;
+    int episode = 0;
+    double position = 0.0; // seconds
+    double duration = 0.0;
 
     friend bool operator==(const HomeHero &, const HomeHero &) = default;
 };
@@ -46,7 +62,8 @@ public:
 //   mode: "setup"     no shelf item and no first scan running: the setup screen (TMDB step, "Add library folder")
 //         "preparing" the first scan of an empty library is running: progress card + the shelf filling up
 //         "home"      featured item + shelves (a later scan only shows the top bar's status pill)
-//   homeHero: the first "Recently added" item (T-028 puts "Continue watching" first)
+//   homeHero: the item watched last ("Continue watching"), without one the first "Recently added" item
+//   continueModel: "Continue watching", 20 cards (LibraryQueries::continueWatching)
 //   recentModel: "Recently added", 20 items (LibraryQueries::recentlyAdded)
 //   scanState / scanning: the library scan (ScanService), for the progress card and the top bar's pill
 //   itemCount: shelf items in the library ("N items added so far")
@@ -62,17 +79,20 @@ class HomeViewModel : public QObject
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(ScanState scanState READ scanState NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(HomeHero homeHero READ homeHero NOTIFY homeHeroChanged FINAL)
+    Q_PROPERTY(ContinueShelfModel *continueModel READ continueModel CONSTANT FINAL)
     Q_PROPERTY(RecentShelfModel *recentModel READ recentModel CONSTANT FINAL)
 
 public:
     struct Options
     {
         int recentLimit = 20;
+        int continueLimit = 20;
         int refreshDelayMs = 0; // coalescing delay of reloads after library changes
     };
 
-    HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches, Router &router,
-                  const QString &imagesDir, Options options, QObject *parent = nullptr);
+    HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
+                  WatchStateService &watchState, Router &router, const QString &imagesDir, Options options,
+                  QObject *parent = nullptr);
     ~HomeViewModel() override;
 
     HomeViewModel(const HomeViewModel &) = delete;
@@ -85,6 +105,7 @@ public:
     [[nodiscard]] bool scanning() const;
     [[nodiscard]] ScanState scanState() const;
     [[nodiscard]] HomeHero homeHero() const { return m_hero; }
+    [[nodiscard]] ContinueShelfModel *continueModel() const { return m_continue; }
     [[nodiscard]] RecentShelfModel *recentModel() const { return m_recent; }
 
     // Reloads the shelf, hero and item count now (a scheduled reload is dropped).
@@ -96,10 +117,18 @@ public:
     // Opens the detail page of a "Recently added" poster (Router.openMovie / openSeries). false for a pending item
     // (no detail page yet) or a row out of range.
     Q_INVOKABLE bool openRecent(int row);
-    // The featured item's "Details" (same as openRecent(0)).
+    // A "Continue watching" card: plays without asking, a half-watched file from its saved position, the next episode
+    // from the beginning. false if the row or its folder is gone.
+    Q_INVOKABLE bool playContinue(int row);
+    // Its menu. `key`: ContinueShelfModel's role, the row may have moved since the menu opened. "Watched" marks the
+    // movie / the card's episode.
+    Q_INVOKABLE bool openContinueDetails(const QString &key);
+    Q_INVOKABLE bool markContinueWatched(const QString &key);
+    Q_INVOKABLE bool removeFromContinue(const QString &key);
+    // The featured item's "Details"; false for a pending item.
     Q_INVOKABLE bool openHeroDetails();
-    // The featured item's "Play": a movie's file, a series' first episode (LibraryQueries::firstPlayable) in the
-    // player (Router.play). false if there is nothing to play.
+    // The featured item's "Play" / "Resume": playContinue(0), or the newest item: a movie's file, the episode a series
+    // goes on with, the first one of a pending item. false if there is nothing to play.
     Q_INVOKABLE bool playHero();
 
 signals:
@@ -110,12 +139,18 @@ signals:
 
 private:
     void onScanStateChanged();
+    [[nodiscard]] HomeHero continueHero(const ContinueShelfModel::Row &row) const;
+    [[nodiscard]] HomeHero recentHero(const ShelfItem &item) const;
+    bool openDetails(ShelfItem::Kind kind, qint64 itemId);
+    bool play(const PlayableFile &file, double position);
 
     FolderService &m_folders;
     ScanService &m_scans;
+    WatchStateService &m_watchState;
     Router &m_router;
     Options m_options;
     LibraryQueries m_queries;
+    ContinueShelfModel *m_continue;
     RecentShelfModel *m_recent;
     QTimer m_refreshTimer;
     HomeHero m_hero;

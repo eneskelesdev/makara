@@ -5,7 +5,8 @@ import Makara
 // Home (S-01 / S-02; US-002 - US-005). Follows `Library.mode` (HomeViewModel):
 //   setup      the setup screen (SetupView: TMDB step, "Add library folder"; add errors as toasts)
 //   preparing  "Preparing your library", the scan progress card and the "Recently added" shelf filling up
-//   home       the featured item (Hero, full width under the transparent top bar) and "Recently added"
+//   home       the featured item (Hero, full width under the transparent top bar), "Continue watching" (hidden while
+//              empty; a card plays at once, its menu has details / watched / remove) and "Recently added"
 // Without a TMDB key (none stored, no MAKARA_TMDB_API_KEY) a warning banner with "Go to Settings" sits under the top
 // bar (s02-home #nokey, US-001); the app keeps working. The header slot keeps the full-width notices and the hero.
 AppPage {
@@ -15,6 +16,8 @@ AppPage {
     readonly property alias hero: hero
     readonly property alias setupView: setupView
     readonly property alias scanCard: scanCard
+    readonly property alias continueShelf: continueShelf
+    readonly property alias continueMenu: continueMenu
     readonly property alias recentShelf: recentShelf
     // There is no Library without an AppContext (tools, QML loaded on its own): the setup screen then.
     readonly property string mode: Library ? Library.mode : "setup"
@@ -91,6 +94,66 @@ AppPage {
         visible: page.mode === "preparing"
         scanState: Library ? Library.scanState : page.noScan
         itemCount: Library ? Library.itemCount : 0
+    }
+
+    Shelf {
+        id: continueShelf
+
+        objectName: "continueShelf"
+        x: -page.gutter
+        width: page.width
+        visible: page.mode !== "setup" && continueShelf.count > 0
+        gutter: page.gutter
+        compact: page.compact
+        variant: "landscape"
+        //% "Continue watching"
+        title: qsTrId("continue_watching")
+        model: Library ? Library.continueModel : null
+        onActivated: index => Library.playContinue(index)
+        onContextMenuRequested: (index, item, x, y) => {
+                                    const model = Library.continueModel;
+                                    continueMenu.key = model.data(model.index(index, 0), ContinueShelfModel.KeyRole);
+                                    continueMenu.popup(item, x, y);
+                                }
+    }
+
+    ContextMenu {
+        id: continueMenu
+
+        // The card the menu was opened for; rows may move while it is open.
+        property string key: ""
+
+        actions: [
+            {
+                id: "details",
+                iconName: "info",
+                //% "Details"
+                text: qsTrId("details")
+            },
+            {
+                id: "watched",
+                iconName: "check",
+                //% "Mark as watched"
+                text: qsTrId("mark_watched")
+            },
+            {
+                separator: true
+            },
+            {
+                id: "remove",
+                iconName: "eye-off",
+                //% "Remove from row"
+                text: qsTrId("remove_from_row")
+            }
+        ]
+        onTriggered: actionId => {
+                         if (actionId === "details")
+                         Library.openContinueDetails(continueMenu.key);
+                         else if (actionId === "watched")
+                         Library.markContinueWatched(continueMenu.key);
+                         else
+                         Library.removeFromContinue(continueMenu.key);
+                     }
     }
 
     // Full width: the posters start at the gutter and scroll to the window edges.

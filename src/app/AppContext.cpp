@@ -78,8 +78,8 @@ AppContext::AppContext(Parts parts)
         *m_parts.database, *m_tmdb, *m_images, *m_tmdbKeys, m_scans.get(), *m_parts.clock,
         MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
     m_watchState = std::make_unique<WatchStateService>(*m_parts.database, *m_parts.clock);
-    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
-                                             m_images->imagesDir(), HomeViewModel::Options{});
+    m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
+                                             *m_router, m_images->imagesDir(), HomeViewModel::Options{});
     m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                  m_images->imagesDir(), BrowseViewModel::Options{});
     m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,

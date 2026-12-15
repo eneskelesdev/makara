@@ -2,8 +2,10 @@
 #include "LibraryQueries.h"
 
 #include "Database.h"
+#include "library/ContinueWatching.h"
 #include "repositories/SqlValues.h"
 
+#include <QSet>
 #include <QSqlQuery>
 #include <QStringView>
 #include <QVariant>
@@ -139,7 +141,41 @@ const QString kEpisodesSql = kEpisodeRowsSql + QStringLiteral(" AND e.season = ?
 const QString kNextEpisodeSql =
     kEpisodeRowsSql +
     QStringLiteral(" ORDER BY (e.season = 0), COALESCE(ps.watched, 0), e.season, e.episode, f.id LIMIT 1");
+const QString kEpisodeFileSql = kEpisodeRowsSql + QStringLiteral(" AND f.id = ?");
 
+// Last played or marked as watched.
+#define MAKARA_ACTIVITY "MAX(COALESCE(ps.last_played_at, 0), COALESCE(ps.watched_at, 0))"
+#define MAKARA_ACTIVITY_COLUMNS                                                                                        \
+    "SELECT e.series_id, f.id, f.folder_id, e.season, e.episode, COALESCE(ps.watched, 0), ps.position_s,"              \
+    " ps.duration_s, " MAKARA_ACTIVITY
+const QString kSeriesActivitySql =
+    QStringLiteral(MAKARA_ACTIVITY_COLUMNS ", NULL" MAKARA_EPISODE_FILES " ORDER BY f.id");
+// Every episode on disk of the series that were watched at all, with the time they were removed from the shelf.
+const QString kContinueSeriesSql = QStringLiteral(
+    MAKARA_ACTIVITY_COLUMNS
+    ", h.hidden_at FROM episodes e JOIN media_files f ON f.episode_id = e.id"
+    " LEFT JOIN playback_state ps ON ps.file_id = f.id LEFT JOIN series_continue_hidden h ON h.series_id = e.series_id"
+    " WHERE f.match_state = 'matched' AND f.presence = 'present' AND f.is_extra = 0 AND e.series_id IN"
+    " (SELECT we.series_id FROM playback_state wp JOIN media_files wf ON wf.id = wp.file_id"
+    " JOIN episodes we ON we.id = wf.episode_id WHERE wp.watched = 1 OR wp.position_s > 0)"
+    " ORDER BY e.series_id, f.id");
+const QString kContinueMoviesSql = QStringLiteral(
+    "SELECT f.movie_id, f.id, f.folder_id, f.rel_path, ps.position_s, ps.duration_s, " MAKARA_ACTIVITY " AS activity"
+    " FROM playback_state ps JOIN media_files f ON f.id = ps.file_id WHERE ps.position_s > 0 AND ps.watched = 0"
+    " AND ps.hidden_from_continue = 0 AND f.movie_id IS NOT NULL AND f.match_state = 'matched'"
+    " AND f.presence = 'present' AND f.is_extra = 0 AND NOT EXISTS (SELECT 1 FROM media_files o"
+    " JOIN playback_state op ON op.file_id = o.id WHERE o.movie_id = f.movie_id AND op.watched = 1"
+    " AND o.match_state = 'matched' AND o.presence = 'present' AND o.is_extra = 0)"
+    " ORDER BY activity DESC, f.id DESC");
+const QString kContinueMovieInfoSql =
+    QStringLiteral("SELECT title, year, overview, backdrop_file FROM movies WHERE id = ?");
+const QString kContinueEpisodeInfoSql =
+    QStringLiteral("SELECT s.title, s.first_air_year, s.overview, s.backdrop_file, e.still_file, f.rel_path"
+                   " FROM media_files f JOIN episodes e ON e.id = f.episode_id JOIN series s ON s.id = e.series_id"
+                   " WHERE f.id = ?");
+
+#undef MAKARA_ACTIVITY_COLUMNS
+#undef MAKARA_ACTIVITY
 #undef MAKARA_EPISODE_FILES
 #undef MAKARA_PLAYABLE
 
@@ -218,6 +254,19 @@ EpisodeRow readEpisode(const QSqlQuery &query)
     row.durationS = optionalDouble(query.value(10));
     row.relPath = query.value(11).toString();
     return row;
+}
+
+// Columns of MAKARA_ACTIVITY_COLUMNS after the series id.
+ContinueWatching::Episode readActivity(const QSqlQuery &query)
+{
+    return {.fileId = query.value(1).toLongLong(),
+            .folderId = query.value(2).toLongLong(),
+            .season = query.value(3).toInt(),
+            .episode = query.value(4).toInt(),
+            .watched = query.value(5).toInt() != 0,
+            .positionS = SqlValues::optionalDouble(query.value(6)),
+            .durationS = SqlValues::optionalDouble(query.value(7)),
+            .activity = query.value(8).toLongLong()};
 }
 
 std::expected<QSqlQuery, Error> run(const Database &database, const QString &sql, std::initializer_list<QVariant> binds)
@@ -480,11 +529,130 @@ std::expected<QList<EpisodeRow>, Error> LibraryQueries::episodes(qint64 seriesId
     return rows;
 }
 
-std::expected<std::optional<EpisodeRow>, Error> LibraryQueries::nextEpisode(qint64 seriesId) const
+std::expected<std::optional<EpisodeRow>, Error> LibraryQueries::nextEpisode(qint64 seriesId,
+                                                                            const QList<qint64> &preferredFolders) const
 {
-    auto query = run(m_database, kNextEpisodeSql, {seriesId});
+    auto activity = run(m_database, kSeriesActivitySql, {seriesId});
+    if (!activity) {
+        return std::unexpected(activity.error());
+    }
+    QList<ContinueWatching::Episode> episodes;
+    while (activity->next()) {
+        episodes.append(readActivity(*activity));
+    }
+    const auto target = ContinueWatching::target(episodes, preferredFolders);
+    auto query = target ? run(m_database, kEpisodeFileSql, {seriesId, episodes.at(target->index).fileId})
+                        : run(m_database, kNextEpisodeSql, {seriesId});
     if (!query) {
         return std::unexpected(query.error());
     }
     return query->next() ? std::optional<EpisodeRow>(readEpisode(*query)) : std::nullopt;
+}
+
+std::expected<QList<ContinueItem>, Error> LibraryQueries::continueWatching(int limit,
+                                                                           const QList<qint64> &preferredFolders) const
+{
+    QList<ContinueItem> items;
+
+    auto movies = run(m_database, kContinueMoviesSql, {});
+    if (!movies) {
+        return std::unexpected(movies.error());
+    }
+    QSet<qint64> seen; // of several files of a movie the one played last
+    while (movies->next()) {
+        const qint64 movieId = movies->value(0).toLongLong();
+        const double position = movies->value(4).toDouble();
+        const std::optional<double> duration = SqlValues::optionalDouble(movies->value(5));
+        if (!ContinueWatching::isHalfWatched(false, position, duration) || seen.contains(movieId)) {
+            continue;
+        }
+        seen.insert(movieId);
+        ContinueItem item;
+        item.itemId = movieId;
+        item.file = {.fileId = movies->value(1).toLongLong(),
+                     .folderId = movies->value(2).toLongLong(),
+                     .relPath = movies->value(3).toString()};
+        item.positionS = position;
+        item.durationS = duration.value_or(0.0);
+        item.activity = movies->value(6).toLongLong();
+        items.append(item);
+    }
+
+    auto series = run(m_database, kContinueSeriesSql, {});
+    if (!series) {
+        return std::unexpected(series.error());
+    }
+    qint64 seriesId = 0;
+    std::optional<qint64> hiddenAt;
+    QList<ContinueWatching::Episode> episodes;
+    const auto finishSeries = [&] {
+        const auto target = ContinueWatching::target(episodes, preferredFolders);
+        if (target && (!hiddenAt || target->activity > *hiddenAt)) {
+            const ContinueWatching::Episode &episode = episodes.at(target->index);
+            ContinueItem item;
+            item.kind = ShelfItem::Kind::Series;
+            item.itemId = seriesId;
+            item.file = {.fileId = episode.fileId, .folderId = episode.folderId, .relPath = {}};
+            item.season = episode.season;
+            item.episode = episode.episode;
+            item.upNext = !target->resume;
+            if (target->resume) {
+                item.positionS = episode.positionS.value_or(0.0);
+                item.durationS = episode.durationS.value_or(0.0);
+            }
+            item.activity = target->activity;
+            items.append(item);
+        }
+        episodes.clear();
+    };
+    while (series->next()) {
+        if (const qint64 id = series->value(0).toLongLong(); id != seriesId) {
+            finishSeries();
+            seriesId = id;
+            hiddenAt = SqlValues::optionalInt64(series->value(9));
+        }
+        episodes.append(readActivity(*series));
+    }
+    finishSeries();
+
+    std::ranges::stable_sort(items, [](const ContinueItem &a, const ContinueItem &b) {
+        return a.activity != b.activity ? a.activity > b.activity : a.file.fileId > b.file.fileId;
+    });
+    QList<ContinueItem> shown;
+    for (ContinueItem &item : items) {
+        if (shown.size() >= limit) {
+            break;
+        }
+        const auto described = describe(item);
+        if (!described) {
+            return std::unexpected(described.error());
+        }
+        if (*described) {
+            shown.append(item);
+        }
+    }
+    return shown;
+}
+
+std::expected<bool, Error> LibraryQueries::describe(ContinueItem &item) const
+{
+    const bool series = item.kind == ShelfItem::Kind::Series;
+    auto query = series ? run(m_database, kContinueEpisodeInfoSql, {item.file.fileId})
+                        : run(m_database, kContinueMovieInfoSql, {item.itemId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    if (!query->next()) {
+        return false;
+    }
+    using SqlValues::text;
+    item.title = text(query->value(0));
+    item.year = SqlValues::optionalInt(query->value(1));
+    item.overview = text(query->value(2));
+    item.backdropFile = text(query->value(3));
+    if (series) {
+        item.stillFile = text(query->value(4));
+        item.file.relPath = query->value(5).toString();
+    }
+    return true;
 }
