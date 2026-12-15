@@ -13,6 +13,7 @@ class FolderService;
 class MatchService;
 class Router;
 class ScanService;
+class WatchStateService;
 
 // View-model of the detail pages (S-04 US-007, S-05 US-008). QML singleton `Details`
 // (qml/registration/UiRegistration.h). The page loads its item (movie.load(id) / series.load(id)); the stack never
@@ -30,7 +31,8 @@ class DetailsViewModel : public QObject
 
 public:
     DetailsViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                     Router &router, const QString &imagesDir, QObject *parent = nullptr);
+                     WatchStateService &watchState, Router &router, const QString &imagesDir,
+                     QObject *parent = nullptr);
     ~DetailsViewModel() override;
 
     DetailsViewModel(const DetailsViewModel &) = delete;
@@ -47,6 +49,11 @@ public:
     // An episode file of the shown season.
     Q_INVOKABLE bool playEpisode(qint64 fileId, bool resume);
 
+    // Watched marks of the shown movie, an episode file, a season of the shown series (US-017). false if it failed.
+    Q_INVOKABLE bool markMovieWatched(bool watched);
+    Q_INVOKABLE bool markEpisodeWatched(qint64 fileId, bool watched);
+    Q_INVOKABLE bool markSeasonWatched(int season);
+
     // Reloads both shown items now.
     void refresh();
 
@@ -54,6 +61,7 @@ private:
     bool play(const PlayableFile &file, double savedPosition, bool resume);
 
     FolderService &m_folders;
+    WatchStateService &m_watchState;
     Router &m_router;
     LibraryQueries m_queries;
     MovieDetailModel *m_movie;

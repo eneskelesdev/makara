@@ -203,7 +203,8 @@ public:
 };
 
 // Singleton `Details`: the detail pages (DetailsViewModel: movie, series, playMovie(resume), playNextEpisode(),
-// playEpisode(fileId, resume)). Like `Library`, there is none without an AppContext.
+// playEpisode(fileId, resume), markMovieWatched(watched), markEpisodeWatched(fileId, watched),
+// markSeasonWatched(season)). Like `Library`, there is none without an AppContext.
 struct DetailsSingletonRegistration
 {
     Q_GADGET

@@ -68,9 +68,9 @@ QVariant GridModel::data(const QModelIndex &index, int role) const
     case PosterUrlRole:
         return LibraryPresentation::imageUrl(m_imagesDir, grid.item.posterFile);
     case WatchedRole:
-        return grid.watched;
+        return grid.item.watched;
     case ProgressRole:
-        return grid.progress;
+        return grid.item.progress;
     case AvailableRole:
         return LibraryPresentation::anyOnline(m_folders, grid.folderIds);
     case MatchPendingRole:

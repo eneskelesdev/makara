@@ -7,9 +7,9 @@ import QtQuick.Templates as T
 import Makara
 
 // Movie details (S-04, US-007): header with backdrop, poster, facts and overview, "Play" or "Resume (01:12:40)" +
-// "Start over" (a saved position of an unwatched movie), the "…" menu, and the file's facts below. Data and playback
-// come from `Details` (DetailsViewModel). The menu only tells what was chosen: T-027 connects the watched mark, T-030
-// the match dialog. Router.openMovie(id) sets itemId.
+// "Start over" (a saved position of an unwatched movie), the "…" menu, and the file's facts below. Data, playback
+// and the watched mark come from `Details` (DetailsViewModel). "Fix match" only tells that it was chosen (T-030).
+// Router.openMovie(id) sets itemId.
 AppPage {
     id: page
 
@@ -23,7 +23,6 @@ AppPage {
     readonly property alias detailHeader: header
     readonly property alias moreMenu: moreMenu
 
-    signal watchedChangeRequested(real movieId, bool watched)
     signal fixMatchRequested(real movieId)
 
     function load() {
@@ -174,7 +173,7 @@ AppPage {
         ]
         onTriggered: actionId => {
             if (actionId === "watched")
-            page.watchedChangeRequested(page.itemId, !page.movie.watched);
+            Details.markMovieWatched(!page.movie.watched);
             else
             page.fixMatchRequested(page.itemId);
         }

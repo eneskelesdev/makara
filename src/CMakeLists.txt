@@ -90,6 +90,8 @@ add_library(makara_services STATIC
     library/ScanService.h
     library/TmdbKeyProvider.cpp
     library/TmdbKeyProvider.h
+    library/WatchStateService.cpp
+    library/WatchStateService.h
     net/HttpClient.cpp
     net/HttpClient.h
     net/ImageCache.cpp

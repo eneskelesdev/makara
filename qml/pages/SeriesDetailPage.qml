@@ -7,8 +7,8 @@ import Makara
 
 // TV show details (S-05, US-008): header ("Play · S1 E3" / "Resume · S1 E3" for the next episode), season selector and
 // the shown season's episodes on disk. Data and playback come from `Details` (DetailsViewModel). Clicking an episode
-// plays it; one with a saved position asks first (ResumeChoiceDialog). The menus only tell what was chosen: T-027
-// connects the watched marks, T-030 the match dialog. Router.openSeries(id) sets itemId.
+// plays it; one with a saved position asks first (ResumeChoiceDialog). The menus set the
+// watched marks; "Fix match" only tells that it was chosen (T-030). Router.openSeries(id) sets itemId.
 //
 // The episode ListView is the page's scroller (AppPage.flickable), so long seasons only have delegates for the rows in
 // view; the head sits on the list's header space, outside the list (like BrowsePage), so the Tab order is top bar ->
@@ -35,8 +35,6 @@ AppPage {
     readonly property real maxContentY: Math.max(page.minContentY, list.originY + list.contentHeight
                                                  + list.bottomMargin - list.height)
 
-    signal episodeWatchedChangeRequested(real fileId, bool watched)
-    signal seasonWatchedRequested(real seriesId, int season)
     signal fixMatchRequested(real seriesId)
 
     function scrollTo(y: real) {
@@ -136,6 +134,8 @@ AppPage {
                 posterUrl: page.valid ? page.series.posterUrl : ""
                 backdropUrl: page.valid ? page.series.backdropUrl : ""
                 available: !page.offline
+                watched: page.valid && page.series.episodeCount > 0 && page.series.watchedCount
+                         === page.series.episodeCount
                 overview: page.valid ? page.series.overview : ""
                 overviewMaxLines: Theme.heroOverviewMaxLines
                 meta: {
@@ -403,7 +403,7 @@ AppPage {
                 text: qsTrId("mark_season_watched")
             }
         ]
-        onTriggered: page.seasonWatchedRequested(page.itemId, page.series.selectedSeason)
+        onTriggered: Details.markSeasonWatched(page.series.selectedSeason)
     }
 
     // One menu for all rows, opened for `row`.
@@ -450,7 +450,7 @@ AppPage {
                 Qt.callLater(page.activate, episodeMenu.row);
                 return;
             }
-            page.episodeWatchedChangeRequested(episodeMenu.fileId, !episodeMenu.watched);
+            Details.markEpisodeWatched(episodeMenu.fileId, !episodeMenu.watched);
         }
     }
 

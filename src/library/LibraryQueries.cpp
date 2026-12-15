@@ -159,6 +159,14 @@ ShelfItem readItem(const QSqlQuery &query)
     item.overview = text(query.value(7));
     item.posterFile = text(query.value(8));
     item.backdropFile = text(query.value(9));
+    const bool series = item.kind == ShelfItem::Kind::Series;
+    const int watchedCount = query.value(13).toInt();
+    const int fileCount = query.value(14).toInt();
+    item.watched = series ? (fileCount > 0 && query.value(12).toInt() != 0) : query.value(11).toInt() != 0;
+    if (!item.watched) {
+        item.progress = series ? (fileCount > 0 ? static_cast<double>(watchedCount) / fileCount : 0.0)
+                               : std::clamp(query.value(15).toDouble(), 0.0, 1.0);
+    }
     return item;
 }
 
@@ -187,14 +195,6 @@ GridItem readGridItem(const QSqlQuery &query)
     grid.item = readItem(query);
     grid.lastFileId = query.value(4).toLongLong();
     grid.folderIds = idList(query.value(10).toString());
-    const bool series = grid.item.kind == ShelfItem::Kind::Series;
-    const int watchedCount = query.value(13).toInt();
-    const int fileCount = query.value(14).toInt();
-    grid.watched = series ? (fileCount > 0 && query.value(12).toInt() != 0) : query.value(11).toInt() != 0;
-    if (!grid.watched) {
-        grid.progress = series ? (fileCount > 0 ? static_cast<double>(watchedCount) / fileCount : 0.0)
-                               : std::clamp(query.value(15).toDouble(), 0.0, 1.0);
-    }
     return grid;
 }
 

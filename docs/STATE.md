@@ -25,7 +25,7 @@ current_batch: 6         # build aşamasında: 1, 2, ...
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
-| 6 | T-026, T-027, T-028 | in_progress (1/3 done) | batch-06 | — |
+| 6 | T-026, T-027, T-028 | in_progress (2/3 done) | batch-06 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -47,8 +47,9 @@ Son güncelleme: 2026-12-15. `batch-06` dalı (main'den, batch-05 merge'ünden s
   isteğiyle çalışma burada durduruldu. Sıradaki: `batch-06` dalı (main'den), T-026 → T-027 → T-028 (başlanmadı).
   Merge öncesi düzeltildi: hover'da çift çizilen poster, pencere kenarında kesilen menü. Kullanıcının elle bakacakları: gerçek filmde kontrollerin gizlenmesi, ekranın kararmaması, dosya
   seçici ve sürükle-bırakla altyazı, 0,5x/2,0x hızda ses. `04-architecture.md` senkronu hâlâ yapılmadı (T-017–T-025, T-052).
-- **T-026 done** (2026-12-15; `batch-06`, 126/126 test, lint temiz; `PlaybackSession` + `ProgressPolicy`). Sıradaki: T-027 → T-028.
-  Izgara/rafların oynatma sonrası tazelenmesi T-027/T-028'de (`PlaybackSession::progressChanged`).
+- **T-026 done** (2026-12-15; `batch-06`, 126/126 test, lint temiz; `PlaybackSession` + `ProgressPolicy`).
+- **T-027 done** (2026-12-15; 128/128 test, lint temiz; `WatchStateService`, menüler bağlı, raf/ızgara oynatma ve işaret
+  sonrası yenilenir). Sıradaki: T-028 (batch'in son görevi), sonra kullanıcı onayı ve merge.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

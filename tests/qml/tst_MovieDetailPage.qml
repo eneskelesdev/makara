@@ -21,12 +21,6 @@ Item {
     }
 
     SignalSpy {
-        id: watchedSpy
-
-        signalName: "watchedChangeRequested"
-    }
-
-    SignalSpy {
         id: fixSpy
 
         signalName: "fixMatchRequested"
@@ -172,9 +166,7 @@ Item {
 
         function test_moreMenu() {
             const page = openMovie();
-            watchedSpy.target = page;
             fixSpy.target = page;
-            watchedSpy.clear();
             fixSpy.clear();
             const more = child(page, "detailMore");
             more.forceActiveFocus(Qt.TabFocusReason);
@@ -184,15 +176,12 @@ Item {
             compare(page.moreMenu.itemAt(1).text, qsTrId("fix_match"));
             mouseClick(page.moreMenu.itemAt(0));
             tryCompare(page.moreMenu, "visible", false);
-            compare(watchedSpy.count, 1);
-            compare(watchedSpy.signalArguments[0][1], true);
+            verify(child(page, "detailWatchedBadge").visible);
             mouseClick(more);
             tryCompare(page.moreMenu, "opened", true);
             mouseClick(page.moreMenu.itemAt(1));
             compare(fixSpy.count, 1);
             tryCompare(page.moreMenu, "visible", false);
-            verify(TestEnv.setMoviePlayback(testCase.movieId, 0, 7080, true));
-            TestEnv.refreshLibrary();
             compare(page.moreMenu.itemAt(0).text, qsTrId("mark_unwatched"));
         }
 

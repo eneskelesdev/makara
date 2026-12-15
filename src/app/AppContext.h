@@ -33,6 +33,7 @@ class SecretStore;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
 class VolumeSource;
+class WatchStateService;
 class WindowGeometry;
 
 // Composition root (ADR-010, architecture "Başlangıç sırası"): owns the database connection, the volume source and the
@@ -107,6 +108,8 @@ public:
     // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
     [[nodiscard]] ImageCache &images() const;
     [[nodiscard]] MatchService &matches() const;
+    // Watched marks set by hand (T-027). The pages, shelves and grids follow it and playback().
+    [[nodiscard]] WatchStateService &watchState() const;
     // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
     [[nodiscard]] HomeViewModel &home() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
@@ -135,6 +138,7 @@ private:
     std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
+    std::unique_ptr<WatchStateService> m_watchState;
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<DetailsViewModel> m_details;

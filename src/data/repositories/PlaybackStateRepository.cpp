@@ -76,6 +76,43 @@ std::expected<void, Error> PlaybackStateRepository::setWatched(qint64 fileId, bo
                  fileId, {watched ? 1 : 0, watched ? QVariant(m_clock.nowSecs()) : QVariant()});
 }
 
+std::expected<void, Error> PlaybackStateRepository::markFile(qint64 fileId, bool watched)
+{
+    return mark(u"SELECT id FROM media_files WHERE id = ?"_s, {fileId}, watched);
+}
+
+std::expected<void, Error> PlaybackStateRepository::markMovie(qint64 movieId, bool watched)
+{
+    return mark(u"SELECT id FROM media_files WHERE movie_id = ? AND match_state = 'matched' AND is_extra = 0"_s,
+                {movieId}, watched);
+}
+
+std::expected<void, Error> PlaybackStateRepository::markSeasonWatched(qint64 seriesId, int season)
+{
+    return mark(u"SELECT f.id FROM media_files f JOIN episodes e ON e.id = f.episode_id WHERE e.series_id = ?"
+                u" AND e.season = ? AND f.match_state = 'matched' AND f.presence = 'present' AND f.is_extra = 0"_s,
+                {seriesId, season}, true);
+}
+
+std::expected<void, Error> PlaybackStateRepository::mark(const QString &files, const QVariantList &values, bool watched)
+{
+    auto query = m_database.prepare(
+        watched ? u"INSERT INTO playback_state (file_id, watched, watched_at) SELECT id, 1, ? FROM (%1) WHERE true"
+                  u" ON CONFLICT (file_id) DO UPDATE SET position_s = NULL, watched = 1,"
+                  u" watched_at = CASE WHEN watched = 1 THEN watched_at ELSE excluded.watched_at END"_s.arg(files)
+                : u"UPDATE playback_state SET watched = 0, watched_at = NULL WHERE file_id IN (%1)"_s.arg(files));
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    if (watched) {
+        query->addBindValue(m_clock.nowSecs());
+    }
+    for (const QVariant &value : values) {
+        query->addBindValue(value);
+    }
+    return Database::exec(*query);
+}
+
 std::expected<void, Error> PlaybackStateRepository::setTracks(qint64 fileId, const QString &audioTrack,
                                                               const QString &subtitleTrack)
 {

@@ -26,22 +26,22 @@ struct ShelfItem
     QString overview;
     QString posterFile; // relative to images/ ("posters/abc.jpg"); empty = none (placeholder poster)
     QString backdropFile;
-    qint64 addedAt = 0; // newest file of the item
+    qint64 addedAt = 0;    // newest file of the item
+    bool watched = false;  // movie: one of its files watched; series: every episode file on disk watched
+    double progress = 0.0; // 0-1, 0 when watched. Movie: furthest saved position of an unwatched file;
+                           // series: share of its episode files that are watched (US-017 "N/M")
     // Pending series only: the files' series_group_key (pending movies are keyed by title + year).
     QString groupKey;
 
     friend bool operator==(const ShelfItem &, const ShelfItem &) = default;
 };
 
-// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders and watch state.
+// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders.
 struct GridItem
 {
     ShelfItem item;
     qint64 lastFileId = 0;   // newest file id (tie-break of "Recently added")
     QList<qint64> folderIds; // folders holding the item's present files, ascending (availability)
-    bool watched = false;    // movie: one of its files watched; series: every episode file on disk watched
-    double progress = 0.0;   // 0-1, 0 when watched. Movie: furthest saved position of an unwatched file;
-                             // series: share of its episode files that are watched (US-017 "N/M")
     friend bool operator==(const GridItem &, const GridItem &) = default;
 };
 

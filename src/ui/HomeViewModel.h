@@ -89,6 +89,8 @@ public:
 
     // Reloads the shelf, hero and item count now (a scheduled reload is dropped).
     void refresh();
+    // Reloads on the next event loop turn (or after Options::refreshDelayMs), once for several calls.
+    void scheduleRefresh();
     [[nodiscard]] bool refreshPending() const { return m_refreshTimer.isActive(); }
 
     // Opens the detail page of a "Recently added" poster (Router.openMovie / openSeries). false for a pending item
@@ -107,7 +109,6 @@ signals:
     void homeHeroChanged();
 
 private:
-    void scheduleRefresh();
     void onScanStateChanged();
 
     FolderService &m_folders;
