@@ -2,6 +2,7 @@
 #include "MatchService.h"
 
 #include "Database.h"
+#include "MediaNameParser.h"
 #include "ScanLog.h"
 #include "TextNormalize.h"
 #include "TmdbMatcher.h"
@@ -78,7 +79,9 @@ QList<TmdbMatcher::Candidate> candidatesOf(const TmdbSearchPage &page)
                                                  .title = result.title,
                                                  .originalTitle = result.originalTitle,
                                                  .year = result.year,
-                                                 .originCountries = result.originCountries});
+                                                 .originCountries = result.originCountries,
+                                                 .voteCount = result.voteCount,
+                                                 .popularity = result.popularity});
     }
     return candidates;
 }
@@ -235,6 +238,9 @@ void MatchService::startRun()
         job->files.append(file);
     }
 
+    // Series that only their name identifies go last, see knownSeries().
+    std::ranges::stable_partition(jobs, [](const auto &job) { return job->movie || job->year.has_value(); });
+
     m_jobs = jobs;
     m_nextJob = 0;
     m_language = language();
@@ -381,13 +387,32 @@ void MatchService::runMovie(const std::shared_ptr<Job> &job)
         finishJob(*job);
         return;
     }
-    m_tmdb.searchMovie(job->query, job->year, m_language)
-        .then(this, [this, job](const TmdbClient::Result<TmdbSearchPage> &page) {
+    QStringList titles{job->query};
+    for (const MediaFileRecord &file : std::as_const(job->files)) {
+        for (const QString &title : alternativeMovieTitles(file.relPath, job->query, job->year)) {
+            if (!titles.contains(title)) {
+                titles.append(title);
+            }
+        }
+    }
+    searchMovie(job, titles);
+}
+
+// Searches for titles.first(); without a result the rest of the list follows.
+void MatchService::searchMovie(const std::shared_ptr<Job> &job, const QStringList &titles)
+{
+    const QString &title = titles.first();
+    m_tmdb.searchMovie(title, job->year, m_language)
+        .then(this, [this, job, titles](const TmdbClient::Result<TmdbSearchPage> &page) {
             if (!page) {
                 handleError(*job, page.error(), "movie search");
                 return;
             }
-            const auto decision = TmdbMatcher::choose(job->query, job->year, candidatesOf(*page));
+            const auto decision = TmdbMatcher::choose(titles.first(), job->year, candidatesOf(*page));
+            if (decision.outcome == TmdbMatcher::Outcome::NoResult && titles.size() > 1) {
+                searchMovie(job, titles.sliced(1));
+                return;
+            }
             if (decision.outcome != TmdbMatcher::Outcome::Match) {
                 const bool ambiguous = decision.outcome == TmdbMatcher::Outcome::Ambiguous;
                 qCInfo(lcScan).noquote() << "match: movie" << job->query << (ambiguous ? "is ambiguous" : "not found");
@@ -495,6 +520,22 @@ void MatchService::storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDe
 
 // ------------------------------------------------------------------------------------------------------------ series
 
+int MatchService::knownSeries(const QList<int> &tmdbIds) const
+{
+    int known = 0;
+    for (const int id : tmdbIds) {
+        const auto series = m_metadata.seriesByTmdbId(id);
+        if (!series || !*series) {
+            continue;
+        }
+        if (known != 0) {
+            return 0;
+        }
+        known = id;
+    }
+    return known;
+}
+
 void MatchService::runSeries(const std::shared_ptr<Job> &job)
 {
     if (blank(job->query)) {
@@ -508,7 +549,10 @@ void MatchService::runSeries(const std::shared_ptr<Job> &job)
                 handleError(*job, page.error(), "TV search");
                 return;
             }
-            const auto decision = TmdbMatcher::choose(job->query, job->year, candidatesOf(*page));
+            auto decision = TmdbMatcher::choose(job->query, job->year, candidatesOf(*page));
+            if (const int known = job->year ? 0 : knownSeries(decision.tied); known != 0) {
+                decision = {.outcome = TmdbMatcher::Outcome::Match, .id = known};
+            }
             if (decision.outcome != TmdbMatcher::Outcome::Match) {
                 const bool ambiguous = decision.outcome == TmdbMatcher::Outcome::Ambiguous;
                 qCInfo(lcScan).noquote() << "match: series" << job->query << (ambiguous ? "is ambiguous" : "not found");

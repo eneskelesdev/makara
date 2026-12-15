@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 #include <memory>
@@ -47,12 +48,15 @@ public:
 // rate limiter; 429 answers are waited out by HttpClient, so a rate limit never makes a file unmatched):
 // - Movies, grouped by parsed title + year: searchMovie -> TmdbMatcher::choose() -> movieDetails (+ en-US details when
 //   a text is blank in the interface language) -> poster and backdrop through ImageCache -> movies row (+ genres).
+//   A title without a result is searched again under alternativeMovieTitles() (no edition, folder name, Roman numeral).
 // - Episodes, grouped by series_group_key (one TV search per series): searchTv (first_air_date_year when the parse has
 //   a year) -> tvDetails -> one seasonDetails per season needed -> stills -> one series row and an episodes row per
 //   episode; all episodes of the series end up under that one series row. Episodes whose season was assumed
 //   (parsed_season_assumed) are mapped from their absolute number with the season list
 //   (TmdbMatcher::mapAbsoluteEpisode()); if that fails the series is matched and the episode row stays without
 //   metadata.
+//   Series without a year come last in a run: when several series have that name, the one the library already has is
+//   taken ("DMC/Devil May Cry - S02E01.mkv" next to "Devil May Cry - 2025/...").
 // - An already stored movie / series (same TMDB id, same metadata language) is reused without details requests.
 // - Text language (US-004): interface language (tr-TR / en-US); every blank field falls back to en-US, a title then to
 //   the original title. Posters: TmdbMatcher::pickImage() (interface language, textless, English, TMDB default);
@@ -120,10 +124,13 @@ private:
     [[nodiscard]] QString language() const;
 
     void runMovie(const std::shared_ptr<Job> &job);
+    void searchMovie(const std::shared_ptr<Job> &job, const QStringList &titles);
     void fetchMovie(const std::shared_ptr<Job> &job, int tmdbId);
     void storeMovie(const std::shared_ptr<Job> &job, const TmdbMovieDetails &details,
                     const std::optional<TmdbMovieDetails> &english);
     void runSeries(const std::shared_ptr<Job> &job);
+    // The one series among `tmdbIds` that the library already has; 0 if none or several.
+    [[nodiscard]] int knownSeries(const QList<int> &tmdbIds) const;
     void fetchSeries(const std::shared_ptr<SeriesWork> &work);
     void storeSeries(const std::shared_ptr<SeriesWork> &work, const TmdbTvDetails &details,
                      const std::optional<TmdbTvDetails> &english);

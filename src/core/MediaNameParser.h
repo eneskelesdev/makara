@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <QStringView>
 #include <QtTypes>
 
@@ -70,6 +71,12 @@ inline constexpr int kMediaNameParserVersion = 1;
 // separators at the ends are trimmed, and an all lower case name gets capital word initials ("the office us" ->
 // "The Office US"; US, UK, USA, NZ and Roman numerals in upper case). Names with any capital letter are kept as is.
 [[nodiscard]] QString cleanMediaTitle(QStringView raw);
+
+// Other titles to search TMDB for when a movie's parsed title finds nothing (T-053), best first, without `title`
+// itself: the title without an edition at its end ("Leon the Professional Extended", "Alien Director's Cut"), the names
+// of the parent folders that carry the same year ("Jacob's Ladder (1990)"; none for a movie without a year), and each
+// of these with a number 2..10 written in Roman numerals ("The Godfather Part 3" -> "The Godfather Part III").
+[[nodiscard]] QStringList alternativeMovieTitles(const QString &relPath, const QString &title, std::optional<int> year);
 
 // Groups the episodes of one series: TextNormalize::foldKey(seriesTitle), plus "|" and the series root folder path
 // (relative to the library folder) when the series has its own folder. The folded name never contains "|".

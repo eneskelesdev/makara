@@ -822,6 +822,41 @@ private slots:
         QCOMPARE(count(u"SELECT COUNT(*) FROM series"_s), 0);
     }
 
+    // T-053: no result for the file's own title -> without the edition, then the folder's name.
+    void otherTitlesAreTriedWithoutAResult()
+    {
+        build();
+        mountArsiv();
+        const QString edition = u"The.Matrix.Extended.1999.1080p.mkv"_s;
+        const QString folderName = u"Inception (2010)/Incption.2010.mkv"_s;
+        const QString nothing = u"Nothing Like It (2010)/Nothing.Extended.2010.mkv"_s;
+        for (const QString &path : {edition, folderName, nothing}) {
+            touch(u"arsiv/K/"_s + path);
+        }
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        QCOMPARE(tmdbIdOf(folder, edition), 603);
+        QCOMPARE(tmdbIdOf(folder, folderName), 27205);
+        QCOMPARE(file(folder, nothing)->unmatchedReason, UnmatchedReason::NoResult);
+    }
+
+    // T-053: a series without a year joins the same-named one the library has, also when its folder comes first.
+    void yearlessSeriesJoinsTheKnownOne()
+    {
+        build();
+        mountArsiv();
+        const QString yearless = u"A/The Office - Season 2/The Office - S02E03.mkv"_s;
+        const QString dated = u"The Office - 2005/Season 2/The Office - S02E03.mkv"_s;
+        touch(u"arsiv/K/"_s + yearless);
+        touch(u"arsiv/K/"_s + dated);
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        QCOMPARE(tmdbIdOf(folder, dated), 2316);
+        QCOMPARE(tmdbIdOf(folder, yearless), 2316);
+        QCOMPARE(file(folder, yearless)->episodeId, file(folder, dated)->episodeId);
+        QCOMPARE(count(u"SELECT COUNT(*) FROM series"_s), 1);
+    }
+
     // AC 10: matchState {running, done, total}; the main thread keeps running during a run.
     void progressIsPublished()
     {
