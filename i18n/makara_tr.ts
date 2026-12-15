@@ -1305,5 +1305,161 @@
         <source>The server sent an unexpected answer.</source>
         <translation>Sunucudan beklenmeyen bir yanıt geldi.</translation>
     </message>
+    <message id="lang_ar">
+        <source>Arabic</source>
+        <translation>Arapça</translation>
+    </message>
+    <message id="lang_az">
+        <source>Azerbaijani</source>
+        <translation>Azerice</translation>
+    </message>
+    <message id="lang_bg">
+        <source>Bulgarian</source>
+        <translation>Bulgarca</translation>
+    </message>
+    <message id="lang_cs">
+        <source>Czech</source>
+        <translation>Çekçe</translation>
+    </message>
+    <message id="lang_da">
+        <source>Danish</source>
+        <translation>Danca</translation>
+    </message>
+    <message id="lang_de">
+        <source>German</source>
+        <translation>Almanca</translation>
+    </message>
+    <message id="lang_el">
+        <source>Greek</source>
+        <translation>Yunanca</translation>
+    </message>
+    <message id="lang_es">
+        <source>Spanish</source>
+        <translation>İspanyolca</translation>
+    </message>
+    <message id="lang_fa">
+        <source>Persian</source>
+        <translation>Farsça</translation>
+    </message>
+    <message id="lang_fi">
+        <source>Finnish</source>
+        <translation>Fince</translation>
+    </message>
+    <message id="lang_fr">
+        <source>French</source>
+        <translation>Fransızca</translation>
+    </message>
+    <message id="lang_he">
+        <source>Hebrew</source>
+        <translation>İbranice</translation>
+    </message>
+    <message id="lang_hi">
+        <source>Hindi</source>
+        <translation>Hintçe</translation>
+    </message>
+    <message id="lang_hr">
+        <source>Croatian</source>
+        <translation>Hırvatça</translation>
+    </message>
+    <message id="lang_hu">
+        <source>Hungarian</source>
+        <translation>Macarca</translation>
+    </message>
+    <message id="lang_id">
+        <source>Indonesian</source>
+        <translation>Endonezce</translation>
+    </message>
+    <message id="lang_it">
+        <source>Italian</source>
+        <translation>İtalyanca</translation>
+    </message>
+    <message id="lang_ja">
+        <source>Japanese</source>
+        <translation>Japonca</translation>
+    </message>
+    <message id="lang_ko">
+        <source>Korean</source>
+        <translation>Korece</translation>
+    </message>
+    <message id="lang_nl">
+        <source>Dutch</source>
+        <translation>Felemenkçe</translation>
+    </message>
+    <message id="lang_no">
+        <source>Norwegian</source>
+        <translation>Norveççe</translation>
+    </message>
+    <message id="lang_pl">
+        <source>Polish</source>
+        <translation>Lehçe</translation>
+    </message>
+    <message id="lang_pt">
+        <source>Portuguese</source>
+        <translation>Portekizce</translation>
+    </message>
+    <message id="lang_ro">
+        <source>Romanian</source>
+        <translation>Rumence</translation>
+    </message>
+    <message id="lang_ru">
+        <source>Russian</source>
+        <translation>Rusça</translation>
+    </message>
+    <message id="lang_sr">
+        <source>Serbian</source>
+        <translation>Sırpça</translation>
+    </message>
+    <message id="lang_sv">
+        <source>Swedish</source>
+        <translation>İsveççe</translation>
+    </message>
+    <message id="lang_th">
+        <source>Thai</source>
+        <translation>Tayca</translation>
+    </message>
+    <message id="lang_uk">
+        <source>Ukrainian</source>
+        <translation>Ukraynaca</translation>
+    </message>
+    <message id="lang_vi">
+        <source>Vietnamese</source>
+        <translation>Vietnamca</translation>
+    </message>
+    <message id="lang_zh">
+        <source>Chinese</source>
+        <translation>Çince</translation>
+    </message>
+    <message id="track_number">
+        <source>Track %1</source>
+        <translation>İz %1</translation>
+    </message>
+    <message id="fmt_clock_pair">
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message id="ab_range">
+        <source>%1 – %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+    <message id="with_shortcut">
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message id="open_subtitle_title">
+        <source>Choose a subtitle file</source>
+        <translation>Altyazı dosyası seçin</translation>
+    </message>
+    <message id="subtitle_files_filter">
+        <source>Subtitle files (*.srt *.ass *.ssa *.vtt)</source>
+        <translation>Altyazı dosyaları (*.srt *.ass *.ssa *.vtt)</translation>
+    </message>
+    <message id="profile_error_title">
+        <source>Couldn’t open your profile</source>
+        <translation>Profil açılamadı</translation>
+    </message>
+    <message id="standalone_no_profile_notice">
+        <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
+        <translation>Profil açılamadı. Bu oynatmada kalınan yer kaydedilmeyecek.</translation>
+    </message>
 </context>
 </TS>

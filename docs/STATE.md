@@ -24,7 +24,7 @@ current_batch: 5         # build aşamasında: 1, 2, ...
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
-| 5 | T-022, T-023, T-024, T-025, T-052 | in_progress (0/5) | batch-05 | — |
+| 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -32,7 +32,7 @@ current_batch: 5         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden sonra).
+Son güncelleme: 2026-12-15. `batch-05` dalı (main'den, batch-04 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
@@ -42,8 +42,11 @@ Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 onaylandı, main'e merge edildi**; Batch 5
   (`batch-05`) sırası: T-022 → T-023 → T-024 → T-025 → T-052. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
   `LibraryQueries` metotları, `Browse`, `Details`, `Router.play`, `Motion`).
-- **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
-  sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
+- **T-022, T-023, T-024, T-025, T-052 done** (2026-12-15). **Batch 5 onaylandı, main'e merge edildi**; kullanıcı
+  isteğiyle çalışma burada durduruldu. Sıradaki: `batch-06` dalı (main'den), T-026 → T-027 → T-028 (başlanmadı).
+  Merge öncesi düzeltildi: hover'da çift çizilen poster, pencere kenarında kesilen menü. Kullanıcının elle bakacakları: gerçek filmde kontrollerin gizlenmesi, ekranın kararmaması, dosya
+  seçici ve sürükle-bırakla altyazı, 0,5x/2,0x hızda ses. `04-architecture.md` senkronu hâlâ yapılmadı (T-017–T-025, T-052).
+- **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
 - **Diğer TODO:** ayrıştırıcı takip işi (T-015 review): kalite etiketiyle kesilen yılsız başlıklarda ("Ultra 4K (2019)" → "Ultra") klasör adındaki yıl korunmalı; Batch 3 raporunda kullanıcıya görev olarak öner. `docs/04-architecture.md` senkronu (batch sonunda; T-047: "Başlangıç sırası" adım 4 = hata penceresi, `--diag-run` istisnası, sürüm kontrolü WAL'dan önce; ADR-010 "`errorMessageId` henüz yok" notu artık `src/core/ErrorMessages`; T-015: `TmdbMatcher`, `ImageCache`, `MatchService` mevcut, `Matcher` singleton + `matchState`) (`src/net/`

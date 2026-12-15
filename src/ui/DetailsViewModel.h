@@ -55,6 +55,7 @@ private:
 
     FolderService &m_folders;
     Router &m_router;
+    LibraryQueries m_queries;
     MovieDetailModel *m_movie;
     SeriesDetailModel *m_series;
     QTimer m_refreshTimer;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // T-008: Router page stack (US-005, US-007): sections reset the stack onto Home, details and the player are pushed,
 // back() pops, and the StackView is driven only by popRequested / pushRequested.
+#include "ui/PlayRequest.h"
 #include "ui/Router.h"
 
 #include <QSignalSpy>
@@ -208,10 +209,10 @@ private slots:
         Router router;
         router.start();
         router.openBrowse(QStringLiteral("movies"));
-        router.openPlayer(QStringLiteral("/a.mkv"));
+        router.playFile(QStringLiteral("/a.mkv"));
         QSignalSpy pushes(&router, &Router::pushRequested);
         QSignalSpy pops(&router, &Router::popRequested);
-        router.openPlayer(QStringLiteral("/b.mkv"));
+        router.playFile(QStringLiteral("/b.mkv"));
         QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Browse, Page::Player}));
         QCOMPARE(pops.size(), 1);
         QCOMPARE(pops.at(0).at(0).toInt(), 2);
@@ -219,6 +220,23 @@ private slots:
         QCOMPARE(router.currentProperties().value(QStringLiteral("filePath")).toString(), QStringLiteral("/b.mkv"));
         QVERIFY(router.back());
         QCOMPARE(router.currentPage(), Page::Browse);
+    }
+
+    // The player would go on playing below a detail page: it is replaced instead (T-022).
+    void detailPageReplacesThePlayer()
+    {
+        Router router;
+        router.start();
+        router.openMovie(7);
+        router.play({.filePath = QStringLiteral("/a.mkv"), .startSeconds = 12.5, .title = QStringLiteral("A")});
+        QCOMPARE(router.currentProperties().value(QStringLiteral("startPosition")).toDouble(), 12.5);
+        QCOMPARE(router.currentProperties().value(QStringLiteral("title")).toString(), QStringLiteral("A"));
+        router.openSeries(3);
+        QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Movie, Page::Series}));
+
+        router.playFile(QStringLiteral("/b.mkv"));
+        router.openSeries(3); // the page below the player: back to it, not a second one
+        QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Movie, Page::Series}));
     }
 
     void browseModes()
@@ -276,7 +294,7 @@ private slots:
         QCOMPARE(changed.size(), 1);
 
         // From a page above Settings (e.g. the player, "Go to Settings") the stack is rebuilt as before.
-        router.openPlayer(QStringLiteral("/tmp/a.mkv"));
+        router.playFile(QStringLiteral("/tmp/a.mkv"));
         router.openSettings(QStringLiteral("subtitles"));
         QCOMPARE(router.currentPage(), Page::Settings);
         QCOMPARE(router.currentProperties().value(QStringLiteral("section")).toString(), QStringLiteral("subtitles"));

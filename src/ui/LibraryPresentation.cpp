@@ -44,6 +44,17 @@ FolderStatus folderStatus(const FolderService &folders, qint64 folderId)
     return found == all.end() ? FolderStatus::Offline : found->status;
 }
 
+QList<qint64> onlineFolders(const FolderService &folders)
+{
+    QList<qint64> online;
+    for (const FolderInfo &folder : folders.folders()) {
+        if (folder.status == FolderStatus::Online) {
+            online.append(folder.id);
+        }
+    }
+    return online;
+}
+
 bool anyOnline(const FolderService &folders, const QList<qint64> &folderIds)
 {
     const QList<FolderInfo> all = folders.folders();

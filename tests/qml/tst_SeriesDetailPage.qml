@@ -232,6 +232,11 @@ Item {
             mouseClick(child(rowAt(page, 2), "episodeMore"));
             tryCompare(page.episodeMenu, "opened", true);
             compare(page.episodeMenu.itemAt(1).text, qsTrId("mark_watched"));
+            // The "…" button sits at the right edge of the window: the menu moves in instead of getting narrower.
+            const entry = page.episodeMenu.itemAt(1);
+            verify(page.episodeMenu.width >= Theme.menuMinWidth, "menu width " + page.episodeMenu.width);
+            verify(entry.width >= entry.implicitWidth);
+            verify(entry.mapToItem(root, entry.width, 0).x <= root.width);
             mouseClick(page.episodeMenu.itemAt(1));
             compare(spy.signalArguments[1][0], testCase.files["1x3"]);
             compare(spy.signalArguments[1][1], true);

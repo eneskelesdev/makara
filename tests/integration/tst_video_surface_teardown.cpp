@@ -48,6 +48,7 @@ private:
         engine->applyOptions({{QStringLiteral("ao"), QStringLiteral("null")},
                               {QStringLiteral("vo"), QStringLiteral("null")},
                               {QStringLiteral("hwdec"), QStringLiteral("no")}});
+        engine->setRenderReady(true); // no GL here: `ready` never comes, and vo=null does not need it
         return engine;
     }
 

@@ -44,9 +44,11 @@ public:
     void setMuted(bool muted) override;
     void setAbLoop(std::optional<double> a, std::optional<double> b) override;
     void setSubDelay(double seconds) override;
+    void setSubtitleInsets(double bottom, double side) override;
     void selectAudioTrack(int id) override;
     void selectSubtitleTrack(int id) override;
     void addExternalSubtitle(const QString &path, bool select) override;
+    void setSubtitleLanguages(const QStringList &languages) override;
     void stop() override;
 
     [[nodiscard]] const QList<Call> &calls() const;
@@ -66,9 +68,13 @@ public:
     Q_INVOKABLE void emitEof();
     Q_INVOKABLE void emitStopped();
     Q_INVOKABLE void emitError(const QString &error);
+    Q_INVOKABLE void emitSubtitleFailed(const QString &path);
     // Stores the tracks (tracks()) and emits tracksChanged.
     void setTracks(const QList<TrackInfo> &tracks);
     [[nodiscard]] QList<TrackInfo> tracks() const;
+    // QML tests: setTracks() from a list of objects ({type: "audio", id: 1, lang: "tur", codec: "ac3", channels: 6,
+    // title: "", selected: true, external: false, externalPath: ""}).
+    Q_INVOKABLE void setTrackList(const QVariantList &tracks);
     // Stores the diagnostics (diagnostics()) and emits diagnosticsChanged.
     void setDiagnostics(const PlaybackDiagnostics &diagnostics);
     [[nodiscard]] PlaybackDiagnostics diagnostics() const override;

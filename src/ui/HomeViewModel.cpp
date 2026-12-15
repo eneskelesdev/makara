@@ -4,6 +4,7 @@
 #include "library/FolderService.h"
 #include "library/MatchService.h"
 #include "ui/LibraryPresentation.h"
+#include "ui/PlayRequest.h"
 #include "ui/Router.h"
 #include "ui/UiLog.h"
 
@@ -151,7 +152,7 @@ bool HomeViewModel::playHero()
     if (items.isEmpty()) {
         return false;
     }
-    auto file = m_queries.firstPlayable(items.constFirst());
+    auto file = m_queries.firstPlayable(items.constFirst(), LibraryPresentation::onlineFolders(m_folders));
     if (!file) {
         qCWarning(lcUi) << "home: cannot find a file to play:" << file.error().detail;
         return false;
@@ -164,6 +165,8 @@ bool HomeViewModel::playHero()
         return false;
     }
     // An offline folder's file fails in the player for now; T-033 asks for the disk first.
-    m_router.openPlayer(QDir(folder->absPath).filePath((*file)->relPath));
+    m_router.play({.fileId = (*file)->fileId,
+                   .filePath = QDir(folder->absPath).filePath((*file)->relPath),
+                   .title = m_queries.playTitle((*file)->fileId).value_or(QString())});
     return true;
 }

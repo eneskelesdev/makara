@@ -14,6 +14,7 @@ qt_add_qml_module(makara_qml
     QML_FILES
         AppShell.qml
         Main.qml
+        StandalonePlayerWindow.qml
         StartupErrorWindow.qml
         Theme.qml
         components/AppButton.qml
@@ -35,12 +36,14 @@ qt_add_qml_module(makara_qml
         components/EpisodeRow.qml
         components/FocusRing.qml
         components/Hero.qml
+        components/HoverShadow.qml
         components/IconButton.qml
         components/MetaRow.qml
         components/NavTab.qml
         components/OfflineBadge.qml
         components/Poster.qml
         components/PosterMask.qml
+        components/ProfileErrorDetails.qml
         components/ProgressLine.qml
         components/RadioRow.qml
         components/ResumeChoiceDialog.qml
@@ -66,8 +69,19 @@ qt_add_qml_module(makara_qml
         pages/settings/TmdbSection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
-        player/PlayerButton.qml
+        player/Osd.qml
+        player/PlaybackErrorView.qml
+        player/PlayerBottomBar.qml
         player/PlayerPage.qml
+        player/PlayerShortcuts.qml
+        player/PlayerTopBar.qml
+        player/SeekBar.qml
+        player/SpeedMenu.qml
+        player/StatusChips.qml
+        player/SubDelayControl.qml
+        player/SubtitleDropOverlay.qml
+        player/TrackPanel.qml
+        player/VolumeSlider.qml
     # Only thin QML_FOREIGN registration structs (ADR-010 update, T-046); the classes live in makara_services.
     SOURCES
         registration/LibraryRegistration.h
@@ -93,17 +107,24 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/ellipsis.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/eye-off.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/file-up.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/film.svg
-        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-open.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/folder-plus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/folder.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/gauge.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/globe.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/hard-drive.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/house.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/info.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/key.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/link.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/maximize.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/minus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/pause.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/play.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/plus.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/repeat.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/rotate-ccw.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/search.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/settings-2.svg
@@ -112,6 +133,8 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/unplug.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/volume-2.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/volume-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
 )
 

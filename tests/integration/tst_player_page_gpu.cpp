@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// T-005 QA (`gpu`, excluded from the default run): the "load() before the render context is ready plays audio only"
-// finding (S-001 / ADR-002). (1) characterises the mpv behaviour the guard exists for; (2) checks that PlayerPage
-// with a real VideoSurface hands out its engine only after MpvQt `ready`, so the file plays WITH video.
+// PlayerPage with a real VideoSurface (`gpu`, excluded from the default run): a load() before the render context is
+// ready still plays WITH video (S-001 / ADR-002), and the page can be removed while the window renders.
 // Run with: ctest --test-dir build/dev -L gpu --output-on-failure
 #include "MediaFixtures.h"
-#include "player/MpvEngine.h"
-#include "player/MpvVideoItem.h"
+#include "player/PlayerController.h"
 #include "player/PlayerEngine.h"
 #include "ui/LaunchContext.h"
 
@@ -72,49 +70,33 @@ private slots:
 
     void cleanupTestCase() { LaunchContext::setCurrent(nullptr); }
 
-    // Characterisation of the finding: loadfile before MpvQt `ready` -> no video track (codec/width empty).
-    // If this ever starts failing, mpv/MpvQt changed and the PlayerPage guard may no longer be needed.
-    void loadBeforeReadyPlaysWithoutVideo()
+    static PlayerController *player(QQmlEngine &engine)
     {
-        Scene scene = create("import Makara\nVideoSurface {}\n", /*show=*/false);
-        QVERIFY(scene.root);
-        auto *engine = scene.root->property("engine").value<PlayerEngine *>();
-        QVERIFY(engine != nullptr);
-        QSignalSpy loaded(engine, &PlayerEngine::fileLoaded);
-        engine->load(MediaFixtures::path(QStringLiteral("short_5s.mp4")), 0.0); // window not shown: no render context
-        scene.window->show();
-        QVERIFY(loaded.wait(10000));
-        QTest::qWait(1500);
-        const PlaybackDiagnostics d = engine->diagnostics();
-        qInfo() << "before-ready load: codec" << d.videoCodec << "size" << d.width << d.height << "firstFrameMs"
-                << d.firstFrameMs;
-        QVERIFY2(d.videoCodec.isEmpty() && d.width == 0, "video played although loaded before ready");
+        return engine.singletonInstance<PlayerController *>("Makara", "Player");
     }
 
-    // The fix: PlayerPage exposes the engine only after `ready`; the file then plays with video.
-    void playerPageLoadsOnlyAfterReady()
+    // A file loaded before the render context exists plays with video once the window is shown (the engine keeps it).
+    void pageCreatedBeforeTheWindowPlaysWithVideo()
     {
         const QString file = MediaFixtures::path(QStringLiteral("short_5s.mp4"));
         QSignalSpy attached(&m_launch, &LaunchContext::playerAttached);
         Scene scene = create(QByteArray("import Makara\nPlayerPage { filePath: \"") + file.toUtf8() + "\" }\n",
                              /*show=*/false);
         QVERIFY(scene.root);
-        QCOMPARE(scene.root->property("engine").value<PlayerEngine *>(), nullptr); // no render context yet
-        QCOMPARE(attached.count(), 0);
-
+        QCOMPARE(attached.count(), 1);
+        QTest::qWait(200); // the queued load() reaches the engine: not ready yet
         scene.window->show();
-        QTRY_VERIFY_WITH_TIMEOUT(scene.root->property("engine").value<PlayerEngine *>() != nullptr, 10000);
-        QTRY_COMPARE_WITH_TIMEOUT(attached.count(), 1, 5000);
-        auto *model = scene.root->property("model").value<QObject *>();
-        QVERIFY(model != nullptr);
-        QTRY_VERIFY_WITH_TIMEOUT(model->property("loaded").toBool(), 10000);
+        PlayerController *controller = player(m_engine);
+        QVERIFY(controller != nullptr);
+        QTRY_VERIFY_WITH_TIMEOUT(controller->loaded(), 10000);
         auto *engine = scene.root->property("engine").value<PlayerEngine *>();
+        QVERIFY(engine != nullptr);
         QTRY_VERIFY_WITH_TIMEOUT(engine->diagnostics().firstFrameMs >= 0, 5000);
         const PlaybackDiagnostics d = engine->diagnostics();
         QVERIFY2(!d.videoCodec.isEmpty(), "audio only: video track was not selected");
         QCOMPARE(d.width, 320);
         QCOMPARE(d.height, 240);
-        QVERIFY(!model->property("failed").toBool());
+        QVERIFY(!controller->failed());
     }
 
     // Main.qml's real path: "Back" swaps the Loader to the open-file screen, destroying PlayerPage (and its
@@ -135,12 +117,11 @@ private slots:
         for (int round = 0; round < 3; ++round) {
             scene.root->setProperty("currentFile", file);
             QTRY_VERIFY_WITH_TIMEOUT(scene.root->property("page").value<QObject *>() != nullptr, 5000);
-            auto *page = scene.root->property("page").value<QObject *>();
-            auto *model = page->property("model").value<QObject *>();
-            QTRY_VERIFY_WITH_TIMEOUT(model->property("loaded").toBool(), 10000);
-            QTRY_VERIFY_WITH_TIMEOUT(model->property("position").toDouble() > 0.3, 5000); // frames are rendering
-            scene.root->setProperty("currentFile", QString());                            // Back
-            QTest::qWait(500); // window keeps rendering without the page
+            PlayerController *controller = player(m_engine);
+            QTRY_VERIFY_WITH_TIMEOUT(controller->loaded(), 10000);
+            QTRY_VERIFY_WITH_TIMEOUT(controller->position() > 0.3, 5000); // frames are rendering
+            scene.root->setProperty("currentFile", QString());            // Back
+            QTest::qWait(500);                                            // window keeps rendering without the page
         }
     }
 };

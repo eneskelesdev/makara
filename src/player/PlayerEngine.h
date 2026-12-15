@@ -5,6 +5,7 @@
 #include <QMetaType>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -22,6 +23,7 @@ struct TrackInfo
     Q_PROPERTY(bool external MEMBER external)
     Q_PROPERTY(bool isDefault MEMBER isDefault)
     Q_PROPERTY(QString externalPath MEMBER externalPath)
+    Q_PROPERTY(bool selected MEMBER selected)
 
 public:
     enum Type { Audio, Subtitle };
@@ -36,6 +38,7 @@ public:
     bool external = false;
     bool isDefault = false;
     QString externalPath{}; // external subtitles only
+    bool selected = false;  // the track being played; at most one per type
 
     friend bool operator==(const TrackInfo &, const TrackInfo &) = default;
 };
@@ -112,9 +115,16 @@ public:
     // A-B loop points in seconds; std::nullopt clears a point.
     virtual void setAbLoop(std::optional<double> a, std::optional<double> b) = 0;
     virtual void setSubDelay(double seconds) = 0;
+    // Keeps subtitles clear of the player's controls, in fractions of the picture's height: `bottom` lifts them, `side`
+    // is the width left free on both sides (their lines wrap before it). 0 / 0 = their normal place.
+    virtual void setSubtitleInsets(double bottom, double side) = 0;
     virtual void selectAudioTrack(int id) = 0;
     virtual void selectSubtitleTrack(int id) = 0; // 0 = subtitles off
+    // externalSubtitleFailed(path) if the file cannot be read as a subtitle.
     virtual void addExternalSubtitle(const QString &path, bool select) = 0;
+    // Subtitle languages ("tr", "en") in order of preference for the files loaded from now on; a file without a
+    // subtitle in one of them starts with subtitles off.
+    virtual void setSubtitleLanguages(const QStringList &languages) = 0;
     virtual void stop() = 0;
 
     // The current diagnostics (the last value diagnosticsChanged carried): lets late observers (panel, --diag-run)
@@ -127,6 +137,7 @@ signals:
     void pausedChanged(bool paused);
     void tracksChanged(const QList<TrackInfo> &tracks);
     void fileLoaded();
+    void externalSubtitleFailed(const QString &path);
     void endOfFile(PlayerEngine::EndReason reason, const QString &error);
     void diagnosticsChanged(const PlaybackDiagnostics &diagnostics);
 };

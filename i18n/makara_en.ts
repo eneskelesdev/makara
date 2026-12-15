@@ -1314,5 +1314,161 @@
         <source>The server sent an unexpected answer.</source>
         <translation>The server sent an unexpected answer.</translation>
     </message>
+    <message id="lang_ar">
+        <source>Arabic</source>
+        <translation>Arabic</translation>
+    </message>
+    <message id="lang_az">
+        <source>Azerbaijani</source>
+        <translation>Azerbaijani</translation>
+    </message>
+    <message id="lang_bg">
+        <source>Bulgarian</source>
+        <translation>Bulgarian</translation>
+    </message>
+    <message id="lang_cs">
+        <source>Czech</source>
+        <translation>Czech</translation>
+    </message>
+    <message id="lang_da">
+        <source>Danish</source>
+        <translation>Danish</translation>
+    </message>
+    <message id="lang_de">
+        <source>German</source>
+        <translation>German</translation>
+    </message>
+    <message id="lang_el">
+        <source>Greek</source>
+        <translation>Greek</translation>
+    </message>
+    <message id="lang_es">
+        <source>Spanish</source>
+        <translation>Spanish</translation>
+    </message>
+    <message id="lang_fa">
+        <source>Persian</source>
+        <translation>Persian</translation>
+    </message>
+    <message id="lang_fi">
+        <source>Finnish</source>
+        <translation>Finnish</translation>
+    </message>
+    <message id="lang_fr">
+        <source>French</source>
+        <translation>French</translation>
+    </message>
+    <message id="lang_he">
+        <source>Hebrew</source>
+        <translation>Hebrew</translation>
+    </message>
+    <message id="lang_hi">
+        <source>Hindi</source>
+        <translation>Hindi</translation>
+    </message>
+    <message id="lang_hr">
+        <source>Croatian</source>
+        <translation>Croatian</translation>
+    </message>
+    <message id="lang_hu">
+        <source>Hungarian</source>
+        <translation>Hungarian</translation>
+    </message>
+    <message id="lang_id">
+        <source>Indonesian</source>
+        <translation>Indonesian</translation>
+    </message>
+    <message id="lang_it">
+        <source>Italian</source>
+        <translation>Italian</translation>
+    </message>
+    <message id="lang_ja">
+        <source>Japanese</source>
+        <translation>Japanese</translation>
+    </message>
+    <message id="lang_ko">
+        <source>Korean</source>
+        <translation>Korean</translation>
+    </message>
+    <message id="lang_nl">
+        <source>Dutch</source>
+        <translation>Dutch</translation>
+    </message>
+    <message id="lang_no">
+        <source>Norwegian</source>
+        <translation>Norwegian</translation>
+    </message>
+    <message id="lang_pl">
+        <source>Polish</source>
+        <translation>Polish</translation>
+    </message>
+    <message id="lang_pt">
+        <source>Portuguese</source>
+        <translation>Portuguese</translation>
+    </message>
+    <message id="lang_ro">
+        <source>Romanian</source>
+        <translation>Romanian</translation>
+    </message>
+    <message id="lang_ru">
+        <source>Russian</source>
+        <translation>Russian</translation>
+    </message>
+    <message id="lang_sr">
+        <source>Serbian</source>
+        <translation>Serbian</translation>
+    </message>
+    <message id="lang_sv">
+        <source>Swedish</source>
+        <translation>Swedish</translation>
+    </message>
+    <message id="lang_th">
+        <source>Thai</source>
+        <translation>Thai</translation>
+    </message>
+    <message id="lang_uk">
+        <source>Ukrainian</source>
+        <translation>Ukrainian</translation>
+    </message>
+    <message id="lang_vi">
+        <source>Vietnamese</source>
+        <translation>Vietnamese</translation>
+    </message>
+    <message id="lang_zh">
+        <source>Chinese</source>
+        <translation>Chinese</translation>
+    </message>
+    <message id="track_number">
+        <source>Track %1</source>
+        <translation>Track %1</translation>
+    </message>
+    <message id="fmt_clock_pair">
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message id="ab_range">
+        <source>%1 – %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+    <message id="with_shortcut">
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message id="open_subtitle_title">
+        <source>Choose a subtitle file</source>
+        <translation>Choose a subtitle file</translation>
+    </message>
+    <message id="subtitle_files_filter">
+        <source>Subtitle files (*.srt *.ass *.ssa *.vtt)</source>
+        <translation>Subtitle files (*.srt *.ass *.ssa *.vtt)</translation>
+    </message>
+    <message id="profile_error_title">
+        <source>Couldn’t open your profile</source>
+        <translation>Couldn’t open your profile</translation>
+    </message>
+    <message id="standalone_no_profile_notice">
+        <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
+        <translation>Couldn’t open your profile. Your position won’t be saved for this playback.</translation>
+    </message>
 </context>
 </TS>

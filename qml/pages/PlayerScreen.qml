@@ -3,17 +3,21 @@ import QtQuick
 import QtQuick.Templates as T
 import Makara
 
-// The player as a page of the shell (Router.openPlayer): covers the whole window (no top bar), back returns to the
+// The player as a page of the shell (Router.play): covers the whole window (no top bar), back returns to the
 // page it was opened from. Full screen is the window's state; leaving the player by any route (Esc, Back button,
 // Alt+Left, mouse back, any Router navigation) leaves full screen: the page restores the window when the StackView
 // removes it (or, as a fallback, when it is destroyed).
 FocusScope {
     id: screen
 
-    // Absolute path of the video (Router.openPlayer).
+    // Absolute path of the video (Router.play).
     property string filePath: ""
     // Start position in seconds (Router.play; 0 = from the beginning).
     property real startPosition: 0
+    // Title line; empty: the file name.
+    property string title: ""
+    // The library file's id, 0 = not from the library.
+    property int fileId: 0
     readonly property bool fullScreen: screen.Window.window !== null && screen.Window.window.visibility
                                        === Window.FullScreen
 
@@ -32,6 +36,8 @@ FocusScope {
 
     objectName: "playerScreen"
     focus: true
+    // Any route away from the player ends playback at once, before the transition.
+    T.StackView.onDeactivating: player.release()
     T.StackView.onRemoved: screen.setFullScreen(false)
     Component.onDestruction: screen.setFullScreen(false)
 
@@ -50,12 +56,16 @@ FocusScope {
     }
 
     PlayerPage {
+        id: player
+
         anchors.fill: parent
         focus: true
         filePath: screen.filePath
         startPosition: screen.startPosition
+        title: screen.title
+        fileId: screen.fileId
         fullScreen: screen.fullScreen
-        onBackRequested: Router.back()
+        onCloseRequested: Router.back()
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)
         onExitFullScreenRequested: screen.setFullScreen(false)
     }

@@ -3,6 +3,8 @@
 
 # core: pure logic, Qt Core only (no network, database, file system or mpv).
 add_library(makara_core STATIC
+    core/AbLoopState.cpp
+    core/AbLoopState.h
     core/Clock.h
     core/CorePlaceholder.cpp
     core/Error.h
@@ -14,6 +16,8 @@ add_library(makara_core STATIC
     core/MountInfoParser.h
     core/Redact.cpp
     core/Redact.h
+    core/SubtitleEncoding.cpp
+    core/SubtitleEncoding.h
     core/TextNormalize.cpp
     core/TextNormalize.h
     core/TmdbMatcher.cpp
@@ -119,6 +123,8 @@ add_library(makara_services STATIC
     platform/SecretLog.cpp
     platform/SecretLog.h
     platform/SecretStore.h
+    platform/SleepInhibitor.cpp
+    platform/SleepInhibitor.h
     platform/VolumeLog.cpp
     platform/VolumeLog.h
     platform/VolumeSource.h
@@ -128,10 +134,16 @@ add_library(makara_services STATIC
     player/MpvEngine.h
     player/MpvVideoItem.cpp
     player/MpvVideoItem.h
+    player/ExternalSubtitleService.cpp
+    player/ExternalSubtitleService.h
+    player/PlayerController.cpp
+    player/PlayerController.h
     player/PlayerEngine.cpp
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    player/TrackNames.cpp
+    player/TrackNames.h
     ui/BrowseViewModel.cpp
     ui/BrowseViewModel.h
     ui/DetailsViewModel.cpp
@@ -152,8 +164,6 @@ add_library(makara_services STATIC
     ui/MovieDetailModel.cpp
     ui/MovieDetailModel.h
     ui/PlayRequest.h
-    ui/PlayerPageModel.cpp
-    ui/PlayerPageModel.h
     ui/RecentShelfModel.cpp
     ui/RecentShelfModel.h
     ui/Router.cpp
@@ -162,6 +172,8 @@ add_library(makara_services STATIC
     ui/SeriesDetailModel.h
     ui/TmdbSettingsViewModel.cpp
     ui/TmdbSettingsViewModel.h
+    ui/TrackListModel.cpp
+    ui/TrackListModel.h
     ui/UiLog.cpp
     ui/UiLog.h
     ui/WindowGeometry.cpp
@@ -207,6 +219,8 @@ add_library(makara_app STATIC
     app/CommandLine.h
     app/DiagRun.cpp
     app/DiagRun.h
+    app/StandalonePlayer.cpp
+    app/StandalonePlayer.h
     app/StartupError.cpp
     app/StartupError.h
 )

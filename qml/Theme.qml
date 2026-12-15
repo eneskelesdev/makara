@@ -293,6 +293,47 @@ QtObject {
     readonly property color colorSeekTrack: "#40FFFFFF"
     // Player bottom bar: scrim starts this far above the controls (.p-bottom padding-top 60 px).
     readonly property int playerBarScrimHeight: 60
+    // Player (proto.css .p-top, .p-btn, .time, .vol, .ab-*, .hover-time, .chip, .persist, .osd, .p-menu, .side-panel,
+    // .track-item, .stepper, .center-msg): controls hide after 3 s without pointer movement.
+    readonly property int playerHideDelay: 3000
+    readonly property int playerWindowWidth: 1280 // player-only window (T-052)
+    readonly property int playerWindowHeight: 720
+    readonly property int playerTopScrimHeight: 120
+    readonly property int playerSidePadding: 24
+    readonly property int playerControlGap: 6
+    readonly property int playerIconSize: 24
+    readonly property int playerPlayIconSize: 28
+    readonly property int playerVolumeWidth: 88
+    readonly property int playerVolumeMinRoom: 640 // narrower control rows (side panel at 1024 px) drop the slider
+    readonly property int seekTrackHoverHeight: 6
+    readonly property int seekPreviewInterval: 150 // ms between jumps while the knob is dragged
+    readonly property int seekTipGap: 22
+    readonly property int abMarkGap: 12
+    readonly property int abMarkRadius: 3
+    readonly property int abRangeOverhang: 2
+    readonly property color colorAbRange: "#598FB1E8"
+    readonly property color colorTextOnInfo: "#0B1730"
+    readonly property int chipHeight: 28
+    readonly property int chipPadding: 10
+    readonly property color colorChipAccentBorder: "#80F4B860"
+    readonly property color colorChipInfoBorder: "#808FB1E8"
+    readonly property int chipsTop: 24
+    readonly property int chipsTopBelowBar: 76
+    readonly property int osdPaddingX: 20
+    readonly property int osdPaddingY: 12
+    readonly property int subtitleLift: 72 // subtitles above the visible controls
+    readonly property int playerMenuWidth: 240
+    readonly property int playerMenuGap: 8
+    readonly property color colorPlayerBorder: "#1FFFFFFF"
+    readonly property color colorPlayerPanel: "#F0101218"
+    readonly property int trackItemHeight: 40
+    readonly property int trackItemPadding: 10
+    readonly property int panelTabHeight: 40
+    readonly property int panelSectionGap: 18
+    readonly property int delayInputWidth: 84
+    readonly property color colorDropScrim: "#99000000"
+    readonly property int messageIconCircle: 64
+    readonly property int messageMaxWidth: 560
     // Settings (s08-settings .s-main, .row-icon, .status::before, .kv): content column, list row icon tile, status dot.
     readonly property int settingsContentMaxWidth: 900
     readonly property int listRowIconSize: 40

@@ -556,7 +556,7 @@ class ExpressionScan(CheckFixture):
                  '            const keys = { kind: "movie", icon: "play" };\n'
                  '            if (keys.kind === "movie")\n'
                  '                return qsTrId("nav_movies");\n'
-                 '            return Fmt.clock(position) + " / " + Fmt.clock(duration);\n'
+                 '            return Fmt.clockPair(position, duration);\n'
                  '        }\n'
                  '        color: "red"\n'
                  '    }')

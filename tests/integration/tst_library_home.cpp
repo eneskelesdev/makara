@@ -342,6 +342,26 @@ private slots:
         QVERIFY(fx.addFile(pendingFile(u"movie"_s, u"Dune"_s, 1984, u"dune84.mkv"_s, 1)) > 0);
         ShelfItem pendingMovie{.kind = ShelfItem::Kind::Movie, .pending = true, .title = u"Dune"_s, .year = 1984};
         QCOMPARE(queries().firstPlayable(pendingMovie).value()->relPath, u"dune84.mkv"_s);
+        // T-022: a copy in a preferred (online) folder first; a series still starts with its first episode.
+        const qint64 other = fx.addFolder(m_dir->path() + u"/other"_s);
+        QVERIFY(other > 0);
+        small.relPath = u"small-online.mkv"_s;
+        small.folderId = other;
+        const qint64 smallId = fx.addFile(small);
+        QCOMPARE(queries().firstPlayable(movieItem, {other}).value()->fileId, smallId);
+        QCOMPARE(queries().firstPlayable(movieItem, {m_folderId}).value()->fileId, bigId);
+        LibraryFixtureBuilder::File later = episodeFile(fx.addEpisode(show, 3, 1), u"s3e1.mkv"_s, 9);
+        later.folderId = other;
+        QVERIFY(fx.addFile(later) > 0);
+        QCOMPARE(queries().firstPlayable(seriesItem, {other}).value()->relPath, u"s1e2.mkv"_s);
+
+        // The player's title line.
+        QCOMPARE(queries().playTitle(bigId).value(), u"Big"_s);
+        QCOMPARE(queries().playTitle(queries().firstPlayable(pendingSeries).value()->fileId).value(),
+                 u"Dark – S01E04"_s);
+        QCOMPARE(queries().playTitle(queries().firstPlayable(pendingMovie).value()->fileId).value(), u"Dune"_s);
+        QCOMPARE(queries().playTitle(9999).value(), QString());
+
         ShelfItem none{.kind = ShelfItem::Kind::Movie, .itemId = 9999};
         QCOMPARE(queries().firstPlayable(none).value(), std::nullopt);
     }

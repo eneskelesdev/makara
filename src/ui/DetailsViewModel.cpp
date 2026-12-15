@@ -16,6 +16,7 @@ DetailsViewModel::DetailsViewModel(Database &database, FolderService &folders, S
     : QObject(parent)
     , m_folders(folders)
     , m_router(router)
+    , m_queries(database)
     , m_movie(new MovieDetailModel(database, folders, imagesDir, this))
     , m_series(new SeriesDetailModel(database, folders, imagesDir, this))
 {
@@ -70,6 +71,7 @@ bool DetailsViewModel::play(const PlayableFile &file, double savedPosition, bool
     m_router.play({.fileId = file.fileId,
                    .mode = fromSaved ? PlayRequest::Mode::Resume : PlayRequest::Mode::Start,
                    .filePath = QDir(folder->absPath).filePath(file.relPath),
-                   .startSeconds = fromSaved ? savedPosition : 0.0});
+                   .startSeconds = fromSaved ? savedPosition : 0.0,
+                   .title = m_queries.playTitle(file.fileId).value_or(QString())});
     return true;
 }

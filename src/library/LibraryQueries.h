@@ -149,7 +149,12 @@ public:
     [[nodiscard]] std::expected<int, Error> shelfItemCount() const;
     // What "Play" opens for the item: a movie's largest file (then the oldest row), a series' first episode (lowest
     // season, then episode; season 0 "specials" last). nullopt if the item has no present file.
-    [[nodiscard]] std::expected<std::optional<PlayableFile>, Error> firstPlayable(const ShelfItem &item) const;
+    // `preferredFolders` (the online ones): of several files of that movie / episode, one in such a folder is taken.
+    [[nodiscard]] std::expected<std::optional<PlayableFile>, Error>
+    firstPlayable(const ShelfItem &item, const QList<qint64> &preferredFolders = {}) const;
+    // Title line of the player (US-009): "Film", "Dizi – S01E02 – Bölüm adı" (without an episode title only the first
+    // two), the parsed title while matching is pending; empty for an unknown or unparsed file.
+    [[nodiscard]] std::expected<QString, Error> playTitle(qint64 fileId) const;
 
     // Every movie (kind Movie) or every series (kind Series) of the library, matched and pending, unordered (the
     // models sort with the interface language's collation).

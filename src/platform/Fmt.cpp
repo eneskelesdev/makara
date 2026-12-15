@@ -37,15 +37,26 @@ QString Fmt::speed(double factor) const
 
 QString Fmt::signedSeconds(double seconds) const
 {
-    const double tenths = std::round(seconds * 10.0);
+    //% "s"
+    return signedTenths(seconds) + QLatin1Char(' ') + qtTrId("sec_short");
+}
+
+QString Fmt::clockPair(double position, double duration) const
+{
+    //% "%1 / %2"
+    return qtTrId("fmt_clock_pair").arg(clock(position), clock(duration));
+}
+
+QString Fmt::signedTenths(double value) const
+{
+    const double tenths = std::round(value * 10.0);
     QString sign;
     if (tenths > 0.0) {
         sign = QStringLiteral("+");
     } else if (tenths < 0.0) {
         sign = QStringLiteral("-");
     }
-    //% "s"
-    return sign + locale().toString(std::abs(tenths) / 10.0, 'f', 1) + QLatin1Char(' ') + qtTrId("sec_short");
+    return sign + locale().toString(std::abs(tenths) / 10.0, 'f', 1);
 }
 
 QString Fmt::clock(double seconds) const

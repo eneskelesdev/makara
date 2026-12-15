@@ -17,6 +17,9 @@
 #include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
+#include "platform/SleepInhibitor.h"
+#include "player/ExternalSubtitleService.h"
+#include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/HomeViewModel.h"
@@ -78,6 +81,12 @@ AppContext::AppContext(Parts parts)
                                                  m_images->imagesDir(), BrowseViewModel::Options{});
     m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                    m_images->imagesDir());
+    m_player = std::make_unique<PlayerController>(m_parts.settingsFile, LanguageManager::current());
+    m_subtitles = std::make_unique<ExternalSubtitleService>(*m_parts.database, *m_parts.clock,
+                                                            m_parts.subtitlesDir.isEmpty() ? AppPaths::subtitlesDir()
+                                                                                           : m_parts.subtitlesDir);
+    m_player->setSubtitleService(m_subtitles.get());
+    m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
 }
 
 AppContext::~AppContext()
@@ -86,6 +95,8 @@ AppContext::~AppContext()
         s_current = nullptr;
     }
     // Home, the grids and the detail pages follow the services below.
+    m_player.reset();
+    m_subtitles.reset();
     m_details.reset();
     m_browse.reset();
     m_home.reset();
@@ -132,6 +143,7 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .imagesDir = AppPaths::imagesDir(),
         .metadataLanguage = {},
         .autoMatch = true,
+        .sleepInhibitor = std::make_unique<DBusSleepInhibitor>(),
     });
 }
 
@@ -213,6 +225,11 @@ BrowseViewModel &AppContext::browse() const
 DetailsViewModel &AppContext::details() const
 {
     return *m_details;
+}
+
+PlayerController &AppContext::player() const
+{
+    return *m_player;
 }
 
 AppContext *AppContext::current()

@@ -339,9 +339,46 @@ makara_add_test(NAME tst_video_surface
 )
 
 # ---------------------------------------------------------------------------------------------------- T-005 (spike player)
-makara_add_test(NAME tst_player_page_model SOURCES unit/tst_player_page_model.cpp LABELS unit LIBS makara_test_fakes)
+makara_add_test(NAME tst_launch_context SOURCES unit/tst_launch_context.cpp LABELS unit LIBS makara_test_fakes)
 makara_add_test(NAME tst_diag_run SOURCES unit/tst_diag_run.cpp LABELS unit LIBS makara_app makara_test_fakes)
-makara_add_qml_test(NAME tst_PlayerPageBasic QML_FILE qml/tst_PlayerPageBasic.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-023, T-024 (player page)
+makara_add_qml_test(NAME tst_PlayerPage QML_FILE qml/tst_PlayerPage.qml)
+makara_add_qml_test(NAME tst_PlayerPanels QML_FILE qml/tst_PlayerPanels.qml)
+makara_add_qml_test(NAME tst_StandalonePlayer QML_FILE qml/tst_StandalonePlayer.qml)
+makara_add_test(NAME tst_playback_errors
+    SOURCES integration/tst_playback_errors.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
+# ---------------------------------------------------------------------------------------------------- T-022 (player rules)
+makara_add_test(NAME tst_ab_loop_state SOURCES unit/tst_ab_loop_state.cpp LABELS unit LIBS makara_core)
+# makara_qml: the embedded translations (":/i18n").
+makara_add_test(NAME tst_player_controller
+    SOURCES unit/tst_player_controller.cpp
+    LABELS unit
+    LIBS makara_test_fakes makara_qml Qt6::Qml
+)
+makara_add_test(NAME tst_ab_loop_mpv
+    SOURCES integration/tst_ab_loop_mpv.cpp
+    LABELS integration
+    LIBS makara_services
+    FIXTURES fixtures_media
+    TIMEOUT 60
+)
+
+# ---------------------------------------------------------------------------------------------------- T-025 (external subtitles)
+makara_add_test(NAME tst_subtitle_encoding SOURCES unit/tst_subtitle_encoding.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_external_subtitles
+    SOURCES integration/tst_external_subtitles.cpp
+    LABELS integration
+    LIBS makara_services makara_test_fakes
+    FIXTURES fixtures_media
+    TIMEOUT 90
+)
 
 # --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
 makara_add_test(NAME tst_diag_run_gpu
@@ -354,7 +391,7 @@ makara_add_test(NAME tst_diag_run_gpu
 )
 add_dependencies(tst_diag_run_gpu makara)
 
-# QA: load() before the MpvQt render context is ready plays audio only; PlayerPage waits for `ready`.
+# A load() before the MpvQt render context is ready waits for it; the player page on a real VideoSurface.
 makara_add_test(NAME tst_player_page_gpu
     SOURCES integration/tst_player_page_gpu.cpp
     LABELS gpu

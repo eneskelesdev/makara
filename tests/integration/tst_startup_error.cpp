@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // T-047: start-up error window. A profile that cannot be opened (damaged database file, data directory that cannot be
 // created, database newer than this build) gives a translated window (title, reason, affected path, "Close") instead
-// of a silent exit; it needs no AppContext; closing it ends the process with exit code 1; stderr keeps the technical
-// makara.db line. Also the real executable: with and without a video argument (the window is shown in both cases)
-// and --diag-run (no window, exit code 1). Every profile is a temporary one (MAKARA_DATA_DIR / MAKARA_CONFIG_DIR).
+// of a silent exit (a video given on the command line plays in a player-only window instead, T-052); it needs no
+// AppContext; closing it ends the process with exit code 1; stderr keeps the technical makara.db line. Also the real
+// executable: with and without a video argument and --diag-run (no window, exit code 1). Every profile is a temporary
+// one (MAKARA_DATA_DIR / MAKARA_CONFIG_DIR).
 #include "AppContext.h"
 #include "Database.h"
 #include "LogCapture.h"
+#include "StandalonePlayer.h"
 #include "StartupError.h"
 #include "TempDataDir.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
+#include "player/PlayerController.h"
+#include "ui/LaunchContext.h"
 
 #include <QAccessible>
 #include <QCryptographicHash>
@@ -351,18 +355,22 @@ private slots:
     }
 
     // ------------------------------------------------------------------ the real executable
-    // makara with a damaged profile, with and without a video argument: the error window is shown in both cases
-    // (no player: the shell needs the AppContext), the technical line is on stderr, the process waits for the user.
+    // makara with a damaged profile: the error window, or with a video argument only the player (T-052). The technical
+    // line is on stderr and the process waits for the user.
     void executableShowsTheWindow_data()
     {
         QTest::addColumn<QStringList>("arguments");
-        QTest::newRow("no file") << QStringList{u"--lang=tr"_s};
-        QTest::newRow("video file") << QStringList{u"--lang=tr"_s, u"/nonexistent/movie.mkv"_s};
+        QTest::addColumn<QByteArray>("shown");
+        QTest::newRow("no file") << QStringList{u"--lang=tr"_s} << QByteArray("start-up error window shown");
+        QTest::newRow("video file") << QStringList{u"--lang=tr"_s, u"/nonexistent/movie.mkv"_s}
+                                    << QByteArray("player opens \"/nonexistent/movie.mkv\"");
     }
 
     void executableShowsTheWindow()
     {
         QFETCH(QStringList, arguments);
+        QFETCH(QByteArray, shown);
+        const bool player = arguments.size() > 1;
         prepareProfile(Profile::CorruptDatabase);
         const QByteArray before = fileHash(AppPaths::databaseFile());
 
@@ -373,8 +381,7 @@ private slots:
         QByteArray stderrText;
         QElapsedTimer timer;
         timer.start();
-        while (!stderrText.contains("start-up error window shown") && timer.elapsed() < 20000 &&
-               process.state() == QProcess::Running) {
+        while (!stderrText.contains(shown) && timer.elapsed() < 20000 && process.state() == QProcess::Running) {
             process.waitForReadyRead(200);
             stderrText += process.readAllStandardError();
         }
@@ -383,14 +390,77 @@ private slots:
         process.waitForFinished(5000);
         stderrText += process.readAllStandardError();
 
-        QVERIFY2(stderrText.contains("start-up error window shown"), stderrText.constData());
+        QVERIFY2(stderrText.contains(shown), stderrText.constData());
+        QCOMPARE(stderrText.contains("start-up error window shown"), !player);
+        QCOMPARE(stderrText.contains("playing without a profile"), player);
+        QVERIFY2(!stderrText.contains("qml:") && !stderrText.contains(".qml:"), stderrText.constData());
         QVERIFY2(stillRunning, stderrText.constData()); // waits for "Close", does not exit on its own
         QVERIFY2(stderrText.contains("makara.db: cannot open the profile in " + AppPaths::dataDir().toLocal8Bit() +
                                      ": DatabaseOpenFailed"),
                  stderrText.constData());
-        QVERIFY2(!stderrText.contains("makara.player"), stderrText.constData());
+        QCOMPARE(stderrText.contains("makara.player"), player);
         QVERIFY2(!stderrText.contains("makara.secrets"), stderrText.constData()); // the keychain is never read
         QCOMPARE(fileHash(AppPaths::databaseFile()), before);
+    }
+
+    // T-052 without an AppContext: the window loads, "Details" names the reason, Esc closes the dialog first and then
+    // the window, the exit code stays 1 and the profile is untouched.
+    void standalonePlayerRunsWithoutAProfile()
+    {
+        prepareProfile(Profile::CorruptDatabase);
+        const QByteArray before = fileHash(AppPaths::databaseFile());
+        const QStringList entries = QDir(AppPaths::dataDir()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+        auto context = AppContext::createDefault();
+        QVERIFY(!context);
+        QCOMPARE(AppContext::current(), nullptr);
+        LaunchContext launch(u"/nonexistent/movie.mkv"_s);
+        LaunchContext::setCurrent(&launch);
+
+        QString message;
+        bool persistent = true;
+        int step = 0;
+        QTimer poll;
+        poll.setInterval(20);
+        connect(&poll, &QTimer::timeout, this, [&] {
+            for (QWindow *candidate : QGuiApplication::topLevelWindows()) {
+                auto *window = qobject_cast<QQuickWindow *>(candidate);
+                auto *page = window ? window->property("page").value<QQuickItem *>() : nullptr;
+                if (page == nullptr || !window->isActive()) {
+                    continue;
+                }
+                auto *dialog = window->property("dialog").value<QObject *>();
+                const bool opened = dialog->property("opened").toBool();
+                if (step == 0) {
+                    persistent = PlayerController::current()->persistent();
+                    QMetaObject::invokeMethod(page, "noticeActionTriggered");
+                    step = 1;
+                } else if (step == 1 && opened) {
+                    message = findItem(dialog, u"startupErrorMessage"_s)->property("text").toString();
+                    QTest::keyClick(window, Qt::Key_Escape);
+                    step = 2;
+                } else if (step == 2 && !dialog->property("visible").toBool()) {
+                    QTest::keyClick(window, Qt::Key_Escape);
+                    step = 3;
+                    poll.stop();
+                }
+                return;
+            }
+        });
+        poll.start();
+        QTimer::singleShot(20000, &poll, [] { QCoreApplication::exit(99); });
+
+        QGuiApplication::setQuitOnLastWindowClosed(true);
+        const int exitCode = runStandalonePlayer(context.error(), launch.initialFile());
+        QGuiApplication::setQuitOnLastWindowClosed(false);
+        LaunchContext::setCurrent(nullptr);
+
+        QCOMPARE(step, 3);
+        QCOMPARE(exitCode, 1);
+        QVERIFY(!persistent);
+        QCOMPARE(message, startupErrorText(context.error()).message);
+        QCOMPARE(PlayerController::current(), nullptr);
+        QCOMPARE(fileHash(AppPaths::databaseFile()), before);
+        QCOMPARE(QDir(AppPaths::dataDir()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot), entries);
     }
 
     // --diag-run is unattended: no window, the log line and exit code 1.

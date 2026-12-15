@@ -33,6 +33,10 @@ public:
     Q_INVOKABLE QString speed(double factor) const;
     // Signed delay with one decimal: 0.3 -> "+0,3 sn" / "+0.3 s", -1.2 -> "-1,2 sn" / "-1.2 s", 0 -> "0,0 sn".
     Q_INVOKABLE QString signedSeconds(double seconds) const;
+    // The same without the unit: "+0,3" / "+0.3" (input field).
+    Q_INVOKABLE QString signedTenths(double value) const;
+    // Elapsed and total time: "00:28:40 / 00:48:12".
+    Q_INVOKABLE QString clockPair(double position, double duration) const;
     // Clock time HH:MM:SS: 1720 -> "00:28:40". Negative values count as 0.
     Q_INVOKABLE QString clock(double seconds) const;
     // Runtime: 124 -> "2 sa 4 dk" / "2 h 4 min", 120 -> "2 sa" / "2 h", 52 -> "52 dk" / "52 min".
