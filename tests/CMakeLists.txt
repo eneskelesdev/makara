@@ -547,6 +547,8 @@ makara_add_test(NAME tst_text_normalize SOURCES unit/tst_text_normalize.cpp LABE
 makara_add_test(NAME tst_media_name_parser SOURCES unit/tst_media_name_parser.cpp LABELS unit LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_perf SOURCES unit/tst_media_name_parser_perf.cpp LABELS perf LIBS makara_core)
 makara_add_test(NAME tst_media_name_parser_qa SOURCES unit/tst_media_name_parser_qa.cpp LABELS unit LIBS makara_core)
+# QA (T-051): a parenthesised year after a quality tag (edge cases, group key, reentrancy).
+makara_add_test(NAME tst_parser_folder_year_qa SOURCES unit/tst_parser_folder_year_qa.cpp LABELS unit LIBS makara_core)
 
 # ---------------------------------------------------------------------------------------------------- T-012 (scan)
 makara_add_test(NAME tst_file_walker SOURCES integration/tst_file_walker.cpp LABELS integration LIBS makara_services)
@@ -700,6 +702,29 @@ makara_add_test(NAME tst_home_perf
     LIBS makara_test_fakes makara_qmlplugin makara_qml makara_app Qt6::Gui Qt6::Qml Qt6::Quick
 )
 target_compile_options(tst_home_perf PRIVATE -Wno-missing-field-initializers)
+# T-017: LibraryQueries grids / details, GridModel sorts and in-place reloads, SeriesDetailModel + EpisodeListModel,
+# MovieDetailModel, `available` following folder state changes, pending files joining matched items, v4 indexes.
+makara_add_test(NAME tst_library_queries
+    SOURCES integration/tst_library_queries.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+target_compile_options(tst_library_queries PRIVATE -Wno-missing-field-initializers)
+# QA (T-017): Turkish collation + LanguageManager switch, exclusions on grids and shelf, pending join boundaries,
+# specials after season 10, episodes on disk only, `available` runs, persistent indexes over reloads, v1/v2/v3 -> v4.
+makara_add_test(NAME tst_library_queries_qa
+    SOURCES integration/tst_library_queries_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+target_compile_options(tst_library_queries_qa PRIVATE -Wno-missing-field-initializers)
+# 2,000 items / 5,000 files: movie grid first fill <= 1 s, Home's shelves <= 2 s, grid sort change <= 300 ms.
+makara_add_test(NAME tst_library_perf
+    SOURCES integration/tst_library_perf.cpp
+    LABELS perf
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_library_perf PRIVATE -Wno-missing-field-initializers)
 # Home in the shell at 1024 x 640: setup screen, add errors as toasts, preparing, hero, "Recently added", TR / EN fit.
 makara_add_qml_test(NAME tst_HomePage QML_FILE qml/tst_HomePage.qml)
 # QA (T-016): archive never written, main-thread reloads, pending hero "Play", unreachable folder, nothing displayable.
@@ -711,3 +736,47 @@ makara_add_test(NAME tst_library_home_qa
 target_compile_options(tst_library_home_qa PRIVATE -Wno-missing-field-initializers)
 # QA (T-016): preparing page fit TR / EN, rescan keeps Home, pending posters, accessible names, toast language.
 makara_add_qml_test(NAME tst_HomeQa QML_FILE qml/tst_HomeQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-018 (shelves)
+# Reduce-motion preference (portal values), in-place list updates (GridModel / RecentShelfModel), Poster / ContinueCard
+# states, Shelf arrows / wheel / keyboard / sizes, ContextMenu.
+makara_add_test(NAME tst_motion_preference SOURCES unit/tst_motion_preference.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_in_place_list_model SOURCES unit/tst_in_place_list_model.cpp LABELS unit
+                LIBS makara_services)
+makara_add_qml_test(NAME tst_Poster QML_FILE qml/tst_Poster.qml)
+makara_add_qml_test(NAME tst_Shelf QML_FILE qml/tst_Shelf.qml)
+# QA (T-018): random in-place edit rounds, Poster / ContinueCard edge cases, Shelf focus / wheel / empty / fit.
+makara_add_test(NAME tst_in_place_list_model_qa SOURCES unit/tst_in_place_list_model_qa.cpp LABELS unit
+                LIBS makara_services)
+makara_add_qml_test(NAME tst_PosterQa QML_FILE qml/tst_PosterQa.qml)
+makara_add_qml_test(NAME tst_ShelfQa QML_FILE qml/tst_ShelfQa.qml)
+
+# ---------------------------------------------------------------------------------------------------- T-019 (grids)
+# BrowseViewModel: queued first fill once per session, sort kept per page, filled grids follow the library, open().
+makara_add_test(NAME tst_browse_view_model
+    SOURCES integration/tst_browse_view_model.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_browse_view_model PRIVATE -Wno-missing-field-initializers)
+# Movies / TV Shows grids in the shell: counts, sort menu (mouse / keyboard, remembered), columns and 2:3 at 1024 and
+# 1920, watched / progress / offline / pending posters, skeleton, empty states, keyboard navigation, Back keeps the
+# position, a tab change starts at the top, TR / EN fit.
+makara_add_qml_test(NAME tst_BrowsePage QML_FILE qml/tst_BrowsePage.qml)
+# 2,000 movies: Router.openBrowse -> grid filled and drawn <= 1 s; scrolling through the whole grid (delegate reuse).
+makara_add_qml_test(NAME tst_BrowsePerf QML_FILE qml/tst_BrowsePerf.qml LABELS perf TIMEOUT 300)
+# T-019 QA: columns vs the prototype CSS grid at six widths, resize, in-place reload keeps position / focus, empty <->
+# filled, sort resets and survives Back, sort menu keyboard, Esc / Shift+Tab, accessible names, delegate reuse, offline
+# series, fit at 1024 x 640 in TR / EN.
+makara_add_qml_test(NAME tst_BrowsePageQa QML_FILE qml/tst_BrowsePageQa.qml)
+# T-020: movie details in the shell: facts, resume / start over / play, menu, offline, long titles, Back.
+makara_add_qml_test(NAME tst_MovieDetailPage QML_FILE qml/tst_MovieDetailPage.qml)
+# T-021: series details: next episode, rows, season selector, resume choice, menus, keyboard, offline, long texts.
+makara_add_qml_test(NAME tst_SeriesDetailPage QML_FILE qml/tst_SeriesDetailPage.qml)
+# T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
+makara_add_test(NAME tst_browse_view_model_qa
+    SOURCES integration/tst_browse_view_model_qa.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_browse_view_model_qa PRIVATE -Wno-missing-field-initializers)

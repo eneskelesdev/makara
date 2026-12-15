@@ -8,6 +8,15 @@ libmpv tabanlı video oynatıcı. Çalışma adı **Makara** (ikili: `makara`, Q
 > mimari `docs/04-architecture.md` + `docs/adr/`, görevler `docs/tasks/`. Süreç: `~/.claude/pipeline/PROCESS.md`.
 > Dokümanlar Türkçe; kod, tanımlayıcılar, commit mesajları İngilizce.
 
+## Çalışma düzeni (2026-12-15'ten itibaren; `PROCESS.md`'deki build akışının yerine geçer)
+Öncelik hız ve düşük kredi tüketimi.
+- **Alt ajan kullanma** (developer, qa, reviewer, architect vb.). Her iş ana oturumda yapılır.
+- **Ayrı QA ve review aşaması yok**: QA/review turu, `*_qa` test dosyası, görev dosyasında "QA sonucu"/"Review sonucu" yazılmaz.
+- Görev akışı: `docs/tasks/T-NNN` oku → uygula + görevin kendi testleri → derle, test et, lint → görevi `Durum: done` yap,
+  "Developer notları"na birkaç satır (yapılan, sapma, elle doğrulama) → commit → `docs/STATE.md` Devam notu → sıradaki görev.
+- Geliştirirken yalnızca ilgili testleri (`ctest --preset dev -R ...`), tüm seti commit'ten önce bir kez çalıştır.
+- Kapsam dışı iyileştirme yapma; gerekiyorsa görev dosyasına tek satır not düş.
+
 ## Stack (özet)
 Qt 6.10 (QML + C++23) · libmpv 0.41 + MpvQt 1.1 (OpenGL RHI) · SQLite (Qt SQL) · Qt Network · QtKeychain ·
 libudev · CMake + Ninja · Qt Test + Qt Quick Test (CTest) · clang-format/clang-tidy/qmlformat/qmllint · GPL-3.0-or-later.
@@ -110,12 +119,12 @@ Bir görev "bitti" sayılmadan önce: `cmake --build --preset dev` uyarısız, `
 - Çoğul: `qsTrId("ep_count", n)` + `.ts`'te numerus. Sayı/süre biçimi yalnızca `Fmt` singleton'ı ile (TR virgül, EN nokta).
 - `Fmt` çağıran bağlama dil değişimini `revision` ile izler: `text: { Fmt.revision; return Fmt.speed(x); }` (virgül ifadesi değil; ADR-008).
 - Artık kullanılmayan bir kimliği silmek için iki `.ts` dosyasından elle kaldır (lupdate kataloğu kimlikleri kendiliğinden silmez).
-- `i18n_check` handler içi atamaları (`text = "x"`), `Binding { value: ... }` ve metin adı taşımayan özellikleri taramaz; bunlar review'da elle kontrol edilir. `i18n-allow` gerekçeli olmalı ve mümkünse literal'in kendi satırında durmalı.
+- `i18n_check` handler içi atamaları (`text = "x"`), `Binding { value: ... }` ve metin adı taşımayan özellikleri taramaz; bunları yazarken elle kontrol et. `i18n-allow` gerekçeli olmalı ve mümkünse literal'in kendi satırında durmalı.
 - Rozetlerde büyük harf dönüşümü yok (`font.capitalization` kullanma).
 - İstisna: TMDB atıf cümlesi İngilizce sabit kalır (US-025).
 
 ### Test
-- Her görev kendi birim testleriyle gelir; QA kabul kriterlerine göre ayrıca test ekler.
+- Her görev kendi testleriyle gelir (kabul kriterlerini kapsayan kadar, fazlası değil); ayrıca QA testi yazılmaz.
 - Dosya adları: `tests/unit/tst_<konu>.cpp`, `tests/integration/tst_<konu>.cpp`, `tests/qml/tst_<Konu>.qml`.
 - Video fixture'ları repoya konmaz; `tools/make_fixtures.sh` üretir. ffmpeg yoksa test `QSKIP` eder (sessizce geçmez).
 - GPU/gerçek disk/insan algısı gerektiren kriterler görev dosyasında "Elle doğrulama" olarak listelenir.

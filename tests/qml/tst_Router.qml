@@ -2,6 +2,7 @@
 import QtQuick
 import QtTest
 import Makara
+import MakaraTest
 
 // T-008: application shell: Router singleton mirrored in the StackView, top bar navigation (all tabs), Esc / Alt+Left
 // back, scroll position kept on back (US-007), placeholder pages, unmatched count badge, Tab order.
@@ -130,11 +131,15 @@ Item {
         }
 
         // US-007: grid -> detail -> back keeps the grid's scroll position (the page stays alive in the StackView).
+        // T-019: the grid is the page's scroller (AppPage.flickable); 100 movies make it scroll.
         function test_backKeepsScrollPosition() {
+            const folder = TestEnv.addLibraryFolder("lib/Filmler");
+            verify(TestEnv.buildLibrary(folder, 100, 0));
+            TestEnv.refreshLibrary();
             Router.openBrowse("movies");
             const grid = current();
             compare(grid.objectName, "browsePage");
-            Qt.createQmlObject("import QtQuick; Item { width: 10; height: 4000 }", grid.contentColumn);
+            tryCompare(grid.grid, "count", 100);
             tryVerify(() => grid.flickable.contentHeight > 4000);
             grid.flickable.contentY = 900;
             verify(grid.scrolled);
@@ -149,6 +154,9 @@ Item {
             compare(current(), grid);
             compare(grid.flickable.contentY, 900);
             compare(Router.depth, 2);
+            TestEnv.clearLibrary();
+            TestEnv.refreshLibrary();
+            tryCompare(grid.grid, "count", 0);
         }
 
         function test_seriesDetailAndSettingsSection() {
@@ -179,6 +187,14 @@ Item {
                 } else if (page.objectName === "homePage") {
                     // Home (T-016): the setup screen while the library is empty.
                     verify(page.setupView.visible);
+                } else if (page.objectName === "browsePage") {
+                    // T-019: an empty library's grid (after its first fill).
+                    tryVerify(() => !page.loading);
+                    compare(findChild(page, "emptyTitle").text, qsTrId(page.mode === "series" ? "no_series" :
+                                                                                                "no_movies"));
+                } else if (page.objectName === "moviePage" || page.objectName === "seriesPage") {
+                    // T-020 / T-021: an id that is not in the library.
+                    compare(findChild(page, "emptyTitle").text, qsTrId("item_gone"));
                 } else {
                     compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
                 }

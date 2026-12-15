@@ -24,19 +24,33 @@ T.Popup {
     property string acceptVariant: "primary"
     property bool acceptEnabled: true
     property bool acceptLoading: false
+    property string acceptIconName: ""
+    // true: the focus starts on accept (a harmless default, "Resume") instead of reject.
+    property bool acceptFocused: false
+    // Optional third button between reject and accept ("Start over"); closes the dialog with `alternative`.
+    property string alternativeText: ""
+    property string alternativeIconName: ""
     //% "Cancel"
     property string rejectText: qsTrId("cancel")
     property bool rejectVisible: true
     default property alias content: body.data
     readonly property alias acceptButton: acceptButton
     readonly property alias rejectButton: rejectButton
+    readonly property alias alternativeButton: alternativeButton
 
     signal accepted
+    signal alternative
     signal rejected
 
     function accept() {
         d.resolved = true;
         dialog.accepted();
+        dialog.close();
+    }
+
+    function chooseAlternative() {
+        d.resolved = true;
+        dialog.alternative();
         dialog.close();
     }
 
@@ -60,7 +74,8 @@ T.Popup {
         const window = dialog.parent ? dialog.parent.Window.window : null;
         d.returnFocus = window ? window.activeFocusItem : null;
     }
-    onOpened: (dialog.rejectVisible ? rejectButton : acceptButton).forceActiveFocus(Qt.ActiveWindowFocusReason)
+    onOpened: (dialog.rejectVisible && !dialog.acceptFocused ? rejectButton : acceptButton).forceActiveFocus(
+                  Qt.ActiveWindowFocusReason)
     onClosed: {
         if (!d.resolved) {
             d.resolved = true;
@@ -173,10 +188,22 @@ T.Popup {
             }
 
             AppButton {
+                id: alternativeButton
+
+                objectName: "alternativeButton"
+                text: dialog.alternativeText
+                iconName: dialog.alternativeIconName
+                variant: "secondary"
+                visible: dialog.alternativeText !== ""
+                onClicked: dialog.chooseAlternative()
+            }
+
+            AppButton {
                 id: acceptButton
 
                 objectName: "acceptButton"
                 text: dialog.acceptText
+                iconName: dialog.acceptIconName
                 variant: dialog.acceptVariant
                 enabled: dialog.acceptEnabled
                 loading: dialog.acceptLoading

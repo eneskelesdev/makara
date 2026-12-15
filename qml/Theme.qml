@@ -323,14 +323,134 @@ QtObject {
     readonly property int heroOverviewMaxLines: 3
     readonly property int heroTitleMaxLines: 2
     // Shelf track (proto.css .rail-track): room above / below the posters for the hover scale and the focus ring.
-    readonly property int shelfPaddingTop: 10
+    // Top: half the growth of the tallest shelf poster (wide, 184 x 276) at the hover scale plus the ring's outset
+    // (T-018 review: a fixed 10 px clipped the ring by ~1 px at 1440 px), so 11.
+    readonly property int shelfPaddingTop: Math.ceil(posterWidthLg * posterRatio * (posterHoverScale - 1) / 2)
+                                           + focusRingOffset + focusRingWidth
     readonly property int shelfPaddingBottom: 14
+    // Shelf arrows (proto.css .rail-arrow): 44 px round button 8 px inside the shelf edge, surface at 92 %; a click
+    // scrolls by 80 % of the shelf width. "See all" link: 2 px between the text and its chevron.
+    readonly property int shelfArrowSize: 44
+    readonly property int shelfArrowInset: 8
+    readonly property color colorShelfArrowBg: "#EB151922"
+    readonly property real shelfPageFraction: 0.8
+    readonly property int seeAllGap: 2
+    // Poster states (proto.css .poster .cap / .p-badges / .p-progress / .check-dot): badges 8 px inside the corner;
+    // the hover caption is 10 px padded with a 28 px fade above the text (black 88 % -> 0); the progress line sits on a
+    // black 55 % track; the offline badge moves up to 20 px when the progress line is shown; watched = 24 px success
+    // circle with a 14 px check.
+    readonly property int posterBadgeInset: 8
+    readonly property int posterCaptionPadding: 10
+    readonly property int posterCaptionFade: 28
+    readonly property int posterCaptionTitleLine: 18
+    readonly property color colorPosterProgressTrack: "#8C000000"
+    readonly property int posterOfflineBadgeRaised: 20
+    readonly property int watchedDotSize: 24
+    readonly property int watchedDotIconSize: 14
+    readonly property Gradient posterCaptionScrim: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.0
+            color: "#00000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#E0000000"
+        }
+    }
+    // "Continue watching" card (proto.css .land-item; docs/03-design.md "Pencere boyutu"): 16:9, 264 compact / 300
+    // wide; text 12 px from the sides and 14 px from the bottom over a shade (black 80 % at the bottom -> 0 at 60 %);
+    // full-width 4 px progress line on a white 20 % track; play hint = 48 px black 60 % circle with a 2 px white ring.
+    readonly property int landscapeCardWidthSm: 264
+    readonly property real landscapeRatio: 0.5625
+    readonly property int cardTextInset: 12
+    readonly property int cardTextBottom: 14
+    readonly property color colorCardProgressTrack: "#33FFFFFF"
+    readonly property int playHintSize: 48
+    readonly property int playHintBorder: 2
+    readonly property color colorPlayHintBg: "#99000000"
+    readonly property color colorPlayHintRing: "#FFFFFF"
+    readonly property Gradient cardShade: Gradient {
+        orientation: Gradient.Vertical
+        GradientStop {
+            position: 0.4
+            color: "#00000000"
+        }
+        GradientStop {
+            position: 1.0
+            color: "#CC000000"
+        }
+    }
+    // Context menu (proto.css .menu): at least 220 px wide, 6 px padding, 36 px items with 10 px padding and icon gap,
+    // separators 6 px above / below and 4 px in from the sides.
+    readonly property int menuMinWidth: 220
+    readonly property int menuPadding: 6
+    readonly property int menuItemHeight: 36
+    readonly property int menuItemPadding: 10
+    readonly property int menuItemGap: 10
+    readonly property int menuSeparatorMargin: 6
+    readonly property int menuSeparatorInset: 4
     // Placeholder poster (proto.css .placeholder): 32 px icon, 14 px padding, 10 px gap, title 18 px lines.
     readonly property int placeholderIconSize: 32
     readonly property int placeholderPadding: 14
     readonly property int placeholderGap: 10
     readonly property int placeholderTitleLine: 18
     readonly property int placeholderTitleMaxLines: 4
+    // Browse grid (proto.css .grid, .under, .page-head, .select; s03-browse): columns of at least the poster width with
+    // a 16 px gap, 24 px between rows; title (20 px line) and year (18 px line) 8 px under the poster, the text of an
+    // offline item at 55 %; the head row keeps 16 px between its parts and 24 px above the grid. Sort select: 36 px
+    // pill, 14 / 12 px side padding, 8 px gaps.
+    readonly property int gridRowGap: 24
+    readonly property int gridUnderGap: 8
+    readonly property int gridUnderTitleLine: 20
+    readonly property int gridUnderSubLine: 18
+    readonly property real gridOfflineTextOpacity: 0.55
+    readonly property int gridSkeletonTitleTop: 10
+    readonly property int gridSkeletonTitleHeight: 14
+    readonly property real gridSkeletonTitleFraction: 0.7
+    readonly property int gridSkeletonSubHeight: 12
+    readonly property real gridSkeletonSubFraction: 0.3
+    readonly property int gridSkeletonGap: 6
+    readonly property int gridSkeletonCount: 18
+    readonly property int pageHeadGap: 16
+    readonly property int pageHeadBottom: 24
+    readonly property int selectHeight: 36
+    readonly property int selectPaddingLeft: 14
+    readonly property int selectPaddingRight: 12
+    readonly property int selectGap: 8
+    // Empty state (proto.css .empty): 64 px above and below, an 80 px surface-2 circle around the icon, text at most
+    // 520 px wide, the action 12 px below the text.
+    readonly property int emptyPadding: 64
+    readonly property int emptyIconCircle: 80
+    readonly property int emptyTextMaxWidth: 520
+    // Detail pages (proto.css .detail-hero, .detail-body, .detail-info, .facts, .hero-progress; proto.js --detail-h;
+    // s05-series): the header takes 68 % of the window height (series: 60 px less) or what its text needs; poster 220 px
+    // wide (compact 168), text column at most 820 px; progress bar under the buttons 240 px (series 200).
+    readonly property real detailHeightRatio: 0.68
+    readonly property int detailSeriesTrim: 60
+    readonly property int detailPosterWidth: 220
+    readonly property int detailPosterWidthSm: 168
+    readonly property int detailInfoMaxWidth: 820
+    readonly property int detailProgressWidth: 240
+    readonly property int detailSeriesProgressWidth: 200
+    readonly property int detailProgressGap: 10
+    readonly property int metaDotSize: 3
+    readonly property int metaGap: 10
+    readonly property int metaRowGap: 6
+    readonly property int factsColumnGap: 20
+    readonly property int factsRowGap: 6
+    readonly property int factsMaxWidth: 1100
+    // Episode list (proto.css .season-bar, .ep): rows 4 px apart with 12 px padding, a 28 px number column, a 16:9 still
+    // (208 px, compact 168), overview in 19 px lines; the next episode has a 3 px accent bar on its left edge.
+    readonly property int episodeRowGap: 4
+    readonly property int episodeRowPadding: 12
+    readonly property int episodeNumberWidth: 28
+    readonly property int episodeThumbWidthSm: 168
+    readonly property int episodeOverviewLine: 19
+    readonly property int episodeNextBarWidth: 3
+    readonly property int episodeSideWidth: 76
+    // Dialog with three buttons ("Cancel", "Start over", "Resume (00:28:40)") in one row.
+    readonly property int dialogWidthChoice: 560
     // Top bar status pill (proto.css .status-pill): 32 px high, 12 px side padding, 56 px progress track.
     readonly property int statusPillHeight: 32
     readonly property int statusPillPadding: 12

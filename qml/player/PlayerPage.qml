@@ -11,6 +11,8 @@ FocusScope {
 
     // Video file to play (absolute path).
     property string filePath: ""
+    // Start position in seconds ("Resume").
+    property real startPosition: 0
     // false: no VideoSurface (QML tests set `engine` to a FakePlayerEngine instead).
     property bool useVideoSurface: true
     // The VideoSurface's engine once its render context exists (MpvQt `ready`): a file loaded earlier would play
@@ -41,6 +43,7 @@ FocusScope {
 
         engine: page.engine
         filePath: page.filePath
+        startPosition: page.startPosition
     }
 
     Rectangle {

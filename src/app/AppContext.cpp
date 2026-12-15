@@ -17,6 +17,8 @@
 #include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
+#include "ui/BrowseViewModel.h"
+#include "ui/DetailsViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/Router.h"
 #include "ui/TmdbSettingsViewModel.h"
@@ -72,6 +74,10 @@ AppContext::AppContext(Parts parts)
         MatchService::Options{.language = std::move(language), .followTriggers = m_parts.autoMatch});
     m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                              m_images->imagesDir(), HomeViewModel::Options{});
+    m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
+                                                 m_images->imagesDir(), BrowseViewModel::Options{});
+    m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
+                                                   m_images->imagesDir());
 }
 
 AppContext::~AppContext()
@@ -79,7 +85,9 @@ AppContext::~AppContext()
     if (s_current == this) {
         s_current = nullptr;
     }
-    // Home follows the services below.
+    // Home, the grids and the detail pages follow the services below.
+    m_details.reset();
+    m_browse.reset();
     m_home.reset();
     // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
     // its file writes.
@@ -195,6 +203,16 @@ MatchService &AppContext::matches() const
 HomeViewModel &AppContext::home() const
 {
     return *m_home;
+}
+
+BrowseViewModel &AppContext::browse() const
+{
+    return *m_browse;
+}
+
+DetailsViewModel &AppContext::details() const
+{
+    return *m_details;
 }
 
 AppContext *AppContext::current()

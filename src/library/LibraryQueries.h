@@ -5,6 +5,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <expected>
 #include <optional>
@@ -32,6 +33,18 @@ struct ShelfItem
     friend bool operator==(const ShelfItem &, const ShelfItem &) = default;
 };
 
+// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders and watch state.
+struct GridItem
+{
+    ShelfItem item;
+    qint64 lastFileId = 0;   // newest file id (tie-break of "Recently added")
+    QList<qint64> folderIds; // folders holding the item's present files, ascending (availability)
+    bool watched = false;    // movie: one of its files watched; series: every episode file on disk watched
+    double progress = 0.0;   // 0-1, 0 when watched. Movie: furthest saved position of an unwatched file;
+                             // series: share of its episode files that are watched (US-017 "N/M")
+    friend bool operator==(const GridItem &, const GridItem &) = default;
+};
+
 // A file to play for a shelf item (value type).
 struct PlayableFile
 {
@@ -42,13 +55,88 @@ struct PlayableFile
     friend bool operator==(const PlayableFile &, const PlayableFile &) = default;
 };
 
+// Movie detail page data (S-04, US-007).
+struct MovieDetail
+{
+    qint64 movieId = 0;
+    QString title;
+    QString originalTitle;
+    std::optional<int> year;
+    std::optional<int> runtimeMin;
+    std::optional<double> rating;
+    QString overview;
+    QString posterFile; // relative to images/
+    QString backdropFile;
+    QStringList genres; // in TMDB order, names in the interface language
+    // The file "Play" opens: the largest present file, those in a preferred (online) folder first; nullopt = none on
+    // disk.
+    std::optional<PlayableFile> file;
+    std::optional<double> positionS; // saved position of `file`
+    std::optional<double> durationS;
+    bool watched = false; // one of the movie's present files is watched
+
+    friend bool operator==(const MovieDetail &, const MovieDetail &) = default;
+};
+
+// A season of a series with episode files on disk.
+struct SeasonInfo
+{
+    int season = 0;       // 0 = specials
+    int episodeCount = 0; // episode files on disk
+    int watchedCount = 0;
+
+    friend bool operator==(const SeasonInfo &, const SeasonInfo &) = default;
+};
+
+// Series detail page data (S-05, US-008).
+struct SeriesDetail
+{
+    qint64 seriesId = 0;
+    QString title;
+    QString originalTitle;
+    std::optional<int> firstAirYear;
+    std::optional<int> lastAirYear;
+    QString overview;
+    QString posterFile;
+    QString backdropFile;
+    QStringList genres;
+    QList<SeasonInfo> seasons; // seasons on disk, ascending, season 0 ("specials") last
+    QList<qint64> folderIds;   // folders holding its episode files
+
+    friend bool operator==(const SeriesDetail &, const SeriesDetail &) = default;
+};
+
+// One episode file of a season (EpisodeListModel row).
+struct EpisodeRow
+{
+    qint64 fileId = 0;
+    qint64 folderId = 0;
+    int season = 0;
+    int episode = 0;
+    QString title;
+    QString overview;
+    QString stillFile; // relative to images/
+    std::optional<int> runtimeMin;
+    bool watched = false;
+    double progress = 0.0; // 0-1 saved position, 0 when watched
+    QString relPath;       // relative to the folder
+    std::optional<double> positionS;
+    std::optional<double> durationS;
+
+    // Where "Resume" starts, in seconds; 0 = nothing to resume.
+    [[nodiscard]] double resumePosition() const { return watched ? 0.0 : positionS.value_or(0.0); }
+
+    friend bool operator==(const EpisodeRow &, const EpisodeRow &) = default;
+};
+
 // Read-only queries of the browsing screens (architecture: SQL in one place; T-016 starts it with Home, T-017 adds
-// grids, details and the other shelves). Main thread only (Database).
+// grids and details). Main thread only (Database).
 //
-// Shelf items (US-005): one per matched movie, one per matched series (all its episodes together), and while
-// matching is pending one per parsed movie (title + year) or per series group (series_group_key), shown with the
-// parsed title and a placeholder poster (US-004). Never on a shelf: unmatched files, extras, missing files
-// (presence 'missing', US-030).
+// Shelf / grid items (US-005, US-006): one per matched movie, one per matched series (all its episodes together), and
+// while matching is pending one per parsed movie (title + year) or per series group (series_group_key), shown with
+// the parsed title and a placeholder poster (US-004). A pending file whose parsed movie title + year or
+// series_group_key equals that of a matched file joins that file's movie / series (no second "pending" poster for a
+// new file of a known item). Never shown: unmatched files, extras, missing files (presence 'missing', US-030).
 class LibraryQueries
 {
 public:
@@ -62,6 +150,20 @@ public:
     // What "Play" opens for the item: a movie's largest file (then the oldest row), a series' first episode (lowest
     // season, then episode; season 0 "specials" last). nullopt if the item has no present file.
     [[nodiscard]] std::expected<std::optional<PlayableFile>, Error> firstPlayable(const ShelfItem &item) const;
+
+    // Every movie (kind Movie) or every series (kind Series) of the library, matched and pending, unordered (the
+    // models sort with the interface language's collation).
+    [[nodiscard]] std::expected<QList<GridItem>, Error> gridItems(ShelfItem::Kind kind) const;
+    // nullopt if there is no such movie / series.
+    // `preferredFolders`: folders whose files are played first (the online ones).
+    [[nodiscard]] std::expected<std::optional<MovieDetail>, Error>
+    movieDetail(qint64 movieId, const QList<qint64> &preferredFolders = {}) const;
+    [[nodiscard]] std::expected<std::optional<SeriesDetail>, Error> seriesDetail(qint64 seriesId) const;
+    // The season's episode files on disk (matched, present, no extras) by episode number, then file id.
+    [[nodiscard]] std::expected<QList<EpisodeRow>, Error> episodes(qint64 seriesId, int season) const;
+    // The episode file the series' "Play" opens: the first unwatched one (specials after every regular season), the
+    // first one (watched) when everything is watched; nullopt without episode files. T-028 refines the rule.
+    [[nodiscard]] std::expected<std::optional<EpisodeRow>, Error> nextEpisode(qint64 seriesId) const;
 
 private:
     Database &m_database;

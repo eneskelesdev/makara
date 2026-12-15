@@ -345,6 +345,36 @@
         "language": "en-US"
       },
       "file": "tv_95396_season_1.en-US.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Ultra",
+        "language": "tr-TR"
+      },
+      "file": "search_movie_ultra.tr-TR.json"
+    },
+    {
+      "path": "/movie/990001",
+      "query": {
+        "language": "tr-TR"
+      },
+      "file": "movie_990001.tr-TR.json"
+    },
+    {
+      "path": "/search/movie",
+      "query": {
+        "query": "Ultra",
+        "language": "en-US"
+      },
+      "file": "search_movie_ultra.en-US.json"
+    },
+    {
+      "path": "/movie/990001",
+      "query": {
+        "language": "en-US"
+      },
+      "file": "movie_990001.en-US.json"
     }
   ]
 }

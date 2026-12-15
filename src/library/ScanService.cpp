@@ -27,6 +27,7 @@ struct KnownFile
     std::optional<qint64> sizeBytes;
     std::optional<qint64> mtime;
     bool present = true;
+    bool manualMatch = false;
 };
 
 QString logError(const Error &error)
@@ -65,8 +66,10 @@ ScannedFile toScannedFile(const FoundFile &file)
     };
 }
 
-// Worker thread: no database, no QObject; reads only its arguments (values).
-void runScan(QPromise<ScanBatch> &promise, const QString &root, const QHash<QString, KnownFile> &known, int batchSize)
+// Worker thread: no database, no QObject; reads only its arguments (values). `reparseAll`: the folder was last scanned
+// with an older parser (kMediaNameParserVersion), so unchanged files are parsed again too, except rows matched by hand.
+void runScan(QPromise<ScanBatch> &promise, const QString &root, const QHash<QString, KnownFile> &known, int batchSize,
+             bool reparseAll)
 {
     const QList<FoundFile> found = walkVideoFiles(root, [&promise] { return promise.isCanceled(); });
     if (promise.isCanceled()) {
@@ -85,7 +88,7 @@ void runScan(QPromise<ScanBatch> &promise, const QString &root, const QHash<QStr
         const auto row = known.constFind(file.relPath);
         const bool unchanged =
             row != known.cend() && row->present && row->sizeBytes == file.sizeBytes && row->mtime == file.mtime;
-        if (!unchanged) {
+        if (!unchanged || (reparseAll && !row->manualMatch)) {
             batch.files.append(toScannedFile(file));
             if (row == known.cend()) {
                 ++batch.newCount;
@@ -107,6 +110,7 @@ struct ScanService::Running
     qint64 folderId = 0;
     int added = 0;
     bool cancelled = false;
+    bool reparseAll = false;
     QElapsedTimer timer;
 };
 
@@ -203,11 +207,20 @@ void ScanService::startNext()
         for (const MediaFileRecord &row : std::as_const(*rows)) {
             known.insert(row.relPath, KnownFile{.sizeBytes = row.sizeBytes,
                                                 .mtime = row.mtime,
-                                                .present = row.presence == FilePresence::Present});
+                                                .present = row.presence == FilePresence::Present,
+                                                .manualMatch = row.manualMatch});
         }
+        auto record = FolderRepository(m_database, m_clock).find(folderId);
+        if (!record || !record->has_value()) {
+            qCWarning(lcScan) << "folder" << folderId << "not scanned, reading the folder failed:"
+                              << (record ? QStringLiteral("no row") : logError(record.error()));
+            continue;
+        }
+        const bool reparseAll = (*record)->parserVersion < kMediaNameParserVersion;
 
         m_running = std::make_unique<Running>();
         m_running->folderId = folderId;
+        m_running->reparseAll = reparseAll;
         m_running->timer.start();
         setState(ScanState{.running = true,
                            .folderId = folderId,
@@ -215,8 +228,10 @@ void ScanService::startNext()
                            .done = 0,
                            .total = 0,
                            .queued = static_cast<int>(m_queue.size())});
-        qCInfo(lcScan) << "scanning folder" << folderId << info->absPath << "with" << known.size() << "known files";
-        m_watcher->setFuture(QtConcurrent::run(runScan, info->absPath, std::move(known), m_options.batchSize));
+        qCInfo(lcScan) << "scanning folder" << folderId << info->absPath << "with" << known.size()
+                       << "known files, parser version" << (*record)->parserVersion << "->" << kMediaNameParserVersion;
+        m_watcher->setFuture(
+            QtConcurrent::run(runScan, info->absPath, std::move(known), m_options.batchSize, reparseAll));
         return;
     }
     if (!m_running) {
@@ -282,9 +297,9 @@ void ScanService::finishCurrent()
     const qint64 folderId = m_running->folderId;
     const int added = m_running->added;
     qCInfo(lcScan) << "folder" << folderId << "scanned:" << m_state.total << "video files," << added << "new, in"
-                   << m_running->timer.elapsed() << "ms";
+                   << m_running->timer.elapsed() << "ms" << (m_running->reparseAll ? "(all files parsed again)" : "");
     m_running.reset();
-    if (auto done = FolderRepository(m_database, m_clock).markScanned(folderId); !done) {
+    if (auto done = FolderRepository(m_database, m_clock).markScanned(folderId, kMediaNameParserVersion); !done) {
         qCWarning(lcScan) << "storing the scan time of folder" << folderId << "failed:" << logError(done.error());
     }
     m_folders.refresh(); // item count and last scan time of the list

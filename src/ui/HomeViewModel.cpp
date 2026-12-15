@@ -3,6 +3,7 @@
 
 #include "library/FolderService.h"
 #include "library/MatchService.h"
+#include "ui/LibraryPresentation.h"
 #include "ui/Router.h"
 #include "ui/UiLog.h"
 
@@ -100,7 +101,7 @@ void HomeViewModel::refresh()
     if (!items->isEmpty()) {
         const ShelfItem &first = items->constFirst();
         hero.valid = true;
-        hero.kind = RecentShelfModel::kindName(first.kind);
+        hero.kind = LibraryPresentation::kindName(first.kind);
         hero.itemId = first.itemId;
         hero.pending = first.pending;
         hero.title = first.title;

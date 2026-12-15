@@ -4,7 +4,7 @@
 phase: build             # idea | research | product | design | architecture | build | done
 status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 4         # build aşamasında: 1, 2, ...
+current_batch: 5         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -23,6 +23,8 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
+| 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
+| 5 | T-022, T-023, T-024, T-025, T-052 | in_progress (0/5) | batch-05 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -30,16 +32,16 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-key` dalından fast-forward alındı).
+Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden sonra).
 
-- **Durum:** Batch 3'ün tüm görevleri commit edildi: architect güncellemesi, T-048, T-011, T-012, T-013, T-014, T-015,
-  T-016, T-047, T-049 (T-012: 2 düzeltme turu, ikincisi orkestratörce; T-013 ve T-014: 1'er düzeltme turu; T-015: düzeltme
-  turu yok; T-016 ve T-047: 1'er düzeltme turu; T-049: Codex ile pipeline dışında geliştirildi, QA + review orkestratörce,
-  düzeltme turu yok).
-- **Sıradaki:** Batch 3 raporu yazıldı (`docs/reviews/batch-03.md`), **G5 onayı bekleniyor**. Raporda 4 karar sorusu
-  (T-029 kurulum ekranı, "Ultra" ayrıştırıcı görevi T-051, DB'siz oynatma, göçlerde tek transaction) ve kalan elle
-  doğrulamalar (internetsiz açılış, Anahtarı kaldır, hata penceresi). Onaydan sonra: `docs/04-architecture.md` Batch 3
-  senkronu → main'e `--no-ff` merge → Batch 4 (T-017–T-021).
+- **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
+- **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
+- **T-017 done** (QA PASS 101/101, review APPROVE 5 minor + 3 nit; şema v4 indeksler; notlar T-018/T-020/T-021/T-022/T-031/T-042'ye aktarıldı; `04-architecture.md`: şema v4, yeni `LibraryQueries` metotları, `src/ui` modelleri, bekleyen dosya katılma kuralı batch sonunda).
+- **T-018 done** (QA tur 1 FAIL: Shelf kırpılma + geçersiz currentIndex → düzeltme turu 1 → QA tur 2 PASS 108/108; review APPROVE 2 minor + 6 nit; notlar T-019/T-036'ya; yeni `Motion` singleton (`src/platform/MotionPreference`, XDG portal), `src/ui/InPlaceListModel.h`, `RecentShelfModel` rolü `matchPending`; `04-architecture.md`'ye batch sonunda).
+- **T-019 done** (2026-12-15; `tst_Shelf`in bir kez görülen dalgalanması tekrar etmedi, kök neden bilinmiyor).
+- **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 onaylandı, main'e merge edildi**; Batch 5
+  (`batch-05`) sırası: T-022 → T-023 → T-024 → T-025 → T-052. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
+  `LibraryQueries` metotları, `Browse`, `Details`, `Router.play`, `Motion`).
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
@@ -61,9 +63,8 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
   "planlanan" diyor (batch sonunda senkronize et).
 - **Batch 3:** T-011–T-016 + T-047 (başlangıç hata penceresi) + T-048 (i18n_check ifade bazlı). Başında architect ile `docs/04-architecture.md`
   güncellemesi önerildi (Batch 2 raporu madde 6). Kullanıcının TMDB API anahtarı gerekecek (Ayarlar'dan girilir).
-- **Akış (her görev):** developer → qa → reviewer → (gerekirse en fazla 2 düzeltme turu) → görev `Durum: done` →
-  commit `T-NNN: <başlık>` + `Co-Authored-By` satırı. Ajanlara commit ettirilmez; orkestratör commit eder. Her commit
-  sonrası bu not güncellenir.
+- **Akış (her görev):** `CLAUDE.md` "Çalışma düzeni": ajan yok, QA/review yok; uygula → test + lint → `done` → commit
+  `T-NNN: <başlık>` → bu notu güncelle.
 - **Görev dosyalarına aktarılmış notlar:** T-012, T-015, T-016, T-019, T-022, T-023, T-030, T-034, T-036 (dosya
   sonlarındaki "Önceki görevlerden aktarılan notlar").
 - **Yeni ikon eklenirse:** yereldeki Lucide 1.8.0 paketinden üret
@@ -150,4 +151,7 @@ Son güncelleme: 2026-12-13. `batch-03` dalı (T-049 `codex/t-049-remove-tmdb-ke
   - Architect açık soruları (orkestratör, architect önerisi varsayılan): T-051 yılsız + kalite etiketli adları kapsam dışı bırakır (T-030 elle düzeltme); T-052 profil hatasında oynatma bitse de çıkış 1; T-022'ye AppContext'siz `PlayerController` kurucusu notu eklendi.
   - `docs/04-architecture.md` v1.2 (Batch 3 senkronu), T-051 (Batch 4 başı), T-052 (Batch 5 sonu), T-029 kriteri eklendi.
   - Elle doğrulamalar (internetsiz açılış, Anahtarı kaldır, hata penceresi) kullanıcı tarafından ayrıca istenmedi; onaydan önce yapılmadı.
+- 2026-12-14: Kullanıcı kararı: kredi sınırı nedeniyle alt ajanlar (developer/qa/reviewer) kullanılmayacak; görevler ana oturumda uygulanır, QA ve review kısa öz denetim olarak görev dosyasına yazılır. Ajan tanımları `~/.claude/agents/`, süreç `~/.claude/pipeline/`; daha büyük plana geçilirse yeniden kullanılabilir.
 - 2026-12-11: T-047 done (QA PASS 97/97 + T-009'dan kalan veri güvenliği bulgusu; review CHANGES_REQUESTED: sürüm kontrolü WAL'dan önce + `err_db_migration` metni → düzeltme turu 1 → yeniden review APPROVE, testlerin düzeltmesiz kırıldığı doğrulandı). Not T-023'e aktarıldı.
+- 2026-12-15: Kullanıcı kararı: hızlanmak için ayrı QA ve review işleri de kaldırıldı; yalnızca görevler sırayla geliştirilir (kendi testleriyle). Kural `CLAUDE.md` "Çalışma düzeni"nde.
+- 2026-12-15: Batch 4 onaylandı ("Merge et, devam"), main'e merge edildi. Batch 5 başladı.

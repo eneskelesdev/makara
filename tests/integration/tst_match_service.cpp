@@ -11,8 +11,10 @@
 #include "FakeVolumeSource.h"
 #include "FutureWait.h"
 #include "InMemorySecretStore.h"
+#include "MediaNameParser.h"
 #include "TempDataDir.h"
 #include "library/FolderService.h"
+#include "library/LibraryQueries.h"
 #include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
@@ -744,6 +746,66 @@ private slots:
         m_server->clearRequests();
         QVERIFY(runAndWait());
         QCOMPARE(m_server->requestCount(), 0);
+    }
+
+    // T-051 end to end: the fake TMDB has a single "Ultra" (2008, id 990001). Before T-051 "Ultra 4K (2019)" parsed
+    // without its year and was bound to that film; once the folder's parser_version is behind, the next scan parses the
+    // unchanged file again (year 2019), the row goes back to pending and the year rule (±0) leaves it unmatched /
+    // no_result: the wrong film leaves the shelf.
+    void outdatedParseIsRematchedWithTheKeptYear()
+    {
+        build();
+        mountArsiv();
+        const QString relPath = u"Ultra 4K (2019)/Ultra 4K (2019).mkv"_s;
+        touch(u"arsiv/K/"_s + relPath);
+        const qint64 folder = addFolder(u"arsiv/K"_s);
+        QVERIFY(folder > 0);
+        auto row = file(folder, relPath);
+        QVERIFY(row);
+        QCOMPARE(row->parsedYear, std::optional<int>(2019));
+        QCOMPARE(row->matchState, MatchState::Unmatched);
+        QCOMPARE(row->unmatchedReason, UnmatchedReason::NoResult);
+
+        // The state a schema v2 library had: parsed without the year, matched to the only "Ultra"; 0003 sets
+        // parser_version 0.
+        QVERIFY(m_database->execute(u"UPDATE media_files SET parsed_year = NULL, match_state = 'pending', "
+                                    u"unmatched_reason = NULL WHERE id = %1"_s.arg(row->id)));
+        QVERIFY(runAndWait());
+        QCOMPARE(tmdbIdOf(folder, relPath), 990001);
+        QVERIFY(m_database->execute(u"UPDATE library_folders SET parser_version = 0"_s));
+        LibraryQueries queries(*m_database);
+        auto shelf = queries.recentlyAdded(20);
+        QVERIFY(shelf);
+        QCOMPARE(shelf->size(), 1);
+        QCOMPARE(shelf->first().title, u"Ultra"_s);
+        QCOMPARE(shelf->first().year, std::optional<int>(2008));
+        const qint64 addedAt = row->addedAt;
+
+        m_server->clearRequests();
+        m_clock.advance(3600);
+        QSignalSpy finished(m_scans.get(), &ScanService::scanFinished);
+        m_scans->rescanAll();
+        QVERIFY(settle());
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(finished.first().at(1).toInt(), 0); // parsed again, not added
+        row = file(folder, relPath);
+        QCOMPARE(row->parsedTitle, u"Ultra"_s);
+        QCOMPARE(row->parsedYear, std::optional<int>(2019));
+        QCOMPARE(row->matchState, MatchState::Unmatched);
+        QCOMPARE(row->unmatchedReason, UnmatchedReason::NoResult);
+        QCOMPARE(row->movieId, std::nullopt);
+        QCOMPARE(row->addedAt, addedAt);
+        QCOMPARE(tmdbIdOf(folder, relPath), 0);
+        // Searched again, with the year.
+        const auto searches = m_server->requests();
+        QVERIFY(std::ranges::any_of(searches, [](const FakeTmdbServer::RecordedRequest &r) {
+            return r.path.endsWith(u"/search/movie"_s) && r.query.queryItemValue(u"query"_s) == u"Ultra"_s &&
+                   r.query.queryItemValue(u"year"_s) == u"2019"_s;
+        }));
+        shelf = queries.recentlyAdded(20);
+        QVERIFY(shelf);
+        QVERIFY(shelf->isEmpty());
+        QCOMPARE(count(u"SELECT parser_version FROM library_folders"_s), kMediaNameParserVersion);
     }
 
     // US-004 ambiguity: two strong candidates and no year -> unmatched / ambiguous (asked, not guessed).

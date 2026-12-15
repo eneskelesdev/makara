@@ -1,0 +1,40 @@
+{
+  "adult": false,
+  "backdrop_path": "/ultra_backdrop.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 28,
+      "name": "Aksiyon"
+    }
+  ],
+  "homepage": "",
+  "id": 990001,
+  "imdb_id": null,
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "Ultra",
+  "overview": "Test kaydı: 2008 yapımı, adı yalnızca Ultra olan tek film.",
+  "popularity": 3.1,
+  "poster_path": "/ultra_poster_default.jpg",
+  "production_companies": [],
+  "production_countries": [],
+  "release_date": "2008-05-02",
+  "revenue": 0,
+  "runtime": 95,
+  "spoken_languages": [],
+  "status": "Released",
+  "tagline": "",
+  "title": "Ultra",
+  "video": false,
+  "vote_average": 6.1,
+  "vote_count": 120,
+  "images": {
+    "backdrops": [],
+    "logos": [],
+    "posters": []
+  }
+}

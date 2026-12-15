@@ -7,6 +7,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+struct PlayRequest;
+
 // Page navigation of the application shell (US-005, US-007; architecture "Router"). The page stack is kept here, so
 // navigation is testable without QML; Main.qml mirrors it in a StackView through two signals:
 //
@@ -39,7 +41,7 @@ public:
         Series,    // itemId
         Unmatched, //
         Settings,  // section ("general" | "library" | "tmdb" | "subtitles" | "about")
-        Player,    // filePath
+        Player,    // filePath, startPosition (play() only; seconds)
     };
     Q_ENUM(Page)
 
@@ -71,6 +73,8 @@ public:
     Q_INVOKABLE void openSettings(const QString &section = {});
     // Batch 1 spike: plays a local file (T-005); Router.play(request) replaces it with PlaybackSession (T-022).
     Q_INVOKABLE void openPlayer(const QString &filePath);
+    // Opens a library file in the player at the request's start position (DetailsViewModel, T-020).
+    void play(const PlayRequest &request);
     // Pops the top page; false (nothing happens) on the root page.
     Q_INVOKABLE bool back();
 
@@ -96,6 +100,7 @@ signals:
 private:
     void setStack(const QList<Entry> &target);
     void pushDetail(const Entry &entry);
+    void showPlayer(const Entry &player);
 
     QList<Entry> m_stack;
 };

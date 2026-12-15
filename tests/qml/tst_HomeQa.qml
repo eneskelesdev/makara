@@ -105,6 +105,68 @@ Item {
             Router.start("");
         }
 
+        // ------------------------------------------------------------------ T-018 round 2: Recently added edges
+        // The focused / hovered poster of Home's shelf is not cut off at the top, bottom or sides (first, middle and
+        // last poster), at 1024 x 640 and 1440 x 900 (up to 1.5 px of the ring allowed at the top when wide: 276 * 0.025 + 4 px ring > 10 px padding, as in proto.css).
+        function test_recentShelfNothingClipped_data() {
+            return [
+                        {
+                            tag: "1024",
+                            w: 1024,
+                            h: 640,
+                            slack: 0
+                        },
+                        {
+                            tag: "1440",
+                            w: 1440,
+                            h: 900,
+                            slack: 1.5
+                        }
+                    ];
+        }
+
+        function test_recentShelfNothingClipped(data) {
+            const folder = TestEnv.addLibraryFolder("clip/Filmler");
+            for (let i = 0; i < 20; ++i)
+                verify(TestEnv.addShelfItem(folder, "movie", "Clip Movie " + i, 2000 + i, 10 + i) > 0);
+            TestEnv.refreshLibrary();
+            compare(Library.mode, "home");
+            root.width = data.w;
+            root.height = data.h;
+            const home = page();
+            wait(Theme.motionBase * 2);
+            const shelf = home.recentShelf;
+            const list = shelf.list;
+            list.currentIndex = 0;
+            list.forceActiveFocus(Qt.TabFocusReason);
+            const check = what => {
+                const it = list.currentItem;
+                tryCompare(findChild(it, "posterFrame"), "scale", Theme.posterHoverScale);
+                tryVerify(() => !list.moving);
+                wait(Theme.motionBase * 2);
+                compare(it.mapToItem(list, 0, 0).y, Theme.shelfPaddingTop, what + ": poster top");
+                const ring = findChild(it, "focusRing");
+                verify(ring.visible, what + ": ring");
+                const tl = ring.mapToItem(list, 0, 0);
+                const br = ring.mapToItem(list, ring.width, ring.height);
+                verify(tl.y >= -data.slack, data.tag + " " + what + ": top cut (" + tl.y + ")");
+                verify(br.y <= list.height, data.tag + " " + what + ": bottom cut (" + br.y + ")");
+                verify(tl.x >= 0, data.tag + " " + what + ": left cut (" + tl.x + ")");
+                verify(br.x <= list.width, data.tag + " " + what + ": right cut (" + br.x + ")");
+                // Horizontally inside the window.
+                verify(ring.mapToItem(root, ring.width, 0).x <= root.width, what + ": leaves the window");
+            };
+            check("first");
+            for (let i = 0; i < 5; ++i)
+                keyClick(Qt.Key_Right);
+            check("middle");
+            keyClick(Qt.Key_End);
+            check("last");
+            list.focus = false;
+            root.width = 1024;
+            root.height = 640;
+        }
+
         // ------------------------------------------------------------------ preparing (first scan), TR / EN
         function test_preparingCardFitsAtMinimumSize_data() {
             return [

@@ -86,8 +86,8 @@ bool writeFile(const QString &path, const QByteArray &content)
     return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(content) == content.size();
 }
 
-// Newest built-in schema version (0002_scan.sql since T-012).
-constexpr int kLatest = 2;
+// Newest built-in schema version (0004_browse_indexes.sql since T-017).
+constexpr int kLatest = 4;
 
 // Copies the built-in v1 migration (the fixtures' 0002_test.sql builds on schema v1; the shipped 0002 is T-012's).
 bool copyBuiltInMigrations(const QString &dir)
@@ -327,7 +327,7 @@ private slots:
         QTest::newRow("library_folders") << u"library_folders"_s
                                          << QStringList{u"id"_s,       u"identity_mode"_s, u"volume_uuid"_s,
                                                         u"rel_path"_s, u"last_abs_path"_s, u"previous_abs_path"_s,
-                                                        u"added_at"_s, u"last_scan_at"_s};
+                                                        u"added_at"_s, u"last_scan_at"_s,  u"parser_version"_s};
         QTest::newRow("media_files") << u"media_files"_s
                                      << QStringList{u"id"_s,
                                                     u"folder_id"_s,
@@ -613,7 +613,7 @@ private slots:
             REQUIRE_OK(subtitles.add(NewSubtitle{
                 .fileId = ids->at(0),
                 .storedPath = QDir(AppPaths::subtitlesDir()).filePath(QString::number(ids->at(0)) + u"/x.srt"_s)}));
-            REQUIRE_OK(folders.markScanned(folder->id));
+            REQUIRE_OK(folders.markScanned(folder->id, 1));
             REQUIRE_OK(
                 folders.updatePath(folder->id, library.path() + u"/../"_s + QFileInfo(library.path()).fileName()));
             REQUIRE_OK(folders.remove(folder->id));

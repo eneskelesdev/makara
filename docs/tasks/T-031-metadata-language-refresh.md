@@ -42,3 +42,4 @@ yenilensin; ağ/anahtar yoksa sonraki fırsatta denensin.
 
 - (T-015 review) Dil değişiminde `meta_language` farklı olan kayıtları yenile. 404 ya da güvensiz yol yüzünden görselsiz `matched` kalan kayıtların görsellerini de burada yeniden dene (T-015'te bir daha denenmiyor).
 - (T-015 review, minor) `src/library/MatchService.cpp:301-309, 477-485`: `markFiles` içinde `setAutoMatch` hatası transaction'ı geri almıyor, yalnız loglanıyor (sonraki koşuda düzeliyor). Bu koda dokunurken düzelt.
+- (T-017 review) `GridModel::updateTo` reset eşiği taşımaları saymıyor; meta veri dili değişiminde ~2.000 `beginMoveRows` çıkabilir. Eşiğe taşınan satırları kat, konumları `QHash` ile tut (T-018'de yapılmadıysa).

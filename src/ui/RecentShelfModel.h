@@ -2,8 +2,8 @@
 #pragma once
 
 #include "library/LibraryQueries.h"
+#include "ui/InPlaceListModel.h"
 
-#include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -12,9 +12,10 @@
 // Home's "Recently added" shelf (S-02, US-005): ShelfItems from LibraryQueries::recentlyAdded(), filled by
 // HomeViewModel (`Library.recentModel` in QML). Image columns are turned into file:// URLs below `imagesDir`; an empty
 // URL means "no image" (the poster shows its placeholder).
-// setItems() with the same items in the same order only emits dataChanged for the rows that changed (a poster that
-// arrived keeps the shelf's scroll position and focus); any other change resets the model.
-class RecentShelfModel : public QAbstractListModel
+// setItems() updates the rows in place (InPlaceListModel: dataChanged for a poster that arrived, inserted / removed /
+// moved rows for a new item in front), so the shelf keeps its scroll position and focus; only a change of more than
+// half the rows (or the first fill) resets the model.
+class RecentShelfModel : public InPlaceListModel
 {
     Q_OBJECT
 
@@ -27,7 +28,7 @@ public:
         TitleRole,
         YearRole, // 0 = unknown
         PosterUrlRole,
-        PendingRole,
+        MatchPendingRole, // not matched yet (placeholder poster, "Awaiting match")
     };
     Q_ENUM(Role)
 
@@ -42,7 +43,6 @@ public:
 
     // file:// URL of an image column value below imagesDir; empty for an empty value.
     [[nodiscard]] QString imageUrl(const QString &relativePath) const;
-    [[nodiscard]] static QString kindName(ShelfItem::Kind kind);
 
 signals:
     void countChanged();
