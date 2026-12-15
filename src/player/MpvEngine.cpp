@@ -10,6 +10,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include <mpv/client.h>
@@ -237,6 +238,16 @@ void MpvEngine::setAbLoop(std::optional<double> a, std::optional<double> b)
 void MpvEngine::setSubDelay(double seconds)
 {
     setPropertyAsync(QStringLiteral("sub-delay"), timeString(seconds));
+}
+
+void MpvEngine::setSubtitleInsets(double bottom, double side)
+{
+    // sub-pos: percent of the height (100 = at the bottom); sub-margin-x: pixels of a 720 px high picture.
+    constexpr double kReferenceHeight = 720.0;
+    constexpr double kDefaultMargin = 19.0;
+    setPropertyAsync(QStringLiteral("sub-pos"), 100.0 * (1.0 - std::clamp(bottom, 0.0, 1.0)));
+    setPropertyAsync(QStringLiteral("sub-margin-x"),
+                     qint64{std::lround(std::clamp(side * kReferenceHeight, kDefaultMargin, 300.0))});
 }
 
 void MpvEngine::selectAudioTrack(int id)

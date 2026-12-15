@@ -1,6 +1,6 @@
 # T-023: Oynatıcı ekranı: overlay, ilerleme çubuğu, otomatik gizleme, kısayollar, OSD, hata ekranı, uyku engelleme
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 5
 - **Story:** US-009, US-010, US-011 (çip), US-012 (işaretler)
 - **Bağımlılık:** T-022, T-008
@@ -10,16 +10,16 @@ T-005'teki spike sayfasını tasarımdaki tam oynatıcıya dönüştür: kaybola
 tamamı, OSD, kalıcı çipler, tam ekran, oynatılamayan dosya ekranı, dosya sonunda dönüş ve ekran kararmasını engelleme.
 
 ## Kabul kriterleri
-- [ ] Overlay (S-06): üstte geri butonu + başlık (dizide "Dizi – S01E02 – Bölüm adı", filmde başlık); altta oynat/duraklat, geçen/toplam süre, ilerleme çubuğu, ses, hız, altyazı/ses izi, tam ekran butonları; scrim gradient'leri; ikon butonların ipucunda kısayol ("Duraklat (Space)").
-- [ ] Otomatik gizleme: oynatma sürerken fare 3 sn hareket etmezse ve imleç kontrol alanlarında değilse overlay 320 ms'de söner ve imleç gizlenir; fare hareketiyle ≤200 ms'de geri gelir; duraklatılmışken veya menü/panel açıkken gizlenmez (QML testi kısaltılmış süreyle ve `mouseMove`).
-- [ ] İlerleme çubuğu: tıklama/sürükleme o konuma atlar; hover'da 6 px kalınlaşır ve imleç konumunun zamanı ipucu olarak görünür; A ve A-B aralığı işaretleri `Theme.colorInfo` ile.
-- [ ] US-009 kısayol tablosunun tamamı çalışır (Space, ←/→ 5 sn, Shift+←/→ 30 sn, ↑/↓ ses ±5, M, F/çift tık, Esc, [ ], Backspace, L, A, S, Z/X, Shift+Z); her biri için QML testi FakePlayerEngine çağrısını ya da PlayerController durumunu doğrular. Metin alanına odaklıyken harf kısayolları çalışmaz.
-- [ ] Esc önceliği (G3 kararı): açık menü/panel varsa önce onu kapatır; yoksa tam ekrandaysa tam ekrandan çıkar; değilse oynatıcıdan çıkar ve geldiği sayfaya döner.
-- [ ] OSD ekranın ortasında 1,5 sn görünür (bilgi / uyarı-kehribar); kalıcı çipler sağ üstte (hız ≠ 1,0, A veya A–B), overlay gizliyken de görünür.
-- [ ] Oynatılamayan dosya (US-010): `endOfFile(Error)` veya açılışta hata → ≤5 sn içinde "Bu dosya oynatılamıyor" mesajı, dosya yolu (mono) ve "Geri"; Geri geldiği sayfaya döner; hata ilerleme kaydını değiştirmez (T-026 ile birlikte doğrulanır; bu görevde `PlaybackSession`'a kayıt çağrısı yapılmadığı test edilir). 0 bayt ve video olmayan dosya için aynı davranış (gerçek libmpv fixture'larıyla `integration` testi).
-- [ ] Dosya sonunda (`endOfFile(Eof)`) oynatıcı kapanır ve geldiği sayfaya dönülür.
-- [ ] Uyku engelleme: oynatma sürerken (duraklatılmamış) `SleepInhibitor.inhibit()` (xdg-desktop-portal `Inhibit`, flags idle|suspend; yedek `org.freedesktop.ScreenSaver.Inhibit`), duraklatınca/çıkınca `release()`; FakeSleepInhibitor ile durum geçişleri testli.
-- [ ] Tam ekran: F, çift tık, buton; pencere tam ekrandan çıkınca önceki boyut korunur.
+- [x] Overlay (S-06): üstte geri butonu + başlık (dizide "Dizi – S01E02 – Bölüm adı", filmde başlık); altta oynat/duraklat, geçen/toplam süre, ilerleme çubuğu, ses, hız, altyazı/ses izi, tam ekran butonları; scrim gradient'leri; ikon butonların ipucunda kısayol ("Duraklat (Space)").
+- [x] Otomatik gizleme: oynatma sürerken fare 3 sn hareket etmezse ve imleç kontrol alanlarında değilse overlay 320 ms'de söner ve imleç gizlenir; fare hareketiyle ≤200 ms'de geri gelir; duraklatılmışken veya menü/panel açıkken gizlenmez (QML testi kısaltılmış süreyle ve `mouseMove`).
+- [x] İlerleme çubuğu: tıklama/sürükleme o konuma atlar; hover'da 6 px kalınlaşır ve imleç konumunun zamanı ipucu olarak görünür; A ve A-B aralığı işaretleri `Theme.colorInfo` ile.
+- [x] US-009 kısayol tablosunun tamamı çalışır (Space, ←/→ 5 sn, Shift+←/→ 30 sn, ↑/↓ ses ±5, M, F/çift tık, Esc, [ ], Backspace, L, A, S, Z/X, Shift+Z); her biri için QML testi FakePlayerEngine çağrısını ya da PlayerController durumunu doğrular. Metin alanına odaklıyken harf kısayolları çalışmaz.
+- [x] Esc önceliği (G3 kararı): açık menü/panel varsa önce onu kapatır; yoksa tam ekrandaysa tam ekrandan çıkar; değilse oynatıcıdan çıkar ve geldiği sayfaya döner.
+- [x] OSD ekranın ortasında 1,5 sn görünür (bilgi / uyarı-kehribar); kalıcı çipler sağ üstte (hız ≠ 1,0, A veya A–B), overlay gizliyken de görünür.
+- [x] Oynatılamayan dosya (US-010): `endOfFile(Error)` veya açılışta hata → ≤5 sn içinde "Bu dosya oynatılamıyor" mesajı, dosya yolu (mono) ve "Geri"; Geri geldiği sayfaya döner; hata ilerleme kaydını değiştirmez (T-026 ile birlikte doğrulanır; bu görevde `PlaybackSession`'a kayıt çağrısı yapılmadığı test edilir). 0 bayt ve video olmayan dosya için aynı davranış (gerçek libmpv fixture'larıyla `integration` testi).
+- [x] Dosya sonunda (`endOfFile(Eof)`) oynatıcı kapanır ve geldiği sayfaya dönülür.
+- [x] Uyku engelleme: oynatma sürerken (duraklatılmamış) `SleepInhibitor.inhibit()` (xdg-desktop-portal `Inhibit`, flags idle|suspend; yedek `org.freedesktop.ScreenSaver.Inhibit`), duraklatınca/çıkınca `release()`; FakeSleepInhibitor ile durum geçişleri testli.
+- [x] Tam ekran: F, çift tık, buton; pencere tam ekrandan çıkınca önceki boyut korunur.
 
 ### Elle doğrulama (kullanıcı/QA, otomatik test edilemez)
 - [ ] GNOME'da ekran kapatma süresini 1 dk yap; 2 dk oynat → ekran kararmaz; duraklat → 1 dk sonra kararır.
@@ -53,13 +53,15 @@ tamamı, OSD, kalıcı çipler, tam ekran, oynatılamayan dosya ekranı, dosya s
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
-
-## QA sonucu
-<!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->
-
-## Review sonucu
-<!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+- `PlayerPage` artık `Player` üstünden çalışır (`PlayerPageModel` ve `PlayerButton` silindi); sayfa `closeRequested` yayar, çıkışı ev
+  sahibi (`PlayerScreen`) yapar. Sayfadan ayrılınca oynatma geçiş animasyonu beklenmeden durur.
+- Kısayollar `PlayerShortcuts.qml`'de. Açık menü/dialog sayfanın tüm kısayollarını Qt gereği engeller; hız menüsü `[ ] Backspace`'i
+  kendisi işler. Metin alanındayken yalnız Esc, Alt+Sol ve Ctrl+Shift+D çalışır.
+- Altyazı, kontroller görünürken yukarı kayar (`PlayerEngine::setSubtitleInsets`, mpv `sub-pos`/`sub-margin-x`).
+- `DBusSleepInhibitor`: portal, olmazsa `org.freedesktop.ScreenSaver`. Gerçek ekran kararması elle doğrulanmadı.
+- `Fmt.clockPair` eklendi; `" / "` `i18n_check` izin listesinden çıktı.
+- gpu testleri yeni davranışa göre güncellendi ve Wayland oturumunda geçti: hazır olmadan yüklenen dosya görüntüyle oynuyor.
+- Testler: `tst_PlayerPage.qml`, `tst_playback_errors`, `tst_player_controller` (uyku engelleme).
 
 ## Önceki görevlerden aktarılan notlar
 

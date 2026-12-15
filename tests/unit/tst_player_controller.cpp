@@ -2,6 +2,7 @@
 // T-022: the player's rules on a FakePlayerEngine (US-009, US-011 - US-014), with the on-screen messages in both
 // languages. The load / error / stale-signal part replaces T-005's PlayerPageModel tests.
 #include "FakePlayerEngine.h"
+#include "FakeSleepInhibitor.h"
 #include "TempDataDir.h"
 #include "platform/LanguageManager.h"
 #include "player/PlayerController.h"
@@ -191,6 +192,31 @@ private slots:
         QCOMPARE(m_osd, u"+5 sn"_s);
     }
 
+    // T-023: the system stays awake only while a file is really playing.
+    void sleepIsInhibitedWhilePlaying()
+    {
+        FakeSleepInhibitor inhibitor;
+        m_player->setSleepInhibitor(&inhibitor);
+        m_player->attachEngine(m_engine.get());
+        m_player->open(u"/x/film.mkv"_s);
+        QVERIFY(!inhibitor.active);
+        m_engine->emitFileLoaded();
+        QVERIFY(inhibitor.active);
+        m_engine->emitPaused(true);
+        QVERIFY(!inhibitor.active);
+        m_engine->emitPaused(false);
+        QVERIFY(inhibitor.active);
+        m_engine->emitError(u"no"_s);
+        QVERIFY(!inhibitor.active);
+        play();
+        QVERIFY(inhibitor.active);
+        m_player->detachEngine(m_engine.get());
+        QVERIFY(!inhibitor.active);
+        play();
+        m_player.reset();
+        QVERIFY(!inhibitor.active);
+    }
+
     // ---------------------------------------------------------------- speed (US-011)
     void speedPresetsStepsAndLimits()
     {
@@ -357,6 +383,13 @@ private slots:
         QVERIFY(m_player->subDelay() == 0.2);
         m_player->setSubDelay(1.26);
         QVERIFY(m_player->subDelay() == 1.3);
+        QVERIFY(m_player->setSubDelayText(u" -1,5 "_s));
+        QCOMPARE(m_player->subDelay(), -1.5);
+        QVERIFY(m_player->setSubDelayText(u"+0.4"_s));
+        QCOMPARE(m_player->subDelay(), 0.4);
+        QVERIFY(!m_player->setSubDelayText(u"abc"_s));
+        QVERIFY(!m_player->setSubDelayText(u"inf"_s));
+        QCOMPARE(m_player->subDelay(), 0.4);
         m_player->setSubDelay(500);
         QCOMPARE(m_player->subDelay(), 60.0);
         m_player->subDelayStep(1);

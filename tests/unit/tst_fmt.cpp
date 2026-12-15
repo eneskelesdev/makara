@@ -62,6 +62,7 @@ private slots:
     {
         QFETCH(QString, language);
         m_languages->setLanguage(language);
+        QCOMPARE(m_fmt->clockPair(1720, 2892), QStringLiteral("00:28:40 / 00:48:12"));
         QCOMPARE(m_fmt->clock(1720), QStringLiteral("00:28:40"));
         QCOMPARE(m_fmt->clock(1720.9), QStringLiteral("00:28:40"));
         QCOMPARE(m_fmt->clock(0), QStringLiteral("00:00:00"));

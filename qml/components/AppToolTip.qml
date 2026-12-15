@@ -7,8 +7,11 @@ import Makara
 T.ToolTip {
     id: tip
 
+    // Above the parent instead of below it (controls at the bottom edge of the window).
+    property bool above: false
+
     x: tip.parent ? (tip.parent.width - tip.implicitWidth) / 2 : 0
-    y: tip.parent ? tip.parent.height + Theme.space1 : 0
+    y: tip.above ? -tip.implicitHeight - Theme.space1 : tip.parent ? tip.parent.height + Theme.space1 : 0
     implicitWidth: Math.max(tip.implicitBackgroundWidth, tip.implicitContentWidth + tip.leftPadding + tip.rightPadding)
     implicitHeight: Math.max(tip.implicitBackgroundHeight, tip.implicitContentHeight + tip.topPadding
                              + tip.bottomPadding)

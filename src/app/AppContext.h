@@ -3,6 +3,7 @@
 
 #include "Error.h"
 #include "net/TmdbClient.h"
+#include "platform/SleepInhibitor.h"
 
 #include <QString>
 
@@ -68,6 +69,8 @@ public:
         // MatchService::Options::followTriggers: match pending files when the key is loaded / validated and after
         // every scan (QML tests that script rows themselves: false).
         bool autoMatch = true;
+        // Keeps the system awake during playback; nullptr (tests): nothing does.
+        std::unique_ptr<SleepInhibitor> sleepInhibitor{};
     };
 
     explicit AppContext(Parts parts);

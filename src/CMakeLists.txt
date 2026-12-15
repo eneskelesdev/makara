@@ -121,6 +121,8 @@ add_library(makara_services STATIC
     platform/SecretLog.cpp
     platform/SecretLog.h
     platform/SecretStore.h
+    platform/SleepInhibitor.cpp
+    platform/SleepInhibitor.h
     platform/VolumeLog.cpp
     platform/VolumeLog.h
     platform/VolumeSource.h
@@ -158,8 +160,6 @@ add_library(makara_services STATIC
     ui/MovieDetailModel.cpp
     ui/MovieDetailModel.h
     ui/PlayRequest.h
-    ui/PlayerPageModel.cpp
-    ui/PlayerPageModel.h
     ui/RecentShelfModel.cpp
     ui/RecentShelfModel.h
     ui/Router.cpp
@@ -168,6 +168,8 @@ add_library(makara_services STATIC
     ui/SeriesDetailModel.h
     ui/TmdbSettingsViewModel.cpp
     ui/TmdbSettingsViewModel.h
+    ui/TrackListModel.cpp
+    ui/TrackListModel.h
     ui/UiLog.cpp
     ui/UiLog.h
     ui/WindowGeometry.cpp

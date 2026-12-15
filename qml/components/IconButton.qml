@@ -14,6 +14,7 @@ ControlBase {
     property bool highlighted: false
     property int size: Theme.iconButtonSize
     property int iconSize: Theme.iconSizeMd
+    property bool toolTipAbove: false
 
     implicitWidth: control.size
     implicitHeight: control.size
@@ -56,6 +57,7 @@ ControlBase {
     AppToolTip {
         objectName: "toolTip"
         text: control.text
+        above: control.toolTipAbove
         visible: control.text !== "" && (control.hovered || control.visualFocus)
     }
 }

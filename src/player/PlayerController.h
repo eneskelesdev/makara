@@ -12,6 +12,7 @@
 #include <QString>
 
 class LanguageManager;
+class SleepInhibitor;
 
 // The player's rules (US-009, US-011 - US-014; QML singleton `Player`): what the keys and buttons do to the engine,
 // and the on-screen messages they cause. It knows neither the window nor the database, and needs no AppContext (T-052):
@@ -64,6 +65,9 @@ public:
     PlayerController(const PlayerController &) = delete;
     PlayerController &operator=(const PlayerController &) = delete;
 
+    // Keeps the system awake while a file is playing (not paused); nullptr: nothing does. Must outlive the controller.
+    void setSleepInhibitor(SleepInhibitor *inhibitor);
+
     Q_INVOKABLE void attachEngine(PlayerEngine *engine);
     // The page of `engine` goes away: stops it. Ignored if another page's engine is attached by now.
     Q_INVOKABLE void detachEngine(PlayerEngine *engine);
@@ -86,8 +90,13 @@ public:
     Q_INVOKABLE void selectSubtitle(int id); // 0 = off
 
     Q_INVOKABLE void setSubDelay(double seconds);
+    // A typed value in seconds, with either decimal separator ("-1,5", "+0.3"); false if it is not a number.
+    Q_INVOKABLE bool setSubDelayText(const QString &text);
     Q_INVOKABLE void subDelayStep(int direction); // 100 ms
     Q_INVOKABLE void resetSubDelay();
+
+    // Layout of the page: see PlayerEngine::setSubtitleInsets.
+    Q_INVOKABLE void setSubtitleInsets(double bottom, double side);
 
     Q_INVOKABLE void setVolume(int percent); // no message (slider)
     Q_INVOKABLE void volumeStep(int delta);
@@ -149,6 +158,7 @@ private:
     void onDiagnostics(const PlaybackDiagnostics &diagnostics);
     void noteSeek(double target, const QString &message);
     void applyAbLoop();
+    void updateInhibition();
     void changeSpeed(double factor);
     void changeSubDelay(double seconds);
     void changeVolume(int percent);
@@ -178,4 +188,5 @@ private:
     int m_audioTrack = 0;
     int m_subtitleTrack = 0;
     PlaybackDiagnostics m_diagnostics;
+    SleepInhibitor *m_inhibitor = nullptr;
 };

@@ -185,3 +185,29 @@ void FakePlayerEngine::setDiagnosticsValues(const QVariantMap &values)
     }
     setDiagnostics(next);
 }
+
+void FakePlayerEngine::setSubtitleInsets(double /*bottom*/, double /*side*/)
+{
+    // Follows the layout, not a request of the user: not recorded.
+}
+
+void FakePlayerEngine::setTrackList(const QVariantList &tracks)
+{
+    QList<TrackInfo> list;
+    for (const QVariant &entry : tracks) {
+        const QVariantMap map = entry.toMap();
+        TrackInfo track;
+        track.id = map.value(QStringLiteral("id")).toInt();
+        track.type = map.value(QStringLiteral("type")).toString() == QLatin1String("audio") ? TrackInfo::Audio
+                                                                                            : TrackInfo::Subtitle;
+        track.lang = map.value(QStringLiteral("lang")).toString();
+        track.title = map.value(QStringLiteral("title")).toString();
+        track.codec = map.value(QStringLiteral("codec")).toString();
+        track.channels = map.value(QStringLiteral("channels")).toInt();
+        track.external = map.value(QStringLiteral("external")).toBool();
+        track.externalPath = map.value(QStringLiteral("externalPath")).toString();
+        track.selected = map.value(QStringLiteral("selected")).toBool();
+        list.append(track);
+    }
+    setTracks(list);
+}

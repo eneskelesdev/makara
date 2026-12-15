@@ -1442,5 +1442,17 @@
         <source>Track %1</source>
         <translation>Track %1</translation>
     </message>
+    <message id="fmt_clock_pair">
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message id="ab_range">
+        <source>%1 – %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+    <message id="with_shortcut">
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 </TS>

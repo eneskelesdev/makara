@@ -14,7 +14,7 @@ Checks, over <root>/src (C++) and <root>/qml (QML/JS) plus any extra files given
      branch, `+`, `||`, `??`, `&&` operand, parenthesised branch, `return` of a `{ ... }` block binding) nor any
      template literal. The value expression may span several lines (qmlformat wraps long ones); the problem is
      reported on the literal's own line. Literals compared with ==/=== are not text.
-     Allowed: "", "…", "·", " / ", and literals on a line (or of a property whose name is on a line) carrying an
+     Allowed: "", "…", "·", and literals on a line (or of a property whose name is on a line) carrying an
      `i18n-allow` comment (e.g. the TMDB attribution, US-025);
   4. no text-based translation calls: qsTr(), qsTranslate(), qtTr(), tr() (also obj->tr(), X::tr()), QT_TR_NOOP(),
      QCoreApplication::translate() and friends;
@@ -34,8 +34,8 @@ from i18n_lib import ID_CALL_NAME, LANGUAGES, NUMERUS_FORMS, REPO_ROOT, TsFile, 
 
 CPP_SUFFIXES = {".cpp", ".h", ".hpp", ".cc"}
 QML_SUFFIXES = {".qml", ".js", ".mjs"}
-# Language-neutral fillers and separators (" / " as in "1:02 / 1:45:00", the player time).
-ALLOWED_LITERALS = {"", "…", "·", " / "}
+# Language-neutral fillers and separators.
+ALLOWED_LITERALS = {"", "…", "·"}
 TEXT_PROPERTIES = {
     "text",
     "title",

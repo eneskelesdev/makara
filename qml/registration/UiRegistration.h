@@ -12,21 +12,21 @@
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/MovieDetailModel.h"
-#include "ui/PlayerPageModel.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
+#include "ui/TrackListModel.h"
 #include "ui/WindowGeometry.h"
 
 #include <QJSEngine>
 #include <QQmlEngine>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-struct PlayerPageModelRegistration
+struct TrackListModelRegistration
 {
     Q_GADGET
-    QML_FOREIGN(PlayerPageModel)
-    QML_NAMED_ELEMENT(PlayerPageModel)
+    QML_FOREIGN(TrackListModel)
+    QML_NAMED_ELEMENT(TrackListModel)
 };
 
 // Singleton `Launch`: the LaunchContext main.cpp installed, or an empty one (QML tests, tools).

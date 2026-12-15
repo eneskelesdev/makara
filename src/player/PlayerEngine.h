@@ -114,6 +114,9 @@ public:
     // A-B loop points in seconds; std::nullopt clears a point.
     virtual void setAbLoop(std::optional<double> a, std::optional<double> b) = 0;
     virtual void setSubDelay(double seconds) = 0;
+    // Keeps subtitles clear of the player's controls, in fractions of the picture's height: `bottom` lifts them, `side`
+    // is the width left free on both sides (their lines wrap before it). 0 / 0 = their normal place.
+    virtual void setSubtitleInsets(double bottom, double side) = 0;
     virtual void selectAudioTrack(int id) = 0;
     virtual void selectSubtitleTrack(int id) = 0; // 0 = subtitles off
     virtual void addExternalSubtitle(const QString &path, bool select) = 0;

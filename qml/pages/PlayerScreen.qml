@@ -34,6 +34,8 @@ FocusScope {
 
     objectName: "playerScreen"
     focus: true
+    // Any route away from the player ends playback at once, before the transition.
+    T.StackView.onDeactivating: player.release()
     T.StackView.onRemoved: screen.setFullScreen(false)
     Component.onDestruction: screen.setFullScreen(false)
 
@@ -52,12 +54,15 @@ FocusScope {
     }
 
     PlayerPage {
+        id: player
+
         anchors.fill: parent
         focus: true
         filePath: screen.filePath
         startPosition: screen.startPosition
+        title: screen.title
         fullScreen: screen.fullScreen
-        onBackRequested: Router.back()
+        onCloseRequested: Router.back()
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)
         onExitFullScreenRequested: screen.setFullScreen(false)
     }

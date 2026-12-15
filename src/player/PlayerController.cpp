@@ -3,6 +3,7 @@
 
 #include "PlayerLog.h"
 #include "TrackNames.h"
+#include "platform/SleepInhibitor.h"
 
 #include <QGuiApplication>
 #include <QMetaObject>
@@ -41,12 +42,37 @@ PlayerController::PlayerController(const QString &settingsFile, LanguageManager 
     , m_settings(settingsFile, QSettings::IniFormat)
     , m_fmt(languages)
 {
+    connect(this, &PlayerController::loadedChanged, this, &PlayerController::updateInhibition);
+    connect(this, &PlayerController::pausedChanged, this, &PlayerController::updateInhibition);
     bool ok = false;
     const int stored = m_settings.value(kVolumeKey, kDefaultVolume).toInt(&ok);
     m_volume = ok ? std::clamp(stored, 0, 100) : kDefaultVolume;
 }
 
-PlayerController::~PlayerController() = default;
+PlayerController::~PlayerController()
+{
+    if (m_inhibitor) {
+        m_inhibitor->release();
+    }
+}
+
+void PlayerController::setSleepInhibitor(SleepInhibitor *inhibitor)
+{
+    m_inhibitor = inhibitor;
+    updateInhibition();
+}
+
+void PlayerController::updateInhibition()
+{
+    if (!m_inhibitor) {
+        return;
+    }
+    if (ready() && !m_paused) {
+        m_inhibitor->inhibit();
+    } else {
+        m_inhibitor->release();
+    }
+}
 
 // ------------------------------------------------------------------------------------------------ engine and file
 
@@ -434,6 +460,19 @@ void PlayerController::setSubDelay(double seconds)
     info(qtTrId("osd_delay").arg(m_fmt.signedSeconds(m_subDelay)));
 }
 
+bool PlayerController::setSubDelayText(const QString &text)
+{
+    QString number = text.trimmed();
+    number.replace(QLatin1Char(','), QLatin1Char('.')).replace(QChar(0x2212), QLatin1Char('-'));
+    bool ok = false;
+    const double seconds = number.toDouble(&ok);
+    if (ok && std::isfinite(seconds)) {
+        setSubDelay(seconds);
+        return true;
+    }
+    return false;
+}
+
 void PlayerController::subDelayStep(int direction)
 {
     setSubDelay(m_subDelay + (direction > 0 ? 0.1 : -0.1));
@@ -456,6 +495,13 @@ void PlayerController::changeSubDelay(double seconds)
 }
 
 // ------------------------------------------------------------------------------------------------ volume
+
+void PlayerController::setSubtitleInsets(double bottom, double side)
+{
+    if (m_engine) {
+        m_engine->setSubtitleInsets(bottom, side);
+    }
+}
 
 void PlayerController::setVolume(int percent)
 {

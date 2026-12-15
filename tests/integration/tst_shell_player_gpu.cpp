@@ -7,6 +7,7 @@
 // Run with: ctest --test-dir build/dev -L gpu --output-on-failure
 #include "MediaFixtures.h"
 #include "TempDataDir.h"
+#include "player/PlayerController.h"
 #include "ui/LaunchContext.h"
 
 #include <QGuiApplication>
@@ -58,29 +59,12 @@ private:
         return item != nullptr ? item->objectName() : QString();
     }
 
-    static QObject *playerModel(QQuickWindow *window)
-    {
-        auto *screen = window->findChild<QQuickItem *>(QStringLiteral("playerScreen"));
-        if (screen == nullptr) {
-            return nullptr;
-        }
-        for (QQuickItem *child : screen->childItems()) {
-            if (auto *model = child->property("model").value<QObject *>()) {
-                return model;
-            }
-        }
-        return nullptr;
-    }
-
     // Waits until the command-line file is playing in the shell's player page.
     static bool waitPlaying(QQuickWindow *window)
     {
-        if (!QTest::qWaitFor([&] { return playerModel(window) != nullptr; }, 10000)) {
-            return false;
-        }
-        QObject *model = playerModel(window);
-        return QTest::qWaitFor(
-            [&] { return model->property("loaded").toBool() && model->property("position").toDouble() > 0.3; }, 10000);
+        auto *player = qmlEngine(window)->singletonInstance<PlayerController *>("Makara", "Player");
+        return player != nullptr &&
+               QTest::qWaitFor([&] { return player->loaded() && player->position() > 0.3; }, 10000);
     }
 
     // Keyboard input reaches only the active (focus) window: a real key press comes from the compositor to the

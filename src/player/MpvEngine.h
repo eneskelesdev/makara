@@ -73,6 +73,7 @@ public:
     void setMuted(bool muted) override;
     void setAbLoop(std::optional<double> a, std::optional<double> b) override;
     void setSubDelay(double seconds) override;
+    void setSubtitleInsets(double bottom, double side) override;
     void selectAudioTrack(int id) override;
     void selectSubtitleTrack(int id) override;
     void addExternalSubtitle(const QString &path, bool select) override;

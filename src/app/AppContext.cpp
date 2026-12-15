@@ -17,6 +17,7 @@
 #include "platform/LanguageManager.h"
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
+#include "platform/SleepInhibitor.h"
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
@@ -80,6 +81,7 @@ AppContext::AppContext(Parts parts)
     m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                    m_images->imagesDir());
     m_player = std::make_unique<PlayerController>(m_parts.settingsFile, LanguageManager::current());
+    m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
 }
 
 AppContext::~AppContext()
@@ -135,6 +137,7 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .imagesDir = AppPaths::imagesDir(),
         .metadataLanguage = {},
         .autoMatch = true,
+        .sleepInhibitor = std::make_unique<DBusSleepInhibitor>(),
     });
 }
 
