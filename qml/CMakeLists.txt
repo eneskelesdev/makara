@@ -14,6 +14,7 @@ qt_add_qml_module(makara_qml
     QML_FILES
         AppShell.qml
         Main.qml
+        StandalonePlayerWindow.qml
         StartupErrorWindow.qml
         Theme.qml
         components/AppButton.qml
@@ -41,6 +42,7 @@ qt_add_qml_module(makara_qml
         components/OfflineBadge.qml
         components/Poster.qml
         components/PosterMask.qml
+        components/ProfileErrorDetails.qml
         components/ProgressLine.qml
         components/RadioRow.qml
         components/ResumeChoiceDialog.qml

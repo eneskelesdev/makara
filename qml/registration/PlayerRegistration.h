@@ -53,7 +53,8 @@ struct TrackInfoRegistration
     QML_VALUE_TYPE(trackInfo)
 };
 
-// Singleton `Player`: the AppContext's controller, or one per engine (no stored volume) without an AppContext.
+// Singleton `Player`: the AppContext's controller; without an AppContext the one main.cpp set (T-052), else
+// one per engine (no stored volume).
 struct PlayerControllerRegistration
 {
     Q_GADGET
@@ -67,6 +68,10 @@ public:
         if (AppContext *context = AppContext::current()) {
             QJSEngine::setObjectOwnership(&context->player(), QJSEngine::CppOwnership);
             return &context->player();
+        }
+        if (PlayerController *player = PlayerController::current()) {
+            QJSEngine::setObjectOwnership(player, QJSEngine::CppOwnership);
+            return player;
         }
         return new PlayerController({}, LanguageManager::current()); // owned by the QML engine
     }

@@ -70,6 +70,10 @@ public:
     PlayerController(const PlayerController &) = delete;
     PlayerController &operator=(const PlayerController &) = delete;
 
+    // The instance the QML singleton `Player` returns when there is no AppContext (T-052); nullptr until one is set.
+    [[nodiscard]] static PlayerController *current();
+    static void setCurrent(PlayerController *player);
+
     // Keeps the system awake while a file is playing (not paused); nullptr: nothing does. Must outlive the controller.
     void setSleepInhibitor(SleepInhibitor *inhibitor);
 

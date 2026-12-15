@@ -1453,5 +1453,13 @@
         <source>Subtitle files (*.srt *.ass *.ssa *.vtt)</source>
         <translation>Altyazı dosyaları (*.srt *.ass *.ssa *.vtt)</translation>
     </message>
+    <message id="profile_error_title">
+        <source>Couldn’t open your profile</source>
+        <translation>Profil açılamadı</translation>
+    </message>
+    <message id="standalone_no_profile_notice">
+        <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
+        <translation>Profil açılamadı. Bu oynatmada kalınan yer kaydedilmeyecek.</translation>
+    </message>
 </context>
 </TS>

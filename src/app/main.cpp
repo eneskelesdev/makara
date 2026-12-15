@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "CommandLine.h"
 #include "DiagRun.h"
+#include "StandalonePlayer.h"
 #include "StartupError.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
@@ -73,14 +74,17 @@ int main(int argc, char *argv[])
 
     // Composition root (ADR-010): data directories, database (migrated), mounted disks (ADR-006) and the services on
     // them. It outlives the QML engine below, whose singletons return its objects.
-    // If the profile cannot be opened, a translated error window is shown instead (T-047), also when a video was
-    // given: the shell and the player page need the AppContext (Router, Library, ...); exit code 1 once it is closed.
-    // A --diag-run measurement (unattended) only logs the error and exits.
+    // If the profile cannot be opened, a translated error window is shown instead (T-047), or only the player if a
+    // video was given (T-052); exit code 1 once the window is closed. A --diag-run measurement (unattended) only logs
+    // the error and exits.
     auto context = AppContext::createDefault();
     if (!context) {
         if (options->diagRunSeconds > 0) {
             logStartupError(context.error());
             return kStartupErrorExitCode;
+        }
+        if (!initialFile.isEmpty()) {
+            return runStandalonePlayer(context.error(), initialFile);
         }
         return runStartupErrorWindow(context.error());
     }

@@ -296,6 +296,8 @@ QtObject {
     // Player (proto.css .p-top, .p-btn, .time, .vol, .ab-*, .hover-time, .chip, .persist, .osd, .p-menu, .side-panel,
     // .track-item, .stepper, .center-msg): controls hide after 3 s without pointer movement.
     readonly property int playerHideDelay: 3000
+    readonly property int playerWindowWidth: 1280 // player-only window (T-052)
+    readonly property int playerWindowHeight: 720
     readonly property int playerTopScrimHeight: 120
     readonly property int playerSidePadding: 24
     readonly property int playerControlGap: 6

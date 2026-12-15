@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LaunchContext.h"
 
-#include <QFileInfo>
-
 #include "player/PlayerEngine.h"
+
+#include <QFileInfo>
 
 #include <utility>
 

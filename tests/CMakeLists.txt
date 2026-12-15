@@ -345,6 +345,7 @@ makara_add_test(NAME tst_diag_run SOURCES unit/tst_diag_run.cpp LABELS unit LIBS
 # ---------------------------------------------------------------------------------------------------- T-023, T-024 (player page)
 makara_add_qml_test(NAME tst_PlayerPage QML_FILE qml/tst_PlayerPage.qml)
 makara_add_qml_test(NAME tst_PlayerPanels QML_FILE qml/tst_PlayerPanels.qml)
+makara_add_qml_test(NAME tst_StandalonePlayer QML_FILE qml/tst_StandalonePlayer.qml)
 makara_add_test(NAME tst_playback_errors
     SOURCES integration/tst_playback_errors.cpp
     LABELS integration

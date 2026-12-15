@@ -1462,5 +1462,13 @@
         <source>Subtitle files (*.srt *.ass *.ssa *.vtt)</source>
         <translation>Subtitle files (*.srt *.ass *.ssa *.vtt)</translation>
     </message>
+    <message id="profile_error_title">
+        <source>Couldn’t open your profile</source>
+        <translation>Couldn’t open your profile</translation>
+    </message>
+    <message id="standalone_no_profile_notice">
+        <source>Couldn’t open your profile. Your position won’t be saved for this playback.</source>
+        <translation>Couldn’t open your profile. Your position won’t be saved for this playback.</translation>
+    </message>
 </context>
 </TS>

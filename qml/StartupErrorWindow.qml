@@ -2,7 +2,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
 import Makara
 
 // Start-up error window (T-047): shown instead of the main window when the profile cannot be opened. It uses no
@@ -44,57 +43,10 @@ Window {
         onAccepted: root.close()
         onRejected: root.close()
 
-        AppText {
-            objectName: "startupErrorMessage"
-            Layout.fillWidth: true
-            text: root.message
-            color: Theme.colorTextSecondary
-            wrapMode: Text.Wrap
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: pathColumn.implicitHeight + 2 * Theme.space2
-            radius: Theme.radiusSm
-            color: Theme.colorBgSurface
-
-            ColumnLayout {
-                id: pathColumn
-
-                anchors.fill: parent
-                anchors.leftMargin: Theme.space3
-                anchors.rightMargin: Theme.space3
-                anchors.topMargin: Theme.space2
-                anchors.bottomMargin: Theme.space2
-                spacing: Theme.space1
-
-                AppText {
-                    objectName: "startupErrorPathLabel"
-                    Layout.fillWidth: true
-                    text: root.pathLabel
-                    color: Theme.colorTextSecondary
-                    font.pixelSize: Theme.typeCaptionSize
-                }
-
-                // Selectable with the mouse (copy the path); not in the Tab chain, so the focus stays on "Close".
-                TextEdit {
-                    objectName: "startupErrorPath"
-                    Layout.fillWidth: true
-                    text: root.path
-                    readOnly: true
-                    selectByMouse: true
-                    activeFocusOnTab: false
-                    wrapMode: TextEdit.WrapAnywhere
-                    color: Theme.colorTextPrimary
-                    selectionColor: Theme.colorAccent
-                    selectedTextColor: Theme.colorTextOnAccent
-                    font.family: Theme.fontFamilyMono
-                    font.pixelSize: Theme.typeCaptionSize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: root.pathLabel
-                    Accessible.description: root.path
-                }
-            }
+        ProfileErrorDetails {
+            message: root.message
+            pathLabel: root.pathLabel
+            path: root.path
         }
     }
 }

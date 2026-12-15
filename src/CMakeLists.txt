@@ -219,6 +219,8 @@ add_library(makara_app STATIC
     app/CommandLine.h
     app/DiagRun.cpp
     app/DiagRun.h
+    app/StandalonePlayer.cpp
+    app/StandalonePlayer.h
     app/StartupError.cpp
     app/StartupError.h
 )

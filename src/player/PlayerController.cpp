@@ -18,6 +18,8 @@
 
 namespace {
 
+PlayerController *s_current = nullptr;
+
 const QString kVolumeKey = QStringLiteral("player/volume");
 constexpr int kDefaultVolume = 100;
 constexpr double kEpsilon = 1e-6;
@@ -55,9 +57,22 @@ PlayerController::PlayerController(const QString &settingsFile, LanguageManager 
 
 PlayerController::~PlayerController()
 {
+    if (s_current == this) {
+        s_current = nullptr;
+    }
     if (m_inhibitor) {
         m_inhibitor->release();
     }
+}
+
+PlayerController *PlayerController::current()
+{
+    return s_current;
+}
+
+void PlayerController::setCurrent(PlayerController *player)
+{
+    s_current = player;
 }
 
 void PlayerController::setSleepInhibitor(SleepInhibitor *inhibitor)

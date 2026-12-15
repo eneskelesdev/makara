@@ -24,6 +24,11 @@ FocusScope {
     property PlayerEngine engine: surfaceLoader.item ? (surfaceLoader.item as VideoSurface).engine : null
     property bool fullScreen: false
     property bool diagnosticsVisible: false
+    // Warning strip above the title with one action; shown and hidden with the controls (T-052). Empty: none.
+    property string notice: ""
+    property string noticeAction: ""
+    // The host shows something that belongs to the controls (a dialog): they stay.
+    property bool controlsPinned: false
     // Pointer rest after which the controls hide (tests shorten it).
     property int hideDelay: Theme.playerHideDelay
     readonly property SpeedMenu speedMenu: bottomBar.speedMenu
@@ -34,6 +39,7 @@ FocusScope {
     signal closeRequested
     signal fullScreenToggleRequested
     signal exitFullScreenRequested
+    signal noticeActionTriggered
 
     // Shows the controls and starts the countdown again.
     function poke() {
@@ -71,9 +77,9 @@ FocusScope {
 
         property bool recentlyMoved: true
         property point lastPointer: Qt.point(-1, -1)
-        readonly property bool hovered: topBar.hovered || bottomBar.hovered || bottomBar.dragging
+        readonly property bool hovered: noticeHover.hovered || topBar.hovered || bottomBar.hovered || bottomBar.dragging
         // Reasons to stay whatever the pointer does.
-        readonly property bool pinned: Player.paused || page.menuOpen || page.panelOpen
+        readonly property bool pinned: Player.paused || page.menuOpen || page.panelOpen || page.controlsPinned
         readonly property real subtitleLift: page.controlsVisible ? Theme.subtitleLift : 0
         readonly property real subtitleSide: page.panelOpen ? trackPanel.width : 0
 
@@ -174,12 +180,31 @@ FocusScope {
             }
         }
 
+        Banner {
+            id: noticeStrip
+
+            objectName: "playerNotice"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: noticeStrip.visible ? noticeStrip.implicitHeight : 0
+            visible: page.notice !== ""
+            kind: "warning"
+            text: page.notice
+            actionText: page.noticeAction
+            onActionTriggered: page.noticeActionTriggered()
+
+            HoverHandler {
+                id: noticeHover
+            }
+        }
+
         PlayerTopBar {
             id: topBar
 
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.top: parent.top
+            anchors.top: noticeStrip.bottom
             title: page.title !== "" ? page.title : page.filePath.slice(page.filePath.lastIndexOf("/") + 1)
             onBackRequested: page.closeRequested()
         }
@@ -206,7 +231,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.rightMargin: Theme.playerSidePadding + d.subtitleSide
         anchors.top: parent.top
-        anchors.topMargin: page.controlsVisible ? Theme.chipsTopBelowBar : Theme.chipsTop
+        anchors.topMargin: page.controlsVisible ? noticeStrip.height + Theme.chipsTopBelowBar : Theme.chipsTop
         visible: !Player.failed
     }
 
@@ -215,7 +240,7 @@ FocusScope {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.margins: Theme.playerSidePadding
-        anchors.topMargin: Theme.chipsTopBelowBar
+        anchors.topMargin: noticeStrip.height + Theme.chipsTopBelowBar
         visible: page.diagnosticsVisible
         diagnostics: Player.diagnostics
         platform: Player.platform
