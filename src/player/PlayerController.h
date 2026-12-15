@@ -10,7 +10,9 @@
 #include <QPointer>
 #include <QSettings>
 #include <QString>
+#include <QUrl>
 
+class ExternalSubtitleService;
 class LanguageManager;
 class SleepInhibitor;
 
@@ -52,6 +54,9 @@ class PlayerController : public QObject
     Q_PROPERTY(PlaybackDiagnostics diagnostics READ diagnostics NOTIFY diagnosticsChanged FINAL)
     // QPA platform of this process ("wayland", "xcb", "offscreen").
     Q_PROPERTY(QString platform READ platform CONSTANT FINAL)
+    // false: there is no profile (T-052), so nothing about a file is stored. Features that need the database check
+    // this.
+    Q_PROPERTY(bool persistent READ persistent CONSTANT FINAL)
 
 public:
     static constexpr double kMinSpeed = 0.25;
@@ -68,10 +73,15 @@ public:
     // Keeps the system awake while a file is playing (not paused); nullptr: nothing does. Must outlive the controller.
     void setSleepInhibitor(SleepInhibitor *inhibitor);
 
+    // Copies of the subtitles added to library files; nullptr (no profile): added files are used where they are, for
+    // this playback only. Set once, before the first file. Must outlive the controller.
+    void setSubtitleService(ExternalSubtitleService *subtitles);
+
     Q_INVOKABLE void attachEngine(PlayerEngine *engine);
     // The page of `engine` goes away: stops it. Ignored if another page's engine is attached by now.
     Q_INVOKABLE void detachEngine(PlayerEngine *engine);
-    Q_INVOKABLE void open(const QString &filePath, double startSeconds = 0.0);
+    // `fileId`: the library file (media_files), 0 = not from the library.
+    Q_INVOKABLE void open(const QString &filePath, double startSeconds = 0.0, qint64 fileId = 0);
 
     Q_INVOKABLE void togglePause();
     // Jumps to `fraction` (clamped to 0..1) of the duration; ignored until the duration is known.
@@ -88,6 +98,10 @@ public:
     Q_INVOKABLE void cycleSubtitle(); // "Off" is one of the choices
     Q_INVOKABLE void selectAudio(int id);
     Q_INVOKABLE void selectSubtitle(int id); // 0 = off
+
+    // Adds a subtitle file to the playing video and shows it (US-015); subtitleLoadFailed() if that is not possible.
+    Q_INVOKABLE void loadSubtitle(const QUrl &file);
+    [[nodiscard]] Q_INVOKABLE static bool isSubtitleFile(const QUrl &file);
 
     Q_INVOKABLE void setSubDelay(double seconds);
     // A typed value in seconds, with either decimal separator ("-1,5", "+0.3"); false if it is not a number.
@@ -124,12 +138,15 @@ public:
     [[nodiscard]] int subtitleTrack() const;
     [[nodiscard]] PlaybackDiagnostics diagnostics() const;
     [[nodiscard]] static QString platform();
+    [[nodiscard]] bool persistent() const;
 
 signals:
     // A short message in the middle of the picture; kind: "info" | "warning".
     void osdRequested(const QString &text, const QString &kind);
     // The file played to its end.
     void finished();
+    // A file given to loadSubtitle() is no readable subtitle; playback goes on.
+    void subtitleLoadFailed(const QString &fileName);
 
     void engineChanged();
     void fileChanged();
@@ -154,6 +171,8 @@ private:
     void resetFileSettings();
     void onFileLoaded();
     void onEndOfFile(PlayerEngine::EndReason reason, const QString &error);
+    void checkDefaultSubtitle();
+    void onSubtitleFailed(const QString &path);
     void onTracks(const QList<TrackInfo> &tracks);
     void onDiagnostics(const PlaybackDiagnostics &diagnostics);
     void noteSeek(double target, const QString &message);
@@ -171,6 +190,7 @@ private:
     QPointer<PlayerEngine> m_engine;
     QString m_filePath;
     double m_startSeconds = 0.0;
+    qint64 m_fileId = 0;
     bool m_loadPending = false;
     bool m_loaded = false;
     bool m_paused = false;
@@ -189,4 +209,8 @@ private:
     int m_subtitleTrack = 0;
     PlaybackDiagnostics m_diagnostics;
     SleepInhibitor *m_inhibitor = nullptr;
+    ExternalSubtitleService *m_subtitleFiles = nullptr;
+    QStringList m_subtitleLanguages; // order of preference, read when a file is loaded
+    bool m_defaultSubtitle = false;  // the shown subtitle is the engine's choice, not yet checked or changed
+    QString m_addedSubtitle;         // path the engine got from the last loadSubtitle()
 };

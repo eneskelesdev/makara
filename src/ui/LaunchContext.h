@@ -29,6 +29,8 @@ public:
 
     // FileDialog result (file:// URL) -> local path; empty for non-local URLs.
     Q_INVOKABLE static QString localFile(const QUrl &url);
+    // Folder of a local file, where a FileDialog starts.
+    Q_INVOKABLE static QUrl folderUrl(const QString &filePath);
 
     // Called by the player page once its engine exists; emits playerAttached.
     Q_INVOKABLE void attachPlayer(PlayerEngine *engine);

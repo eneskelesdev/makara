@@ -329,6 +329,7 @@ QtObject {
     readonly property int panelTabHeight: 40
     readonly property int panelSectionGap: 18
     readonly property int delayInputWidth: 84
+    readonly property color colorDropScrim: "#99000000"
     readonly property int messageIconCircle: 64
     readonly property int messageMaxWidth: 560
     // Settings (s08-settings .s-main, .row-icon, .status::before, .kv): content column, list row icon tile, status dot.

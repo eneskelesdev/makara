@@ -243,5 +243,29 @@ Item {
             for (const name of ["delayInput", "delayMinus", "delayPlus", "delayReset"])
                 verify(!child(name).enabled, name);
         }
+
+        // ------------------------------------------------------------ subtitle files (T-025)
+        function test_dropASubtitle() {
+            const drop = child("subtitleDrop");
+            compare(drop.subtitleOf(["file:///x/photo.jpg"]).toString(), "");
+            compare(drop.subtitleOf(["file:///x/photo.jpg", "file:///x/film.tr.SRT"]).toString(),
+                    "file:///x/film.tr.SRT");
+            verify(!child("dropOverlay").visible);
+            drop.fileDropped("file:///x/film.tr.srt");
+            compare(fake.lastCallArgs("addExternalSubtitle"), ["/x/film.tr.srt", true]);
+        }
+
+        function test_unreadableSubtitleShowsAToast() {
+            const toast = child("playerToast");
+            verify(!toast.open);
+            Player.loadSubtitle("file:///x/film.tr.srt");
+            fake.emitSubtitleFailed("/x/film.tr.srt");
+            verify(toast.open);
+            compare(toast.text, "Altyazı yüklenemedi");
+            compare(toast.detail, "film.tr.srt");
+            verify(!Player.failed);
+            LanguageManager.setLanguage("en");
+            compare(toast.text, "Couldn’t load subtitles");
+        }
     }
 }

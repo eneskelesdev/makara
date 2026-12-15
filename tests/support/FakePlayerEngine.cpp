@@ -211,3 +211,13 @@ void FakePlayerEngine::setTrackList(const QVariantList &tracks)
     }
     setTracks(list);
 }
+
+void FakePlayerEngine::setSubtitleLanguages(const QStringList &languages)
+{
+    record(QStringLiteral("setSubtitleLanguages"), {languages});
+}
+
+void FakePlayerEngine::emitSubtitleFailed(const QString &path)
+{
+    emit externalSubtitleFailed(path);
+}

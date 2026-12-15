@@ -25,7 +25,8 @@ Router::Entry playerEntry(const PlayRequest &request)
     return {.page = Router::Page::Player,
             .properties = {{QStringLiteral("filePath"), request.filePath},
                            {QStringLiteral("startPosition"), request.startSeconds},
-                           {QStringLiteral("title"), request.title}}};
+                           {QStringLiteral("title"), request.title},
+                           {QStringLiteral("fileId"), request.fileId}}};
 }
 
 bool isSection(Router::Page page)

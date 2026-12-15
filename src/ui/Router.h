@@ -42,7 +42,7 @@ public:
         Series,    // itemId
         Unmatched, //
         Settings,  // section ("general" | "library" | "tmdb" | "subtitles" | "about")
-        Player,    // filePath, startPosition (seconds), title (empty: the file name)
+        Player,    // filePath, startPosition (seconds), title (empty: the file name), fileId (0: no library file)
     };
     Q_ENUM(Page)
 

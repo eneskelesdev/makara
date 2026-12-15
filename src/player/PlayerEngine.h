@@ -5,6 +5,7 @@
 #include <QMetaType>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -119,7 +120,11 @@ public:
     virtual void setSubtitleInsets(double bottom, double side) = 0;
     virtual void selectAudioTrack(int id) = 0;
     virtual void selectSubtitleTrack(int id) = 0; // 0 = subtitles off
+    // externalSubtitleFailed(path) if the file cannot be read as a subtitle.
     virtual void addExternalSubtitle(const QString &path, bool select) = 0;
+    // Subtitle languages ("tr", "en") in order of preference for the files loaded from now on; a file without a
+    // subtitle in one of them starts with subtitles off.
+    virtual void setSubtitleLanguages(const QStringList &languages) = 0;
     virtual void stop() = 0;
 
     // The current diagnostics (the last value diagnosticsChanged carried): lets late observers (panel, --diag-run)
@@ -132,6 +137,7 @@ signals:
     void pausedChanged(bool paused);
     void tracksChanged(const QList<TrackInfo> &tracks);
     void fileLoaded();
+    void externalSubtitleFailed(const QString &path);
     void endOfFile(PlayerEngine::EndReason reason, const QString &error);
     void diagnosticsChanged(const PlaybackDiagnostics &diagnostics);
 };

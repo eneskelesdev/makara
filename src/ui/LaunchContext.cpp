@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LaunchContext.h"
 
+#include <QFileInfo>
+
 #include "player/PlayerEngine.h"
 
 #include <utility>
@@ -31,6 +33,11 @@ QString LaunchContext::initialFile() const
 QString LaunchContext::localFile(const QUrl &url)
 {
     return url.isLocalFile() ? url.toLocalFile() : QString();
+}
+
+QUrl LaunchContext::folderUrl(const QString &filePath)
+{
+    return QUrl::fromLocalFile(QFileInfo(filePath).absolutePath());
 }
 
 void LaunchContext::attachPlayer(PlayerEngine *engine)

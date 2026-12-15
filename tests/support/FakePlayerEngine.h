@@ -48,6 +48,7 @@ public:
     void selectAudioTrack(int id) override;
     void selectSubtitleTrack(int id) override;
     void addExternalSubtitle(const QString &path, bool select) override;
+    void setSubtitleLanguages(const QStringList &languages) override;
     void stop() override;
 
     [[nodiscard]] const QList<Call> &calls() const;
@@ -67,6 +68,7 @@ public:
     Q_INVOKABLE void emitEof();
     Q_INVOKABLE void emitStopped();
     Q_INVOKABLE void emitError(const QString &error);
+    Q_INVOKABLE void emitSubtitleFailed(const QString &path);
     // Stores the tracks (tracks()) and emits tracksChanged.
     void setTracks(const QList<TrackInfo> &tracks);
     [[nodiscard]] QList<TrackInfo> tracks() const;

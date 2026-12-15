@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PlayerController.h"
 
+#include "ExternalSubtitleService.h"
 #include "PlayerLog.h"
+#include "SubtitleEncoding.h"
 #include "TrackNames.h"
 #include "platform/SleepInhibitor.h"
 
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QMetaObject>
 #include <QtTranslation>
 
@@ -111,6 +115,7 @@ void PlayerController::attachEngine(PlayerEngine *engine)
         });
         connect(m_engine, &PlayerEngine::tracksChanged, this, &PlayerController::onTracks);
         connect(m_engine, &PlayerEngine::fileLoaded, this, &PlayerController::onFileLoaded);
+        connect(m_engine, &PlayerEngine::externalSubtitleFailed, this, &PlayerController::onSubtitleFailed);
         connect(m_engine, &PlayerEngine::endOfFile, this, &PlayerController::onEndOfFile);
         connect(m_engine, &PlayerEngine::diagnosticsChanged, this, &PlayerController::onDiagnostics);
         connect(m_engine, &QObject::destroyed, this, [this] {
@@ -137,9 +142,11 @@ void PlayerController::detachEngine(PlayerEngine *engine)
     emit fileChanged();
 }
 
-void PlayerController::open(const QString &filePath, double startSeconds)
+void PlayerController::open(const QString &filePath, double startSeconds, qint64 fileId)
 {
     m_filePath = filePath;
+    m_fileId = fileId;
+    m_addedSubtitle.clear();
     m_startSeconds = startSeconds;
     resetPlaybackState();
     emit fileChanged();
@@ -166,6 +173,12 @@ void PlayerController::loadNow()
     m_engine->setVolume(m_volume);
     m_engine->setMuted(m_muted);
     m_engine->setPaused(false);
+    // Edited in Settings (T-038).
+    m_subtitleLanguages =
+        m_settings.value(QStringLiteral("subtitles/languages"), QStringList{QStringLiteral("tr"), QStringLiteral("en")})
+            .toStringList();
+    m_engine->setSubtitleLanguages(m_subtitleLanguages);
+    m_defaultSubtitle = true;
     m_engine->load(m_filePath, m_startSeconds);
 }
 
@@ -207,6 +220,12 @@ void PlayerController::onFileLoaded()
         return;
     }
     m_loaded = true;
+    if (m_subtitleFiles && m_fileId > 0) {
+        for (const QString &path : m_subtitleFiles->pathsFor(m_fileId)) {
+            m_engine->addExternalSubtitle(path, false);
+        }
+    }
+    checkDefaultSubtitle();
     emit loadedChanged();
     emit durationChanged();
     emit positionChanged();
@@ -254,7 +273,28 @@ void PlayerController::onTracks(const QList<TrackInfo> &tracks)
     m_subtitles = subtitles;
     m_audioTrack = audioTrack;
     m_subtitleTrack = subtitleTrack;
+    checkDefaultSubtitle();
     emit tracksChanged();
+}
+
+// mpv shows a subtitle file next to the video whatever its language. One in a language the user did not ask for starts
+// off, like an embedded one (US-013); a file that does not name its language ("Film.srt") stays.
+void PlayerController::checkDefaultSubtitle()
+{
+    if (!m_loaded || !m_defaultSubtitle || m_subtitleTrack == 0) {
+        return;
+    }
+    m_defaultSubtitle = false;
+    const auto track = std::ranges::find(m_subtitles, m_subtitleTrack, &TrackInfo::id);
+    if (track == m_subtitles.cend() || !track->external || track->lang.isEmpty()) {
+        return;
+    }
+    const auto language = QLocale::codeToLanguage(track->lang);
+    const bool wanted = std::ranges::any_of(
+        m_subtitleLanguages, [&](const QString &code) { return QLocale::codeToLanguage(code) == language; });
+    if (!wanted) {
+        m_engine->selectSubtitleTrack(0);
+    }
 }
 
 void PlayerController::onDiagnostics(const PlaybackDiagnostics &diagnostics)
@@ -436,6 +476,7 @@ void PlayerController::selectSubtitle(int id)
     if (!ready() || (id != 0 && track == m_subtitles.cend())) {
         return;
     }
+    m_defaultSubtitle = false;
     m_engine->selectSubtitleTrack(id);
     m_subtitleTrack = id;
     emit tracksChanged();
@@ -458,6 +499,58 @@ void PlayerController::setSubDelay(double seconds)
     changeSubDelay(rounded(std::clamp(seconds, -kMaxSubDelay, kMaxSubDelay), 10.0));
     //% "Subtitle delay: %1"
     info(qtTrId("osd_delay").arg(m_fmt.signedSeconds(m_subDelay)));
+}
+
+void PlayerController::setSubtitleService(ExternalSubtitleService *subtitles)
+{
+    m_subtitleFiles = subtitles;
+}
+
+bool PlayerController::persistent() const
+{
+    return m_subtitleFiles != nullptr;
+}
+
+bool PlayerController::isSubtitleFile(const QUrl &file)
+{
+    return file.isLocalFile() && SubtitleEncoding::hasSubtitleSuffix(file.fileName());
+}
+
+void PlayerController::loadSubtitle(const QUrl &file)
+{
+    if (!ready()) {
+        return;
+    }
+    const QString source = file.toLocalFile();
+    if (!isSubtitleFile(file)) {
+        emit subtitleLoadFailed(file.fileName());
+        return;
+    }
+    QString path = source;
+    if (m_subtitleFiles && m_fileId > 0) {
+        const auto copy = m_subtitleFiles->import(m_fileId, source);
+        if (!copy) {
+            qCWarning(lcPlayer) << "subtitle" << source << "not added:" << copy.error().detail;
+            emit subtitleLoadFailed(file.fileName());
+            return;
+        }
+        path = *copy;
+    }
+    m_addedSubtitle = path;
+    m_defaultSubtitle = false;
+    m_engine->addExternalSubtitle(path, true);
+}
+
+void PlayerController::onSubtitleFailed(const QString &path)
+{
+    if (path != m_addedSubtitle) {
+        return; // a stored copy at the start of the file: the engine has logged it
+    }
+    m_addedSubtitle.clear();
+    if (m_subtitleFiles && m_fileId > 0) {
+        m_subtitleFiles->discard(m_fileId, path);
+    }
+    emit subtitleLoadFailed(QFileInfo(path).fileName());
 }
 
 bool PlayerController::setSubDelayText(const QString &text)

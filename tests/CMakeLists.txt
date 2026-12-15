@@ -369,6 +369,16 @@ makara_add_test(NAME tst_ab_loop_mpv
     TIMEOUT 60
 )
 
+# ---------------------------------------------------------------------------------------------------- T-025 (external subtitles)
+makara_add_test(NAME tst_subtitle_encoding SOURCES unit/tst_subtitle_encoding.cpp LABELS unit LIBS makara_core)
+makara_add_test(NAME tst_external_subtitles
+    SOURCES integration/tst_external_subtitles.cpp
+    LABELS integration
+    LIBS makara_services makara_test_fakes
+    FIXTURES fixtures_media
+    TIMEOUT 90
+)
+
 # --diag-run of the real application in the graphical session (first frame <= 1.5 s on short_5s.mp4).
 makara_add_test(NAME tst_diag_run_gpu
     SOURCES integration/tst_diag_run_gpu.cpp

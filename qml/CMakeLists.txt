@@ -76,6 +76,7 @@ qt_add_qml_module(makara_qml
         player/SpeedMenu.qml
         player/StatusChips.qml
         player/SubDelayControl.qml
+        player/SubtitleDropOverlay.qml
         player/TrackPanel.qml
         player/VolumeSlider.qml
     # Only thin QML_FOREIGN registration structs (ADR-010 update, T-046); the classes live in makara_services.

@@ -61,6 +61,14 @@ MpvEngine::MpvEngine(MpvController *controller, QObject *parent)
             emit fileLoaded();
         },
         Qt::QueuedConnection);
+    connect(
+        controller, &MpvController::asyncReply, this,
+        [this](const QVariant & /*data*/, const mpv_event &event) {
+            if (event.event_id == MPV_EVENT_COMMAND_REPLY) {
+                onAsyncReply(event.reply_userdata, event.error);
+            }
+        },
+        Qt::QueuedConnection);
     connect(controller, &MpvController::videoReconfig, this, &MpvEngine::onVideoReconfig, Qt::QueuedConnection);
 
     m_endFileClient = mpv_create_weak_client(controller->mpv(), "makara-end-file");
@@ -262,7 +270,24 @@ void MpvEngine::selectSubtitleTrack(int id)
 
 void MpvEngine::addExternalSubtitle(const QString &path, bool select)
 {
-    commandAsync({QStringLiteral("sub-add"), path, select ? QStringLiteral("select") : QStringLiteral("auto")});
+    const int replyId = ++m_lastReplyId;
+    m_pendingSubtitles.insert(static_cast<quint64>(replyId), path);
+    commandAsync({QStringLiteral("sub-add"), path, select ? QStringLiteral("select") : QStringLiteral("auto")},
+                 replyId);
+}
+
+void MpvEngine::onAsyncReply(quint64 replyId, int error)
+{
+    const QString path = m_pendingSubtitles.take(replyId);
+    if (!path.isEmpty() && error < 0) {
+        qCWarning(lcPlayer) << "mpv could not load the subtitle" << path << ":" << mpv_error_string(error);
+        emit externalSubtitleFailed(path);
+    }
+}
+
+void MpvEngine::setSubtitleLanguages(const QStringList &languages)
+{
+    setPropertyAsync(QStringLiteral("slang"), languages.join(QLatin1Char(',')));
 }
 
 void MpvEngine::stop()
@@ -383,12 +408,12 @@ void MpvEngine::setPropertyAsync(const QString &name, const QVariant &value)
     }
 }
 
-void MpvEngine::commandAsync(const QVariantList &arguments)
+void MpvEngine::commandAsync(const QVariantList &arguments, int replyId)
 {
     if (!m_controller) {
         return;
     }
-    if (const int result = m_controller->commandAsync(arguments); result < 0) {
+    if (const int result = m_controller->commandAsync(arguments, replyId); result < 0) {
         qCWarning(lcPlayer) << "mpv command failed" << arguments << ":" << mpv_error_string(result);
     }
 }

@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Dialogs
 import Makara
 
 // The player (S-06, US-009 - US-014): video, controls that hide while it plays, side panel, messages, keys and the
@@ -16,6 +17,8 @@ FocusScope {
     property real startPosition: 0
     // Title line; empty: the file name.
     property string title: ""
+    // The library file's id, 0 = not from the library (added subtitles are then not kept).
+    property int fileId: 0
     // false: no VideoSurface (QML tests set `engine` to a FakePlayerEngine instead).
     property bool useVideoSurface: true
     property PlayerEngine engine: surfaceLoader.item ? (surfaceLoader.item as VideoSurface).engine : null
@@ -57,7 +60,7 @@ FocusScope {
         // C++ observers (--diag-run) first; Player loads the file from the event loop.
         Launch.attachPlayer(page.engine);
         Player.attachEngine(page.engine);
-        Player.open(page.filePath, page.startPosition);
+        Player.open(page.filePath, page.startPosition, page.fileId);
         d.applySubtitleInsets();
         page.poke();
     }
@@ -104,6 +107,11 @@ FocusScope {
 
         function onOsdRequested(text: string, kind: string) {
             osd.show(text, kind);
+        }
+
+        function onSubtitleLoadFailed(fileName: string) {
+            //% "Couldn’t load subtitles"
+            toast.showMessage(QT_TRID_NOOP("sub_load_failed"), "error", [], fileName);
         }
 
         function onLoadedChanged() {
@@ -220,12 +228,37 @@ FocusScope {
         anchors.bottom: parent.bottom
         anchors.right: parent.right
         onCloseRequested: page.closePanel()
+        onLoadFromFileRequested: subtitleDialog.open()
     }
 
     Osd {
         id: osd
 
         anchors.centerIn: parent
+    }
+
+    Toast {
+        id: toast
+
+        objectName: "playerToast"
+    }
+
+    SubtitleDropOverlay {
+        anchors.fill: parent
+        enabled: !Player.failed
+        onFileDropped: file => Player.loadSubtitle(file)
+    }
+
+    // System file chooser, starting next to the video.
+    FileDialog {
+        id: subtitleDialog
+
+        //% "Choose a subtitle file"
+        title: qsTrId("open_subtitle_title")
+        currentFolder: Launch.folderUrl(page.filePath)
+        //% "Subtitle files (*.srt *.ass *.ssa *.vtt)"
+        nameFilters: [qsTrId("subtitle_files_filter")]
+        onAccepted: Player.loadSubtitle(subtitleDialog.selectedFile)
     }
 
     PlaybackErrorView {

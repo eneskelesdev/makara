@@ -1454,5 +1454,13 @@
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
+    <message id="open_subtitle_title">
+        <source>Choose a subtitle file</source>
+        <translation>Choose a subtitle file</translation>
+    </message>
+    <message id="subtitle_files_filter">
+        <source>Subtitle files (*.srt *.ass *.ssa *.vtt)</source>
+        <translation>Subtitle files (*.srt *.ass *.ssa *.vtt)</translation>
+    </message>
 </context>
 </TS>

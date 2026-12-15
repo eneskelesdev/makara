@@ -16,6 +16,7 @@
 class BrowseViewModel;
 class Clock;
 class Database;
+class ExternalSubtitleService;
 class DetailsViewModel;
 class FileSystemProbe;
 class FolderService;
@@ -51,7 +52,7 @@ public:
         const Clock *clock = nullptr;           // nullptr: SystemClock
         const FileSystemProbe *probe = nullptr; // nullptr: RealFileSystemProbe
         QString settingsFile;                   // QSettings INI file (WindowGeometry)
-        QString subtitlesDir;                   // subtitle copies (FolderService removes a folder's copies)
+        QString subtitlesDir;                   // subtitle copies; empty: AppPaths::subtitlesDir()
         int scanBatchSize = 200;                // ScanService::Options::batchSize
         bool scanAddedFolders = true;           // ScanService::Options::followScanRequests (QML tests: false)
         // TMDB base URLs; nullopt: TmdbClient::Endpoints::fromEnvironment() (MAKARA_TMDB_BASE_URL, ...).
@@ -134,5 +135,6 @@ private:
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<DetailsViewModel> m_details;
+    std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
 };

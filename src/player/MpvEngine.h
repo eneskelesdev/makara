@@ -4,6 +4,7 @@
 #include "PlayerEngine.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QList>
 #include <QPointer>
 #include <QString>
@@ -77,6 +78,7 @@ public:
     void selectAudioTrack(int id) override;
     void selectSubtitleTrack(int id) override;
     void addExternalSubtitle(const QString &path, bool select) override;
+    void setSubtitleLanguages(const QStringList &languages) override;
     void stop() override;
 
     // Synchronous mpv property read (diagnostics, tests). Invalid QVariant if unavailable.
@@ -96,7 +98,8 @@ private:
     void onPropertyChanged(const QString &name, const QVariant &value);
     void onVideoReconfig();
     void setPropertyAsync(const QString &name, const QVariant &value);
-    void commandAsync(const QVariantList &arguments);
+    void commandAsync(const QVariantList &arguments, int replyId = 0);
+    void onAsyncReply(quint64 replyId, int error);
     void updateDiagnostics(const PlaybackDiagnostics &next);
 
     static void onEndFileWakeup(void *context);
@@ -111,6 +114,8 @@ private:
     double m_duration = 0.0;
     double m_containerFps = 0.0;
     double m_estimatedFps = 0.0;
+    QHash<quint64, QString> m_pendingSubtitles; // reply id of a `sub-add` -> path
+    int m_lastReplyId = 0;
     bool m_renderReady = true;
     std::optional<PendingLoad> m_pendingLoad;
     bool m_fileLoaded = false; // since the last load()

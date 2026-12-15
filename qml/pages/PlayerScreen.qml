@@ -16,6 +16,8 @@ FocusScope {
     property real startPosition: 0
     // Title line; empty: the file name.
     property string title: ""
+    // The library file's id, 0 = not from the library.
+    property int fileId: 0
     readonly property bool fullScreen: screen.Window.window !== null && screen.Window.window.visibility
                                        === Window.FullScreen
 
@@ -61,6 +63,7 @@ FocusScope {
         filePath: screen.filePath
         startPosition: screen.startPosition
         title: screen.title
+        fileId: screen.fileId
         fullScreen: screen.fullScreen
         onCloseRequested: Router.back()
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)
