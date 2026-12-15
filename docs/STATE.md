@@ -25,7 +25,7 @@ current_batch: 6         # build aşamasında: 1, 2, ...
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
 | 4 | T-051, T-017–T-021 | approved (6/6 done), main'e merge edildi | batch-04 | — |
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
-| 6 | T-026, T-027, T-028 | awaiting_approval (3/3 done) | batch-06 | — |
+| 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -51,8 +51,8 @@ Son güncelleme: 2026-12-15. `batch-06` dalı (main'den, batch-05 merge'ünden s
 - **T-027 done** (2026-12-15; 128/128 test, lint temiz; `WatchStateService`, menüler bağlı, raf/ızgara oynatma ve işaret
   sonrası yenilenir).
 - **T-028 done** (2026-12-15; 130/130 test, lint temiz; "İzlemeye devam et" rafı, sıradaki bölüm kuralı, öne çıkan alan).
-  **Batch 6 bitti (3/3)**; sıradaki: kullanıcının elle denemesi ve onayı, `batch-06` → main merge, sonra Batch 7. Elle
-  bakılacak: gerçek filmi 5 dk izle, çık; rafta ilerlemeyle görünmeli ve kaldığı yerden açılmalı.
+  **Batch 6 onaylandı, main'e merge edildi**; sıradaki: `batch-07` dalı (main'den), T-029. Kullanıcının elle
+  bakacağı: gerçek filmi 5 dk izle, çık; rafta ilerlemeyle görünmeli ve kaldığı yerden açılmalı.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
