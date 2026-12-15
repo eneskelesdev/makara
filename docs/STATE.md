@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 4         # build aşamasında: 1, 2, ...
 ```
@@ -23,7 +23,7 @@ current_batch: 4         # build aşamasında: 1, 2, ...
 | 1 | T-001–T-005 | approved (5/5 done), main'e merge edildi | batch-01 | docs/reviews/batch-01.md |
 | 2 | T-046, T-006–T-010 | approved (6/6 done), main'e merge edildi | batch-02 | docs/reviews/batch-02.md |
 | 3 | T-048, T-011–T-016, T-047, T-049 | approved (9/9 done), main'e merge edildi | batch-03 | docs/reviews/batch-03.md |
-| 4 | T-051, T-017–T-021 | in_progress (4/6) | batch-04 | — |
+| 4 | T-051, T-017–T-021 | tamamlandı (6/6), merge onayı bekliyor | batch-04 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -37,7 +37,10 @@ Son güncelleme: 2026-12-15. `batch-04` dalı (main'den, batch-03 merge'ünden s
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
 - **T-017 done** (QA PASS 101/101, review APPROVE 5 minor + 3 nit; şema v4 indeksler; notlar T-018/T-020/T-021/T-022/T-031/T-042'ye aktarıldı; `04-architecture.md`: şema v4, yeni `LibraryQueries` metotları, `src/ui` modelleri, bekleyen dosya katılma kuralı batch sonunda).
 - **T-018 done** (QA tur 1 FAIL: Shelf kırpılma + geçersiz currentIndex → düzeltme turu 1 → QA tur 2 PASS 108/108; review APPROVE 2 minor + 6 nit; notlar T-019/T-036'ya; yeni `Motion` singleton (`src/platform/MotionPreference`, XDG portal), `src/ui/InPlaceListModel.h`, `RecentShelfModel` rolü `matchPending`; `04-architecture.md`'ye batch sonunda).
-- **T-019 done** (2026-12-15; `tst_Shelf`in bir kez görülen dalgalanması tekrar etmedi, kök neden bilinmiyor). Sıradaki: T-020, T-021.
+- **T-019 done** (2026-12-15; `tst_Shelf`in bir kez görülen dalgalanması tekrar etmedi, kök neden bilinmiyor).
+- **T-020, T-021 done** (2026-12-15; 115/115 test, lint temiz). **Batch 4 bitti**; kullanıcı onaylayınca `batch-04` main'e
+  `--no-ff` merge edilir, sonra Batch 5 (T-022 ile) başlar. `04-architecture.md` senkronu yapılmadı (T-017–T-021: şema v4,
+  `LibraryQueries` metotları, `Browse`, `Details`, `Router.play`, `Motion`).
 - **Paralel (öneri, kullanıcıya bırakıldı):** T-022 (Batch 5, PlayerController) ve duvar saati eşikli testlerin
   sağlamlaştırılması Antigravity ile ayrı worktree/dalda yapılabilir; sonuç gelince QA + review buradan, sonra merge.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3

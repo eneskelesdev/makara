@@ -2,8 +2,8 @@
 #pragma once
 
 #include "library/LibraryQueries.h"
+#include "ui/InPlaceListModel.h"
 
-#include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -15,8 +15,8 @@ class FolderService;
 // Episode list of one season on the series detail page (S-05, US-008; SeriesDetailModel.episodes): the season's
 // episode files on disk only (episodes without a file are not listed). `available` follows
 // FolderService::statusChanged with dataChanged on the affected rows. `isNext` marks the file set with setNextFileId()
-// (the "next episode" rule is ContinueWatching's, T-028; none until then). Main thread only.
-class EpisodeListModel : public QAbstractListModel
+// (SeriesDetailModel; the rule is LibraryQueries::nextEpisode until T-028). Main thread only.
+class EpisodeListModel : public InPlaceListModel
 {
     Q_OBJECT
 
@@ -37,6 +37,7 @@ public:
         ProgressRole, // 0-1
         AvailableRole,
         IsNextRole,
+        SavedPositionRole, // seconds to resume from; 0 = none
     };
     Q_ENUM(Role)
 
@@ -49,8 +50,8 @@ public:
     [[nodiscard]] qint64 seriesId() const { return m_seriesId; }
     [[nodiscard]] int season() const { return m_season; }
 
-    // Shows the season's episode files. Loading the shown season again only emits dataChanged when the same files
-    // are listed in the same order; anything else resets the model. false after a database error (rows kept).
+    // Shows the season's episode files. Loading the shown season again updates the rows in place (InPlaceListModel);
+    // another season, or mostly different files, reset the model. false after a database error (rows kept).
     bool load(qint64 seriesId, int season);
     // Queries the shown season again.
     Q_INVOKABLE bool reload();

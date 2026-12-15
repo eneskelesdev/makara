@@ -11,9 +11,9 @@ class Database;
 class FolderService;
 
 // Data of the movie detail page (S-04, US-007; T-020 MovieDetailPage): metadata, images, the file "Play" opens
-// (the movie's largest present file), its disk and folder state, saved position and watched mark. `resolution` stays
-// empty until it is read from the file. diskName / folderStatus / available follow FolderService::statusChanged.
-// Main thread only.
+// (the movie's largest present file, online folders first), its disk and folder state, saved position and watched mark.
+// `resolution` stays empty until it is read from the file. diskName / folderStatus / available follow
+// FolderService::statusChanged. Main thread only.
 class MovieDetailModel : public QObject
 {
     Q_OBJECT
@@ -31,6 +31,8 @@ class MovieDetailModel : public QObject
     Q_PROPERTY(QString backdropUrl READ backdropUrl NOTIFY detailChanged FINAL)
     Q_PROPERTY(qint64 fileId READ fileId NOTIFY detailChanged FINAL) // 0 = no file on disk
     Q_PROPERTY(QString fileName READ fileName NOTIFY detailChanged FINAL)
+    // Folder of the file on disk (current path, or the last known one while the disk is away).
+    Q_PROPERTY(QString folderPath READ folderPath NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(QString resolution READ resolution NOTIFY detailChanged FINAL)
     Q_PROPERTY(double savedPosition READ savedPosition NOTIFY detailChanged FINAL) // seconds; 0 = none
     Q_PROPERTY(double duration READ duration NOTIFY detailChanged FINAL)           // seconds; 0 = unknown
@@ -61,6 +63,7 @@ public:
     [[nodiscard]] QString backdropUrl() const;
     [[nodiscard]] qint64 fileId() const;
     [[nodiscard]] QString fileName() const;
+    [[nodiscard]] QString folderPath() const;
     [[nodiscard]] QString resolution() const { return {}; }
     [[nodiscard]] double savedPosition() const;
     [[nodiscard]] double duration() const;

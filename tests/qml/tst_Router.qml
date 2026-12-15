@@ -192,6 +192,9 @@ Item {
                     tryVerify(() => !page.loading);
                     compare(findChild(page, "emptyTitle").text, qsTrId(page.mode === "series" ? "no_series" :
                                                                                                 "no_movies"));
+                } else if (page.objectName === "moviePage" || page.objectName === "seriesPage") {
+                    // T-020 / T-021: an id that is not in the library.
+                    compare(findChild(page, "emptyTitle").text, qsTrId("item_gone"));
                 } else {
                     compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
                 }

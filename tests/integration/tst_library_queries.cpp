@@ -493,7 +493,6 @@ private slots:
         playback(s1e1, {}, 3000, true);
         playback(s1e2, 600, 3000, false);
         Q_UNUSED(special);
-        Q_UNUSED(s2e1);
 
         SeriesDetailModel detail(*m_database, *m_folders, imagesDir());
         QSignalSpy seasonChanged(&detail, &SeriesDetailModel::selectedSeasonChanged);
@@ -547,12 +546,26 @@ private slots:
         QCOMPARE(role(*episodes, 1, EpisodeListModel::StillUrlRole).toString(), QString());
         QCOMPARE(role(*episodes, 1, EpisodeListModel::WatchedRole).toBool(), false);
         QCOMPARE(role(*episodes, 1, EpisodeListModel::ProgressRole).toDouble(), 0.2);
+        QCOMPARE(role(*episodes, 1, EpisodeListModel::SavedPositionRole).toDouble(), 600.0);
 
-        // isNext marks the file set by the next-episode rule (T-028).
-        QSignalSpy nextChanged(episodes, &QAbstractItemModel::dataChanged);
-        episodes->setNextFileId(s1e2);
+        // T-021: the next episode is the first unwatched one; it is marked and has its saved position.
+        QCOMPARE(detail.nextSeason(), 1);
+        QCOMPARE(detail.nextEpisode(), 2);
+        QCOMPARE(detail.nextPosition(), 600.0);
         QCOMPARE(role(*episodes, 1, EpisodeListModel::IsNextRole).toBool(), true);
-        QCOMPARE(nextChanged.count(), 1);
+        // Season 1 watched: the next season, selected when the page opens; regular seasons come before specials.
+        playback(s1e2, {}, 3000, true);
+        QVERIFY(detail.load(show));
+        QCOMPARE(detail.nextSeason(), 2);
+        QCOMPARE(detail.selectedSeason(), 2);
+        QCOMPARE(detail.nextPosition(), 0.0);
+        // Every regular episode watched: "Play" starts over, nothing is marked.
+        playback(s2e1, {}, 3000, true);
+        QVERIFY(detail.load(show));
+        QCOMPARE(detail.nextSeason(), 1);
+        QCOMPARE(detail.nextEpisode(), 1);
+        QCOMPARE(detail.selectedSeason(), 1);
+        QCOMPARE(episodes->nextFileId(), 0);
 
         // Specials are a season like the others.
         detail.setSelectedSeason(0);
@@ -629,6 +642,14 @@ private slots:
         QCOMPARE(changed.count(), 2);
         QCOMPARE(detail.watched(), true);
         QCOMPARE(detail.savedPosition(), 0.0);
+
+        // T-017 note: the copy on an online folder is played first, even a smaller one.
+        const qint64 copy = movieFile(id, u"Yörünge 7 (2019)/copy.mkv"_s, m_folderId, 5);
+        QVERIFY(detail.reload());
+        QCOMPARE(detail.fileId(), main);
+        QVERIFY(m_volumes->unmount(m_root + u"/arsiv"_s));
+        QTRY_COMPARE(detail.fileId(), copy);
+        QCOMPARE(detail.available(), true);
 
         // Unknown movie: invalid; a movie without files on disk: no file, not available.
         QVERIFY(detail.load(id + 100));

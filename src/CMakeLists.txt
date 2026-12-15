@@ -134,6 +134,8 @@ add_library(makara_services STATIC
     player/PlayerLog.h
     ui/BrowseViewModel.cpp
     ui/BrowseViewModel.h
+    ui/DetailsViewModel.cpp
+    ui/DetailsViewModel.h
     ui/EpisodeListModel.cpp
     ui/EpisodeListModel.h
     ui/FolderListModel.cpp
@@ -149,6 +151,7 @@ add_library(makara_services STATIC
     ui/LibraryPresentation.h
     ui/MovieDetailModel.cpp
     ui/MovieDetailModel.h
+    ui/PlayRequest.h
     ui/PlayerPageModel.cpp
     ui/PlayerPageModel.h
     ui/RecentShelfModel.cpp

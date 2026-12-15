@@ -21,11 +21,12 @@ constexpr int kMatchedSeries = 1;
 constexpr int kPendingMovie = 2;
 constexpr int kPendingSeries = 3;
 
-// Per item aggregates of its files (see GridItem).
+// Per item aggregates of its files (see GridItem). `counted`: the files of the watched totals. A pending episode that
+// joined a matched series is left out, so a series' N/M is the same as on its detail page (US-017).
 #define MAKARA_ITEM_AGGREGATES                                                                                         \
     " MAX(added_at) AS added, MAX(id) AS last_id, GROUP_CONCAT(DISTINCT folder_id) AS folders,"                        \
-    " MAX(watched) AS any_watched, MIN(watched) AS all_watched, SUM(watched) AS watched_count, COUNT(*) AS "           \
-    "file_count,"                                                                                                      \
+    " MAX(watched) AS any_watched, MIN(CASE WHEN counted THEN watched END) AS all_watched,"                            \
+    " SUM(CASE WHEN counted THEN watched ELSE 0 END) AS watched_count, SUM(counted) AS file_count,"                    \
     " MAX(CASE WHEN watched = 0 AND duration_s > 0 AND position_s > 0 THEN MIN(position_s / duration_s, 1.0) END)"     \
     " AS progress"
 
@@ -34,7 +35,7 @@ constexpr int kPendingSeries = 3;
 // unmatched never count. A pending file takes the movie / series of a matched file with the same parsed movie title +
 // year / series_group_key (indexes of 0004_browse_indexes.sql).
 const QString kItemsCte = QStringLiteral(
-    "WITH files AS ("
+    "WITH joined AS ("
     " SELECT f.id, f.added_at, f.folder_id, f.match_state, f.parsed_kind, f.parsed_title, f.parsed_year,"
     " f.series_group_key, COALESCE(ps.watched, 0) AS watched, ps.position_s, ps.duration_s,"
     " CASE WHEN f.match_state = 'matched' THEN f.movie_id"
@@ -47,6 +48,7 @@ const QString kItemsCte = QStringLiteral(
     " ORDER BY o.id LIMIT 1) END AS series_id"
     " FROM media_files f LEFT JOIN episodes e ON e.id = f.episode_id LEFT JOIN playback_state ps ON ps.file_id = f.id"
     " WHERE f.presence = 'present' AND f.is_extra = 0 AND f.match_state IN ('matched', 'pending')),"
+    " files AS (SELECT *, (match_state = 'matched' OR series_id IS NULL) AS counted FROM joined),"
     " items AS ("
     " SELECT 0 AS kind, movie_id AS item_id, NULL AS group_key, MIN(parsed_title) AS title, NULL AS "
     "year," MAKARA_ITEM_AGGREGATES " FROM files WHERE movie_id IS NOT NULL GROUP BY movie_id"
@@ -106,7 +108,7 @@ const QString kMovieGenresSql =
 const QString kMovieDetailFileSql = QStringLiteral(
     "SELECT f.id, f.folder_id, f.rel_path, ps.position_s, ps.duration_s FROM media_files f"
     " LEFT JOIN playback_state ps ON ps.file_id = f.id WHERE f.movie_id = ? AND f.match_state = 'matched'"
-    " AND f.presence = 'present' AND f.is_extra = 0 ORDER BY COALESCE(f.size_bytes, 0) DESC, f.id LIMIT 1");
+    " AND f.presence = 'present' AND f.is_extra = 0 ORDER BY COALESCE(f.size_bytes, 0) DESC, f.id");
 const QString kMovieWatchedSql =
     QStringLiteral("SELECT COALESCE(MAX(ps.watched), 0) FROM media_files f JOIN playback_state ps ON ps.file_id = f.id"
                    " WHERE f.movie_id = ? AND f.match_state = 'matched' AND f.presence = 'present' AND f.is_extra = 0");
@@ -125,10 +127,13 @@ const QString kSeasonsSql =
                    " GROUP BY e.season ORDER BY (e.season = 0), e.season");
 const QString kSeriesFoldersSql =
     QStringLiteral("SELECT DISTINCT f.folder_id" MAKARA_EPISODE_FILES " ORDER BY f.folder_id");
-const QString kEpisodesSql =
+const QString kEpisodeRowsSql =
     QStringLiteral("SELECT f.id, f.folder_id, e.season, e.episode, e.title, e.overview, e.still_file, e.runtime_min,"
-                   " COALESCE(ps.watched, 0), ps.position_s, ps.duration_s" MAKARA_EPISODE_FILES
-                   " AND e.season = ? ORDER BY e.episode, f.id");
+                   " COALESCE(ps.watched, 0), ps.position_s, ps.duration_s, f.rel_path" MAKARA_EPISODE_FILES);
+const QString kEpisodesSql = kEpisodeRowsSql + QStringLiteral(" AND e.season = ? ORDER BY e.episode, f.id");
+const QString kNextEpisodeSql =
+    kEpisodeRowsSql +
+    QStringLiteral(" ORDER BY (e.season = 0), COALESCE(ps.watched, 0), e.season, e.episode, f.id LIMIT 1");
 
 #undef MAKARA_EPISODE_FILES
 #undef MAKARA_PLAYABLE
@@ -186,6 +191,28 @@ GridItem readGridItem(const QSqlQuery &query)
                                : std::clamp(query.value(15).toDouble(), 0.0, 1.0);
     }
     return grid;
+}
+
+// Columns of kEpisodeRowsSql.
+EpisodeRow readEpisode(const QSqlQuery &query)
+{
+    using SqlValues::optionalDouble;
+    using SqlValues::text;
+    EpisodeRow row;
+    row.fileId = query.value(0).toLongLong();
+    row.folderId = query.value(1).toLongLong();
+    row.season = query.value(2).toInt();
+    row.episode = query.value(3).toInt();
+    row.title = text(query.value(4));
+    row.overview = text(query.value(5));
+    row.stillFile = text(query.value(6));
+    row.runtimeMin = SqlValues::optionalInt(query.value(7));
+    row.watched = query.value(8).toInt() != 0;
+    row.progress = progressOf(row.watched, query.value(9), query.value(10));
+    row.positionS = optionalDouble(query.value(9));
+    row.durationS = optionalDouble(query.value(10));
+    row.relPath = query.value(11).toString();
+    return row;
 }
 
 std::expected<QSqlQuery, Error> run(const Database &database, const QString &sql, std::initializer_list<QVariant> binds)
@@ -291,7 +318,8 @@ std::expected<QList<GridItem>, Error> LibraryQueries::gridItems(ShelfItem::Kind 
     return items;
 }
 
-std::expected<std::optional<MovieDetail>, Error> LibraryQueries::movieDetail(qint64 movieId) const
+std::expected<std::optional<MovieDetail>, Error>
+LibraryQueries::movieDetail(qint64 movieId, const QList<qint64> &preferredFolders) const
 {
     using SqlValues::optionalDouble;
     using SqlValues::optionalInt;
@@ -324,12 +352,19 @@ std::expected<std::optional<MovieDetail>, Error> LibraryQueries::movieDetail(qin
     if (!file) {
         return std::unexpected(file.error());
     }
-    if (file->next()) {
+    while (file->next()) {
+        const bool preferred = preferredFolders.contains(file->value(1).toLongLong());
+        if (detail.file && !preferred) {
+            continue;
+        }
         detail.file = PlayableFile{.fileId = file->value(0).toLongLong(),
                                    .folderId = file->value(1).toLongLong(),
                                    .relPath = file->value(2).toString()};
         detail.positionS = optionalDouble(file->value(3));
         detail.durationS = optionalDouble(file->value(4));
+        if (preferred) {
+            break;
+        }
     }
 
     auto watched = run(m_database, kMovieWatchedSql, {movieId});
@@ -389,26 +424,22 @@ std::expected<std::optional<SeriesDetail>, Error> LibraryQueries::seriesDetail(q
 
 std::expected<QList<EpisodeRow>, Error> LibraryQueries::episodes(qint64 seriesId, int season) const
 {
-    using SqlValues::optionalInt;
-    using SqlValues::text;
     auto query = run(m_database, kEpisodesSql, {seriesId, season});
     if (!query) {
         return std::unexpected(query.error());
     }
     QList<EpisodeRow> rows;
     while (query->next()) {
-        EpisodeRow row;
-        row.fileId = query->value(0).toLongLong();
-        row.folderId = query->value(1).toLongLong();
-        row.season = query->value(2).toInt();
-        row.episode = query->value(3).toInt();
-        row.title = text(query->value(4));
-        row.overview = text(query->value(5));
-        row.stillFile = text(query->value(6));
-        row.runtimeMin = optionalInt(query->value(7));
-        row.watched = query->value(8).toInt() != 0;
-        row.progress = progressOf(row.watched, query->value(9), query->value(10));
-        rows.append(row);
+        rows.append(readEpisode(*query));
     }
     return rows;
+}
+
+std::expected<std::optional<EpisodeRow>, Error> LibraryQueries::nextEpisode(qint64 seriesId) const
+{
+    auto query = run(m_database, kNextEpisodeSql, {seriesId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    return query->next() ? std::optional<EpisodeRow>(readEpisode(*query)) : std::nullopt;
 }

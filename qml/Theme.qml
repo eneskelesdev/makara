@@ -423,6 +423,34 @@ QtObject {
     readonly property int emptyPadding: 64
     readonly property int emptyIconCircle: 80
     readonly property int emptyTextMaxWidth: 520
+    // Detail pages (proto.css .detail-hero, .detail-body, .detail-info, .facts, .hero-progress; proto.js --detail-h;
+    // s05-series): the header takes 68 % of the window height (series: 60 px less) or what its text needs; poster 220 px
+    // wide (compact 168), text column at most 820 px; progress bar under the buttons 240 px (series 200).
+    readonly property real detailHeightRatio: 0.68
+    readonly property int detailSeriesTrim: 60
+    readonly property int detailPosterWidth: 220
+    readonly property int detailPosterWidthSm: 168
+    readonly property int detailInfoMaxWidth: 820
+    readonly property int detailProgressWidth: 240
+    readonly property int detailSeriesProgressWidth: 200
+    readonly property int detailProgressGap: 10
+    readonly property int metaDotSize: 3
+    readonly property int metaGap: 10
+    readonly property int metaRowGap: 6
+    readonly property int factsColumnGap: 20
+    readonly property int factsRowGap: 6
+    readonly property int factsMaxWidth: 1100
+    // Episode list (proto.css .season-bar, .ep): rows 4 px apart with 12 px padding, a 28 px number column, a 16:9 still
+    // (208 px, compact 168), overview in 19 px lines; the next episode has a 3 px accent bar on its left edge.
+    readonly property int episodeRowGap: 4
+    readonly property int episodeRowPadding: 12
+    readonly property int episodeNumberWidth: 28
+    readonly property int episodeThumbWidthSm: 168
+    readonly property int episodeOverviewLine: 19
+    readonly property int episodeNextBarWidth: 3
+    readonly property int episodeSideWidth: 76
+    // Dialog with three buttons ("Cancel", "Start over", "Resume (00:28:40)") in one row.
+    readonly property int dialogWidthChoice: 560
     // Top bar status pill (proto.css .status-pill): 32 px high, 12 px side padding, 56 px progress track.
     readonly property int statusPillHeight: 32
     readonly property int statusPillPadding: 12

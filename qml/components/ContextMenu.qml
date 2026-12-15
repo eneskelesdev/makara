@@ -18,11 +18,14 @@ import Makara
 T.Menu {
     id: menu
 
-    // [{ id, text, iconName?, danger?, enabled? } | { separator: true }]
+    // [{ id, text, iconName?, danger?, enabled?, current?, hint? } | { separator: true }]. `current` (a choice list, like
+    // the season selector): true = check mark and accent color, false = the mark's room stays empty; `hint`: a short
+    // tertiary text on the right.
     property var actions: []
 
     signal triggered(string actionId)
 
+    // The items get a parent: without one the garbage collector may delete them while the menu is closed.
     function rebuild() {
         while (menu.count > 0) {
             const old = menu.takeItem(0);
@@ -31,13 +34,16 @@ T.Menu {
         }
         for (const action of menu.actions) {
             if (action.separator) {
-                menu.addItem(separatorComponent.createObject(null));
+                menu.addItem(separatorComponent.createObject(menu.contentItem));
             } else {
-                menu.addItem(entryComponent.createObject(null, {
+                menu.addItem(entryComponent.createObject(menu.contentItem, {
                                                              "actionId": action.id,
                                                              "text": action.text,
                                                              "iconName": action.iconName || "",
                                                              "danger": !!action.danger,
+                                                             "choice": action.current !== undefined,
+                                                             "current": !!action.current,
+                                                             "hint": action.hint || "",
                                                              "enabled": action.enabled !== false
                                                          }));
             }
@@ -96,16 +102,25 @@ T.Menu {
             property string actionId: ""
             property string iconName: ""
             property bool danger: false
-            readonly property color foreground: entry.danger ? Theme.colorDanger : Theme.colorTextPrimary
+            property bool choice: false
+            property bool current: false
+            property string hint: ""
+            readonly property color foreground: entry.danger ? Theme.colorDanger : entry.current ? Theme.colorAccent :
+                                                                                                   Theme.colorTextPrimary
 
             objectName: "menuItem_" + entry.actionId
-            implicitWidth: entry.leftPadding + row.implicitWidth + entry.rightPadding
+            implicitWidth: entry.leftPadding + row.implicitWidth + (hintText.visible ? hintText.implicitWidth
+                                                                                       + Theme.space6 : 0)
+                           + entry.rightPadding
             implicitHeight: Theme.menuItemHeight
             width: parent ? parent.width : implicitWidth
             leftPadding: Theme.menuItemPadding
             rightPadding: Theme.menuItemPadding
             opacity: entry.enabled ? 1 : Theme.opacityDisabled
             Accessible.name: entry.text
+            Accessible.role: entry.choice ? Accessible.RadioButton : Accessible.MenuItem
+            Accessible.checkable: entry.choice
+            Accessible.checked: entry.current
             onTriggered: menu.triggered(entry.actionId)
 
             contentItem: Item {
@@ -117,8 +132,8 @@ T.Menu {
 
                     AppIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: entry.iconName !== ""
-                        name: entry.iconName
+                        visible: entry.iconName !== "" || entry.choice
+                        name: entry.choice ? (entry.current ? "check" : "") : entry.iconName
                         size: Theme.iconSizeSm
                         color: entry.foreground
                     }
@@ -129,6 +144,17 @@ T.Menu {
                         color: entry.foreground
                         font.pixelSize: Theme.typeLabelSize
                     }
+                }
+
+                AppText {
+                    id: hintText
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: entry.hint !== ""
+                    text: entry.hint
+                    color: Theme.colorTextTertiary
+                    font.pixelSize: Theme.typeCaptionSize
                 }
             }
 

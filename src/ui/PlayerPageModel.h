@@ -20,6 +20,8 @@ class PlayerPageModel : public QObject
     Q_OBJECT
     Q_PROPERTY(PlayerEngine *engine READ engine WRITE setEngine NOTIFY engineChanged FINAL)
     Q_PROPERTY(QString filePath READ filePath WRITE setFilePath NOTIFY filePathChanged FINAL)
+    // Where the file starts, in seconds; set together with filePath (read when the queued load runs).
+    Q_PROPERTY(double startPosition MEMBER m_startPosition NOTIFY startPositionChanged FINAL)
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged FINAL)
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged FINAL)
     Q_PROPERTY(double position READ position NOTIFY positionChanged FINAL)
@@ -56,6 +58,7 @@ public:
 signals:
     void engineChanged();
     void filePathChanged();
+    void startPositionChanged();
     void loadedChanged();
     void pausedChanged();
     void positionChanged();
@@ -73,6 +76,7 @@ private:
 
     QPointer<PlayerEngine> m_engine;
     QString m_filePath;
+    double m_startPosition = 0.0;
     bool m_loadPending = false;
     bool m_loaded = false;
     bool m_paused = false;

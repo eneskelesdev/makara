@@ -12,6 +12,8 @@ FocusScope {
 
     // Absolute path of the video (Router.openPlayer).
     property string filePath: ""
+    // Start position in seconds (Router.play; 0 = from the beginning).
+    property real startPosition: 0
     readonly property bool fullScreen: screen.Window.window !== null && screen.Window.window.visibility
                                        === Window.FullScreen
 
@@ -51,6 +53,7 @@ FocusScope {
         anchors.fill: parent
         focus: true
         filePath: screen.filePath
+        startPosition: screen.startPosition
         fullScreen: screen.fullScreen
         onBackRequested: Router.back()
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)

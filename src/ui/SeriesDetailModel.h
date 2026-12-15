@@ -17,8 +17,11 @@ class FolderService;
 //
 //   seasons: [{season, episodeCount, watchedCount, specials}] ascending, season 0 last as "Specials" (`specials`
 //            true; the selector shows qsTrId("specials")). Seasons without a file on disk are not listed.
-//   selectedSeason: after load() the first season on disk other than 0 (0 when there are only specials; -1 without
-//            episodes). T-021 / T-028 pick the next episode's season instead.
+//   next*:   the episode the page's "Play" button opens (LibraryQueries::nextEpisode; hasNext false without episodes).
+//            nextPosition: where it resumes, in seconds (0 = from the beginning). The episode list marks it (`isNext`)
+//            unless it is watched already (everything watched: "Play" starts over from the first episode).
+//   selectedSeason: after load() the next episode's season, so the first one other than 0 when everything is watched
+//            (0 when there are only specials; -1 without episodes).
 //   episodeCount / watchedCount: episode files on disk / watched ones (US-017 "N/M episodes watched").
 //   available: one of its folders is Online (follows FolderService::statusChanged).
 // Main thread only.
@@ -39,6 +42,13 @@ class SeriesDetailModel : public QObject
     Q_PROPERTY(QVariantList seasons READ seasons NOTIFY detailChanged FINAL)
     Q_PROPERTY(int episodeCount READ episodeCount NOTIFY detailChanged FINAL)
     Q_PROPERTY(int watchedCount READ watchedCount NOTIFY detailChanged FINAL)
+    Q_PROPERTY(bool hasNext READ hasNext NOTIFY nextChanged FINAL)
+    Q_PROPERTY(int nextSeason READ nextSeason NOTIFY nextChanged FINAL)
+    Q_PROPERTY(int nextEpisode READ nextEpisode NOTIFY nextChanged FINAL)
+    Q_PROPERTY(double nextPosition READ nextPosition NOTIFY nextChanged FINAL)
+    Q_PROPERTY(double nextDuration READ nextDuration NOTIFY nextChanged FINAL) // 0 = unknown
+    // Disk of the first folder holding its files ("ARSIV is not connected").
+    Q_PROPERTY(QString diskName READ diskName NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(bool available READ available NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(int selectedSeason READ selectedSeason WRITE setSelectedSeason NOTIFY selectedSeasonChanged FINAL)
     Q_PROPERTY(EpisodeListModel *episodes READ episodes CONSTANT FINAL)
@@ -46,8 +56,8 @@ class SeriesDetailModel : public QObject
 public:
     SeriesDetailModel(Database &database, FolderService &folders, const QString &imagesDir, QObject *parent = nullptr);
 
-    // Shows the series (invalid if there is no such series) and selects its first season. false after a database
-    // error.
+    // Shows the series (invalid if there is no such series) and selects the next episode's season. false after a
+    // database error.
     Q_INVOKABLE bool load(qint64 seriesId);
     // The shown series again; the selected season is kept while it is still on disk.
     Q_INVOKABLE bool reload();
@@ -65,17 +75,25 @@ public:
     [[nodiscard]] QVariantList seasons() const;
     [[nodiscard]] int episodeCount() const;
     [[nodiscard]] int watchedCount() const;
+    [[nodiscard]] bool hasNext() const { return m_next.has_value(); }
+    [[nodiscard]] int nextSeason() const { return m_next ? m_next->season : 0; }
+    [[nodiscard]] int nextEpisode() const { return m_next ? m_next->episode : 0; }
+    [[nodiscard]] double nextPosition() const { return m_next ? m_next->resumePosition() : 0.0; }
+    [[nodiscard]] double nextDuration() const { return m_next ? m_next->durationS.value_or(0.0) : 0.0; }
+    [[nodiscard]] QString diskName() const;
     [[nodiscard]] bool available() const;
     [[nodiscard]] int selectedSeason() const { return m_selectedSeason; }
     void setSelectedSeason(int season);
     [[nodiscard]] EpisodeListModel *episodes() const { return m_episodes; }
 
     [[nodiscard]] const std::optional<SeriesDetail> &detail() const { return m_detail; }
+    [[nodiscard]] const std::optional<EpisodeRow> &next() const { return m_next; }
 
 signals:
     void detailChanged();
     void availabilityChanged();
     void selectedSeasonChanged();
+    void nextChanged();
 
 private:
     bool apply(qint64 seriesId, bool keepSeason);
@@ -86,6 +104,7 @@ private:
     QString m_imagesDir;
     qint64 m_seriesId = 0;
     std::optional<SeriesDetail> m_detail;
+    std::optional<EpisodeRow> m_next;
     int m_selectedSeason = -1;
     EpisodeListModel *m_episodes;
 };

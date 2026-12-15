@@ -154,7 +154,7 @@ void PlayerPageModel::loadNow()
         return;
     }
     qCInfo(lcPlayer) << "player page opens" << m_filePath;
-    m_engine->load(m_filePath, 0.0);
+    m_engine->load(m_filePath, m_startPosition);
 }
 
 void PlayerPageModel::resetPlaybackState()

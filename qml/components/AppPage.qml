@@ -38,11 +38,11 @@ FocusScope {
     // Scrolls the flickable so `item` (a descendant of the content) is fully visible below the top bar, with a margin.
     function ensureVisible(item: Item) {
         let ancestor = item;
-        while (ancestor && ancestor !== column)
+        while (ancestor && ancestor !== flick.contentItem)
             ancestor = ancestor.parent;
         if (!ancestor || item.height <= 0)
             return;
-        const top = item.mapToItem(column, 0, 0).y + column.y;
+        const top = item.mapToItem(flick.contentItem, 0, 0).y;
         const bottom = top + item.height;
         const viewTop = flick.contentY + Theme.topbarHeight + Theme.space4;
         const viewBottom = flick.contentY + flick.height - Theme.space4;

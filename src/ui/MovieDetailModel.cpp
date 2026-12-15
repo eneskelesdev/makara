@@ -5,6 +5,7 @@
 #include "ui/LibraryPresentation.h"
 #include "ui/UiLog.h"
 
+#include <QDir>
 #include <QFileInfo>
 
 #include <utility>
@@ -16,7 +17,10 @@ MovieDetailModel::MovieDetailModel(Database &database, FolderService &folders, Q
     , m_imagesDir(std::move(imagesDir))
 {
     connect(&folders, &FolderService::statusChanged, this, [this](qint64 changed, FolderStatus /*status*/) {
-        if (changed == folderId()) {
+        // Another copy of the movie may be the one to play now.
+        const bool shown = changed == folderId();
+        reload();
+        if (shown) {
             emit availabilityChanged();
         }
     });
@@ -24,7 +28,13 @@ MovieDetailModel::MovieDetailModel(Database &database, FolderService &folders, Q
 
 bool MovieDetailModel::load(qint64 movieId)
 {
-    auto detail = LibraryQueries(m_database).movieDetail(movieId);
+    QList<qint64> online;
+    for (const FolderInfo &folder : m_folders.folders()) {
+        if (folder.status == FolderStatus::Online) {
+            online.append(folder.id);
+        }
+    }
+    auto detail = LibraryQueries(m_database).movieDetail(movieId, online);
     if (!detail) {
         qCWarning(lcUi) << "movie detail: cannot read the library:" << detail.error().detail;
         return false;
@@ -97,6 +107,12 @@ qint64 MovieDetailModel::fileId() const
 QString MovieDetailModel::fileName() const
 {
     return m_detail && m_detail->file ? QFileInfo(m_detail->file->relPath).fileName() : QString();
+}
+
+QString MovieDetailModel::folderPath() const
+{
+    const std::optional<FolderInfo> info = folderId() == 0 ? std::nullopt : m_folders.folder(folderId());
+    return info ? QFileInfo(QDir(info->absPath).filePath(m_detail->file->relPath)).path() : QString();
 }
 
 double MovieDetailModel::savedPosition() const

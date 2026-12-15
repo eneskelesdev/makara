@@ -6,6 +6,7 @@
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
 #include "ui/BrowseViewModel.h"
+#include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
@@ -198,5 +199,26 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->browse(), QJSEngine::CppOwnership);
         return &context->browse();
+    }
+};
+
+// Singleton `Details`: the detail pages (DetailsViewModel: movie, series, playMovie(resume), playNextEpisode(),
+// playEpisode(fileId, resume)). Like `Library`, there is none without an AppContext.
+struct DetailsSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(DetailsViewModel)
+    QML_NAMED_ELEMENT(Details)
+    QML_SINGLETON
+
+public:
+    static DetailsViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->details(), QJSEngine::CppOwnership);
+        return &context->details();
     }
 };

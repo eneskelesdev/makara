@@ -14,6 +14,7 @@
 #include "net/ImageCache.h"
 #include "repositories/MediaFileRepository.h"
 #include "ui/BrowseViewModel.h"
+#include "ui/DetailsViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 
@@ -181,6 +182,7 @@ void QmlTestEnvironment::refreshLibrary() const
 {
     m_context.appContext().home().refresh();
     m_context.appContext().browse().refresh();
+    m_context.appContext().details().refresh();
 }
 
 qint64 QmlTestEnvironment::addVolumeFolder(const QString &relative) const
@@ -248,6 +250,26 @@ bool QmlTestEnvironment::setMoviePlayback(qint64 movieId, double positionS, doub
     query->addBindValue(watched ? 1 : 0);
     query->addBindValue(movieId);
     return Database::exec(*query).has_value();
+}
+
+bool QmlTestEnvironment::sql(const QString &statement) const
+{
+    return m_context.appContext().database().execute(statement).has_value();
+}
+
+qint64 QmlTestEnvironment::addEpisodeFile(qint64 folderId, qint64 seriesId, int season, int episode) const
+{
+    LibraryFixtureBuilder builder(m_context.appContext().database());
+    LibraryFixtureBuilder::File file;
+    file.folderId = folderId;
+    file.relPath = QStringLiteral("show%1/S%2E%3.mkv").arg(seriesId).arg(season).arg(episode);
+    file.addedAt = 1;
+    file.matchState = QStringLiteral("matched");
+    file.parsedKind = QStringLiteral("episode");
+    file.parsedSeason = season;
+    file.parsedEpisode = episode;
+    file.episodeId = builder.addEpisode(seriesId, season, episode);
+    return builder.addFile(file);
 }
 
 QString QmlTestEnvironment::writeImage(const QString &relativePath) const

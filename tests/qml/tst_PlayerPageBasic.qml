@@ -101,6 +101,18 @@ Item {
             openPage();
         }
 
+        // T-020: "Resume" opens the file at the saved position.
+        function test_loadsTheFileAtTheStartPosition() {
+            fake.clearCalls();
+            const resumed = createTemporaryObject(pageComponent, root, {
+                                                      "filePath": "/x/resumed.mkv",
+                                                      "startPosition": 4360
+                                                  });
+            verify(resumed !== null);
+            tryVerify(() => fake.callNames().indexOf("load") >= 0, 1000);
+            compare(fake.lastCallArgs("load"), ["/x/resumed.mkv", 4360]);
+        }
+
         function test_loadsTheFileAndShowsTheTime() {
             compare(fake.lastCallArgs("load"), ["/x/film.mkv", 0]);
             startPlayback(125);

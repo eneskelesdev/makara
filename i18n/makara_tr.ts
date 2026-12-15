@@ -217,6 +217,14 @@
         <source>S%1 E%2 · %3</source>
         <translation>S%1 B%2 · %3</translation>
     </message>
+    <message id="play_ep">
+        <source>Play · S%1 E%2</source>
+        <translation>Oynat · S%1 B%2</translation>
+    </message>
+    <message id="item_gone">
+        <source>This item is no longer in the library</source>
+        <translation>Bu öğe artık kütüphanede değil</translation>
+    </message>
     <message id="resume_ep">
         <source>Resume · S%1 E%2</source>
         <translation>Devam et · S%1 B%2</translation>

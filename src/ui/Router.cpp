@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Router.h"
 
+#include "PlayRequest.h"
 #include "UiLog.h"
 
 #include <QStringList>
@@ -117,7 +118,18 @@ void Router::openSettings(const QString &section)
 
 void Router::openPlayer(const QString &filePath)
 {
-    const Entry player{.page = Page::Player, .properties = {{QStringLiteral("filePath"), filePath}}};
+    showPlayer({.page = Page::Player, .properties = {{QStringLiteral("filePath"), filePath}}});
+}
+
+void Router::play(const PlayRequest &request)
+{
+    showPlayer({.page = Page::Player,
+                .properties = {{QStringLiteral("filePath"), request.filePath},
+                               {QStringLiteral("startPosition"), request.startSeconds}}});
+}
+
+void Router::showPlayer(const Entry &player)
+{
     if (currentPage() == Page::Player) {
         QList<Entry> target = m_stack;
         target.last() = player;

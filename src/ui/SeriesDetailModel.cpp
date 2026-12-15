@@ -43,6 +43,11 @@ bool SeriesDetailModel::apply(qint64 seriesId, bool keepSeason)
         qCWarning(lcUi) << "series detail: cannot read the library:" << detail.error().detail;
         return false;
     }
+    auto next = LibraryQueries(m_database).nextEpisode(seriesId);
+    if (!next) {
+        qCWarning(lcUi) << "series detail: cannot find the next episode:" << next.error().detail;
+        return false;
+    }
     const bool changed = seriesId != m_seriesId || *detail != m_detail;
     m_seriesId = seriesId;
     m_detail = std::move(*detail);
@@ -51,16 +56,22 @@ bool SeriesDetailModel::apply(qint64 seriesId, bool keepSeason)
         emit availabilityChanged();
     }
 
+    if (*next != m_next) {
+        m_next = std::move(*next);
+        emit nextChanged();
+    }
+
     int season = -1;
     if (keepSeason && hasSeason(m_selectedSeason)) {
         season = m_selectedSeason;
-    } else if (m_detail && !m_detail->seasons.isEmpty()) {
-        season = m_detail->seasons.constFirst().season; // season 0 is last: first = lowest regular season
+    } else if (m_next) {
+        season = m_next->season;
     }
     if (season != m_selectedSeason) {
         m_selectedSeason = season;
         emit selectedSeasonChanged();
     }
+    m_episodes->setNextFileId(m_next && !m_next->watched ? m_next->fileId : 0);
     return m_episodes->load(m_detail ? seriesId : 0, m_selectedSeason);
 }
 
@@ -157,6 +168,15 @@ int SeriesDetailModel::watchedCount() const
         }
     }
     return count;
+}
+
+QString SeriesDetailModel::diskName() const
+{
+    if (!m_detail || m_detail->folderIds.isEmpty()) {
+        return {};
+    }
+    const std::optional<FolderInfo> info = m_folders.folder(m_detail->folderIds.constFirst());
+    return info ? info->diskName : QString();
 }
 
 bool SeriesDetailModel::available() const

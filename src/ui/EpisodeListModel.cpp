@@ -8,7 +8,7 @@
 #include <utility>
 
 EpisodeListModel::EpisodeListModel(Database &database, FolderService &folders, QString imagesDir, QObject *parent)
-    : QAbstractListModel(parent)
+    : InPlaceListModel(parent)
     , m_database(database)
     , m_folders(folders)
     , m_imagesDir(std::move(imagesDir))
@@ -52,6 +52,8 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
         return LibraryPresentation::folderStatus(m_folders, row.folderId) == FolderStatus::Online;
     case IsNextRole:
         return m_nextFileId != 0 && row.fileId == m_nextFileId;
+    case SavedPositionRole:
+        return row.resumePosition();
     default:
         return {};
     }
@@ -63,7 +65,7 @@ QHash<int, QByteArray> EpisodeListModel::roleNames() const
         {FileIdRole, "fileId"},       {SeasonRole, "season"},         {EpisodeRole, "episode"},
         {TitleRole, "title"},         {RuntimeMinRole, "runtimeMin"}, {StillUrlRole, "stillUrl"},
         {OverviewRole, "overview"},   {WatchedRole, "watched"},       {ProgressRole, "progress"},
-        {AvailableRole, "available"}, {IsNextRole, "isNext"},
+        {AvailableRole, "available"}, {IsNextRole, "isNext"},         {SavedPositionRole, "savedPosition"},
     };
 }
 
@@ -75,21 +77,14 @@ bool EpisodeListModel::load(qint64 seriesId, int season)
         return false;
     }
     const bool sameSeason = seriesId == m_seriesId && season == m_season;
-    bool sameRows = sameSeason && rows->size() == m_rows.size();
-    for (qsizetype i = 0; sameRows && i < rows->size(); ++i) {
-        sameRows = rows->at(i).fileId == m_rows.at(i).fileId;
-    }
-    if (sameRows) {
-        for (qsizetype i = 0; i < rows->size(); ++i) {
-            if (rows->at(i) != m_rows.at(i)) {
-                m_rows[i] = rows->at(i);
-                const QModelIndex changed = index(static_cast<int>(i));
-                emit dataChanged(changed, changed);
-            }
+    const qsizetype oldCount = m_rows.size();
+    const auto key = [](const EpisodeRow &row) { return QString::number(row.fileId); };
+    if (sameSeason && updateRowsInPlace(m_rows, *rows, key)) {
+        if (oldCount != m_rows.size()) {
+            emit countChanged();
         }
         return true;
     }
-    const qsizetype oldCount = m_rows.size();
     beginResetModel();
     m_seriesId = seriesId;
     m_season = season;

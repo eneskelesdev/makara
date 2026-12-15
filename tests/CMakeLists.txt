@@ -769,6 +769,10 @@ makara_add_qml_test(NAME tst_BrowsePerf QML_FILE qml/tst_BrowsePerf.qml LABELS p
 # filled, sort resets and survives Back, sort menu keyboard, Esc / Shift+Tab, accessible names, delegate reuse, offline
 # series, fit at 1024 x 640 in TR / EN.
 makara_add_qml_test(NAME tst_BrowsePageQa QML_FILE qml/tst_BrowsePageQa.qml)
+# T-020: movie details in the shell: facts, resume / start over / play, menu, offline, long titles, Back.
+makara_add_qml_test(NAME tst_MovieDetailPage QML_FILE qml/tst_MovieDetailPage.qml)
+# T-021: series details: next episode, rows, season selector, resume choice, menus, keyboard, offline, long texts.
+makara_add_qml_test(NAME tst_SeriesDetailPage QML_FILE qml/tst_SeriesDetailPage.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp
