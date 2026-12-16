@@ -128,6 +128,15 @@ struct ContinueShelfModelRegistration
     QML_UNCREATABLE("ContinueShelfModel is provided by Library.continueModel")
 };
 
+// `Library.banners` (roles: duplicate, diskName).
+struct BannerModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(BannerModel)
+    QML_NAMED_ELEMENT(BannerModel)
+    QML_UNCREATABLE("BannerModel is provided by Library.banners")
+};
+
 struct RecentShelfModelRegistration
 {
     Q_GADGET

@@ -857,6 +857,8 @@ target_compile_options(tst_unmatched_model PRIVATE -Wno-missing-field-initialize
 makara_add_qml_test(NAME tst_UnmatchedPage QML_FILE qml/tst_UnmatchedPage.qml)
 # T-030: the "Fix match" dialog: form, search states, apply to a movie and a series group, cancel, keyboard, fit.
 makara_add_qml_test(NAME tst_FixMatchDialog QML_FILE qml/tst_FixMatchDialog.qml)
+# T-032: disks that are not connected or share their ID: Home's strips, veil and badges on every browsing surface.
+makara_add_qml_test(NAME tst_OfflinePresentation QML_FILE qml/tst_OfflinePresentation.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

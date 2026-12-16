@@ -31,6 +31,7 @@ public:
         WatchedRole,
         ProgressRole,     // 0-1, 0 when watched
         MatchPendingRole, // not matched yet (placeholder poster, "Awaiting match")
+        AvailableRole,    // false: its disk is not connected
     };
     Q_ENUM(Role)
 

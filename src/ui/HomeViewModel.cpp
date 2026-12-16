@@ -23,6 +23,7 @@ HomeViewModel::HomeViewModel(Database &database, FolderService &folders, ScanSer
     , m_router(router)
     , m_options(options)
     , m_queries(database)
+    , m_banners(new BannerModel(folders, this))
     , m_continue(new ContinueShelfModel(imagesDir, this))
     , m_recent(new RecentShelfModel(imagesDir, this))
 {
@@ -108,6 +109,9 @@ void HomeViewModel::refresh()
         qCWarning(lcUi) << "home: cannot read the library:" << error.detail;
         return;
     }
+    for (ShelfItem &item : *items) {
+        item.available = LibraryPresentation::anyOnline(m_folders, item.folderIds);
+    }
     m_recent->setItems(*items);
 
     QList<ContinueShelfModel::Row> cards;
@@ -174,6 +178,7 @@ HomeHero HomeViewModel::recentHero(const ShelfItem &item) const
     hero.year = item.year.value_or(0);
     hero.overview = item.overview;
     hero.backdropUrl = m_recent->imageUrl(item.backdropFile);
+    hero.available = item.available;
     if (item.kind == ShelfItem::Kind::Series && !item.pending) {
         // Removed from "Continue watching", but "Play" still knows where it was left.
         const auto next = m_queries.nextEpisode(item.itemId, LibraryPresentation::onlineFolders(m_folders));

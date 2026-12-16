@@ -33,16 +33,17 @@ struct ShelfItem
                            // series: share of its episode files that are watched (US-017 "N/M")
     // Pending series only: the files' series_group_key (pending movies are keyed by title + year).
     QString groupKey;
+    QList<qint64> folderIds; // folders holding the item's present files, ascending (availability)
+    bool available = true;   // one of them is online; set by Home, the queries do not know it
 
     friend bool operator==(const ShelfItem &, const ShelfItem &) = default;
 };
 
-// One poster of a browsing grid (Movies / Series; T-017): a shelf item with its files' folders.
+// One poster of a browsing grid (Movies / Series; T-017).
 struct GridItem
 {
     ShelfItem item;
-    qint64 lastFileId = 0;   // newest file id (tie-break of "Recently added")
-    QList<qint64> folderIds; // folders holding the item's present files, ascending (availability)
+    qint64 lastFileId = 0; // newest file id (tie-break of "Recently added")
     friend bool operator==(const GridItem &, const GridItem &) = default;
 };
 

@@ -11,6 +11,8 @@ Rectangle {
     // info | warning | error
     property string kind: "info"
     property string text: ""
+    // What a screen reader says; set it when `text` has markup.
+    property string plainText: banner.text
     // Text.PlainText by default; Text.StyledText for a bold disk name (escape user data first).
     property int textFormat: Text.PlainText
     // Default icon per kind; override for a specific one (e.g. "key").
@@ -30,13 +32,15 @@ Rectangle {
     property bool closable: false
     property int horizontalPadding: Theme.pageGutterSm
 
+    readonly property alias closeButton: closeButton
+
     signal actionTriggered
     signal dismissed
 
     implicitHeight: Math.max(Theme.bannerHeight, layout.implicitHeight + 2 * Theme.space2)
     color: Theme.colorBgSurface2
     Accessible.role: Accessible.StatusBar
-    Accessible.name: banner.text
+    Accessible.name: banner.plainText
 
     Rectangle {
         anchors.left: parent.left
@@ -92,6 +96,8 @@ Rectangle {
         }
 
         IconButton {
+            id: closeButton
+
             objectName: "bannerClose"
             iconName: "x"
             //% "Close"

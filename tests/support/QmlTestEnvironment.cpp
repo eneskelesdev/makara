@@ -92,6 +92,13 @@ void QmlTestEnvironment::mount(const QString &uuid, const QString &mountPoint, c
     m_context.volumes().mount(FakeVolumeSource::volume(uuid, mountPoint, label));
 }
 
+void QmlTestEnvironment::mountClone(const QString &uuid, const QString &mountPoint, const QString &label) const
+{
+    MountedVolume clone = FakeVolumeSource::volume(uuid, mountPoint, label);
+    ++clone.devNum;
+    m_context.volumes().mount(clone);
+}
+
 bool QmlTestEnvironment::unmount(const QString &mountPoint) const
 {
     return m_context.volumes().unmount(mountPoint);

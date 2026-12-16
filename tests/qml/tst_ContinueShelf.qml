@@ -206,7 +206,7 @@ Item {
             compare(home.continueShelf.count, 2);
             verify(child(card(0), "offlineVeil").visible);
             verify(child(card(0), "offlineBadge").visible);
-            verify(child(child(home.hero, "heroKicker"), "offlineBadge").visible);
+            verify(child(home.hero, "offlineBadge").visible);
         }
 
         // Played to 20 minutes and closed: Home knows without being asked.

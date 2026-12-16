@@ -33,6 +33,8 @@ public:
 
     // FakeVolumeSource: mount a block device file system / remove the topmost mount on a mount point / remove all.
     Q_INVOKABLE void mount(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
+    // A second device with the same UUID (a cloned disk, US-033).
+    Q_INVOKABLE void mountClone(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
     Q_INVOKABLE bool unmount(const QString &mountPoint) const;
     Q_INVOKABLE void clearVolumes() const;
 

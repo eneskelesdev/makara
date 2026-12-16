@@ -102,11 +102,6 @@ Item {
                 lineHeight: Theme.typeCaptionLine
                 lineHeightMode: Text.FixedHeight
             }
-
-            OfflineBadge {
-                anchors.verticalCenter: kickerText.verticalCenter
-                visible: !hero.item.available
-            }
         }
 
         AppText {
@@ -129,16 +124,25 @@ Item {
             height: Theme.space3
         }
 
-        AppText {
-            objectName: "heroYear"
-            width: body.width
-            visible: hero.item.year > 0
-            // A year is not a count: no group separator (Fmt.count would write "2.019").
-            text: hero.item.year > 0 ? String(hero.item.year) : ""
-            color: Theme.colorTextSecondary
-            font.pixelSize: Theme.typeCaptionSize
-            lineHeight: Theme.typeCaptionLine
-            lineHeightMode: Text.FixedHeight
+        Row {
+            spacing: Theme.metaGap
+            visible: hero.item.year > 0 || !hero.item.available
+
+            OfflineBadge {
+                visible: !hero.item.available
+            }
+
+            AppText {
+                objectName: "heroYear"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: hero.item.year > 0
+                // A year is not a count: no group separator (Fmt.count would write "2.019").
+                text: hero.item.year > 0 ? String(hero.item.year) : ""
+                color: Theme.colorTextSecondary
+                font.pixelSize: Theme.typeCaptionSize
+                lineHeight: Theme.typeCaptionLine
+                lineHeightMode: Text.FixedHeight
+            }
         }
 
         Item {
