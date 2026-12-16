@@ -75,37 +75,7 @@ FocusScope {
                 }
             }
 
-            contentItem: Row {
-                spacing: Theme.space2
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.wordmarkMarkSize
-                    height: Theme.wordmarkMarkSize
-                    radius: width / 2
-                    color: "transparent"
-                    border.width: Theme.wordmarkMarkStroke
-                    border.color: Theme.colorAccent
-
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: Theme.wordmarkMarkInset
-                        radius: width / 2
-                        color: Theme.colorAccent
-                    }
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    //% "Makara"
-                    text: qsTrId("app_name")
-                    color: Theme.colorTextPrimary
-                    font.family: Theme.fontFamilyUi
-                    font.pixelSize: Theme.wordmarkSize
-                    font.weight: Theme.fontWeightBlack
-                    font.letterSpacing: Theme.letterSpacingWordmark
-                }
-            }
+            contentItem: Wordmark {}
         }
 
         Row {

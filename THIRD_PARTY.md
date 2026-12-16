@@ -19,3 +19,5 @@ from Ubuntu 26.04 packages at build/run time (nothing is vendored, ADR-001). The
 ## Data and logo attribution
 - **TMDB:** "This product uses the TMDB API but is not endorsed or certified by TMDB." The TMDB logo is used under
   TMDB's terms of use (attribution requirement, non-commercial use); it is not covered by the licenses above.
+  `assets/tmdb/tmdb-logo.svg` is "Primary short (blue)" from <https://www.themoviedb.org/about/logos-attribution>,
+  downloaded 2026-12-16 and unchanged.

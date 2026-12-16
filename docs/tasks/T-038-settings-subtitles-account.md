@@ -35,3 +35,8 @@ Kullanıcı OpenSubtitles API anahtarı, kullanıcı adı ve şifresini girip te
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-035) OpenSubtitles özelliği gelince `AppInfo::kOpenSubtitles` `true` yapılır (Hakkında ekranındaki atıf);
+  `tst_AboutSection` buna göre güncellenir.

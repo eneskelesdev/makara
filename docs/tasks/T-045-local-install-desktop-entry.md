@@ -36,3 +36,8 @@ Uygulama GNOME uygulama menüsünden açılabilsin: `.desktop` girdisi, ikon ve 
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-035) Hakkında ekranı "Lisans metinlerinin tamamı uygulamayla birlikte dağıtılır" der: `LICENSE`, `THIRD_PARTY.md` ve
+  `assets/icons/LICENSE-lucide.txt` de kurulmalı.

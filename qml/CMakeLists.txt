@@ -61,6 +61,7 @@ qt_add_qml_module(makara_qml
         components/Toast.qml
         components/TopBar.qml
         components/UnmatchedRow.qml
+        components/Wordmark.qml
         components/WatchProgress.qml
         pages/BrowsePage.qml
         pages/HomePage.qml
@@ -69,6 +70,7 @@ qt_add_qml_module(makara_qml
         pages/SeriesDetailPage.qml
         pages/SettingsPage.qml
         pages/SetupView.qml
+        pages/settings/AboutSection.qml
         pages/settings/GeneralSection.qml
         pages/settings/LibrarySection.qml
         pages/settings/TmdbSection.qml
@@ -142,6 +144,16 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/volume-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/volume-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
+)
+
+# Settings > About (AboutInfo): the component list is THIRD_PARTY.md itself; TMDB's logo as TMDB publishes it.
+set_source_files_properties(${PROJECT_SOURCE_DIR}/THIRD_PARTY.md PROPERTIES QT_RESOURCE_ALIAS THIRD_PARTY.md)
+set_source_files_properties(${PROJECT_SOURCE_DIR}/assets/tmdb/tmdb-logo.svg PROPERTIES QT_RESOURCE_ALIAS tmdb-logo.svg)
+qt_add_resources(makara_qml "makara_about"
+    PREFIX "/about"
+    FILES
+        ${PROJECT_SOURCE_DIR}/THIRD_PARTY.md
+        ${PROJECT_SOURCE_DIR}/assets/tmdb/tmdb-logo.svg
 )
 
 # qmltyperegistrar includes registration headers by file name.

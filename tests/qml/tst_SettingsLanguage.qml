@@ -186,7 +186,7 @@ Item {
         }
 
         function test_placeholdersForUnbuiltSections() {
-            for (const key of ["subtitles", "about"]) {
+            for (const key of ["subtitles"]) {
                 Router.openSettings(key);
                 const section = part(key + "Section");
                 verify(section.visible);

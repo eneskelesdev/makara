@@ -880,6 +880,10 @@ makara_add_test(NAME tst_disk_loss
     LIBS makara_test_fakes makara_app
 )
 makara_add_qml_test(NAME tst_DiskLostDialog QML_FILE qml/tst_DiskLostDialog.qml)
+# T-035: Settings > About: the component list of THIRD_PARTY.md, TMDB's logo and sentence, version, licence, fit.
+makara_add_test(NAME tst_about_info SOURCES unit/tst_about_info.cpp LABELS unit LIBS makara_services)
+target_compile_definitions(tst_about_info PRIVATE MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+makara_add_qml_test(NAME tst_AboutSection QML_FILE qml/tst_AboutSection.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

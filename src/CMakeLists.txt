@@ -155,6 +155,8 @@ add_library(makara_services STATIC
     player/PlayerLog.h
     player/TrackNames.cpp
     player/TrackNames.h
+    ui/AboutInfo.cpp
+    ui/AboutInfo.h
     ui/BannerModel.cpp
     ui/BannerModel.h
     ui/BrowseViewModel.cpp

@@ -27,7 +27,7 @@ current_batch: 8         # build aşamasında: 1, 2, ...
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
 | 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
-| 8 | T-032, T-033, T-034, T-035, T-036, T-050 | in_progress (3/6 done) | batch-08 | — |
+| 8 | T-032, T-033, T-034, T-035, T-036, T-050 | in_progress (4/6 done) | batch-08 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -69,6 +69,7 @@ Son güncelleme: 2026-12-16. `batch-08` dalı (main'den, batch-07 merge'ünden s
   Kullanıcının bakacağı: disk çıkıkken film oynatmayı dene, diski tak (≤5 sn'de başlamalı). Sıradaki: T-034.
 - **T-034 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; disk takılınca otomatik tarama, oynarken disk kopması,
   Ayarlar'da "Yeniden tara"). Kullanıcının bakacağı: film oynarken gerçek diski çek, sonra tak. Sıradaki: T-035.
+- **T-035 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; Ayarlar > Hakkında). Sıradaki: T-036.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

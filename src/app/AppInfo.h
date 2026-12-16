@@ -19,5 +19,7 @@ inline constexpr QLatin1StringView kOrganizationDomain{"makara.local"};
 // QML module URI.
 inline constexpr QLatin1StringView kQmlUri{"Makara"};
 inline constexpr QLatin1StringView kVersion{MAKARA_VERSION};
+// The OpenSubtitles features are part of this build (batch 9, T-038): the About screen shows their attribution.
+inline constexpr bool kOpenSubtitles = false;
 
 } // namespace AppInfo

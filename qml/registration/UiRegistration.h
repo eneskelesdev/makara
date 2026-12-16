@@ -5,6 +5,7 @@
 
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
+#include "ui/AboutInfo.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
@@ -30,6 +31,25 @@ struct TrackListModelRegistration
     Q_GADGET
     QML_FOREIGN(TrackListModel)
     QML_NAMED_ELEMENT(TrackListModel)
+};
+
+struct ThirdPartyComponentRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(ThirdPartyComponent)
+    QML_VALUE_TYPE(thirdPartyComponent)
+};
+
+// Singleton `About`: version, licence and components for Settings > About (AboutInfo), one per engine.
+struct AboutRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(AboutInfo)
+    QML_NAMED_ELEMENT(About)
+    QML_SINGLETON
+
+public:
+    static AboutInfo *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/) { return new AboutInfo(); }
 };
 
 // Singleton `Launch`: the LaunchContext main.cpp installed, or an empty one (QML tests, tools).

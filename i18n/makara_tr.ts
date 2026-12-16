@@ -1121,6 +1121,10 @@
         <source>Version</source>
         <translation>Sürüm</translation>
     </message>
+    <message id="license_text">
+        <source>Licence text</source>
+        <translation>Lisans metni</translation>
+    </message>
     <message id="data_sources">
         <source>Data sources</source>
         <translation>Veri kaynakları</translation>

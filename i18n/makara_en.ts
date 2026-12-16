@@ -1130,6 +1130,10 @@
         <source>Version</source>
         <translation>Version</translation>
     </message>
+    <message id="license_text">
+        <source>Licence text</source>
+        <translation>Licence text</translation>
+    </message>
     <message id="data_sources">
         <source>Data sources</source>
         <translation>Data sources</translation>

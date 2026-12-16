@@ -7,7 +7,7 @@ import Makara
 // Settings (S-08): one page with a section navigation on the left (Genel · Kütüphane · TMDB · Altyazılar · Hakkında)
 // and the current section on the right. Router.openSettings(section) opens the page on a section; with the page
 // already open it only switches the section (Router.settingsSectionChanged), so the page object stays. Sections not
-// built yet (Subtitles T-038, About T-035) show a placeholder.
+// built yet (Subtitles T-038) show a placeholder.
 AppPage {
     id: page
 
@@ -135,11 +135,9 @@ AppPage {
                 title: qsTrId("set_subs")
             }
 
-            PlaceholderSection {
-                objectName: "aboutSection"
-                key: "about"
-                //% "About"
-                title: qsTrId("set_about")
+            AboutSection {
+                width: main.width
+                visible: page.section === "about"
             }
         }
     }
