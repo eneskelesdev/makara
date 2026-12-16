@@ -149,7 +149,6 @@ Rectangle {
                 variant: "ghost"
                 size: "sm"
                 iconName: "play"
-                enabled: row.available
                 focusPolicy: row.current ? Qt.TabFocus : Qt.NoFocus
                 text: {
                     Fmt.revision;

@@ -58,7 +58,7 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
         .database = openTestDatabase(),
         .volumes = std::move(volumes),
         .clock = nullptr,
-        .probe = nullptr,
+        .probe = &m_files,
         .settingsFile = AppPaths::settingsFile(),
         .subtitlesDir = AppPaths::subtitlesDir(),
         .scanBatchSize = 200,

@@ -5,21 +5,16 @@
 #include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "library/WatchStateService.h"
-#include "ui/PlayRequest.h"
-#include "ui/Router.h"
-
-#include <QDir>
+#include "ui/PlayGate.h"
 
 #include <algorithm>
 
 DetailsViewModel::DetailsViewModel(Database &database, FolderService &folders, ScanService &scans,
-                                   MatchService &matches, WatchStateService &watchState, Router &router,
+                                   MatchService &matches, WatchStateService &watchState, PlayGate &gate,
                                    const QString &imagesDir, QObject *parent)
     : QObject(parent)
-    , m_folders(folders)
     , m_watchState(watchState)
-    , m_router(router)
-    , m_queries(database)
+    , m_gate(gate)
     , m_movie(new MovieDetailModel(database, folders, imagesDir, this))
     , m_series(new SeriesDetailModel(database, folders, imagesDir, this))
 {
@@ -86,16 +81,5 @@ void DetailsViewModel::refresh()
 
 bool DetailsViewModel::play(const PlayableFile &file, double savedPosition, bool resume)
 {
-    const std::optional<FolderInfo> folder = m_folders.folder(file.folderId);
-    if (!folder) {
-        return false;
-    }
-    const bool fromSaved = resume && savedPosition > 0.0;
-    // An offline folder's file fails in the player for now; T-033 asks for the disk first.
-    m_router.play({.fileId = file.fileId,
-                   .mode = fromSaved ? PlayRequest::Mode::Resume : PlayRequest::Mode::Start,
-                   .filePath = QDir(folder->absPath).filePath(file.relPath),
-                   .startSeconds = fromSaved ? savedPosition : 0.0,
-                   .title = m_queries.playTitle(file.fileId).value_or(QString())});
-    return true;
+    return m_gate.play(file, resume ? savedPosition : 0.0);
 }

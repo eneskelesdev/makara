@@ -13,6 +13,7 @@
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/MovieDetailModel.h"
+#include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
@@ -238,6 +239,27 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->fixMatch(), QJSEngine::CppOwnership);
         return &context->fixMatch();
+    }
+};
+
+// Singleton `PlayGate`: the dialogs shown instead of the player (disk not connected, file not found). There is none
+// without an AppContext.
+struct PlayGateSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(PlayGate)
+    QML_NAMED_ELEMENT(PlayGate)
+    QML_SINGLETON
+
+public:
+    static PlayGate *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->playGate(), QJSEngine::CppOwnership);
+        return &context->playGate();
     }
 };
 

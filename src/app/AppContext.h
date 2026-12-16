@@ -21,6 +21,7 @@ class DetailsViewModel;
 class FileSystemProbe;
 class FolderService;
 class HomeViewModel;
+class PlayGate;
 class HttpClient;
 class ImageCache;
 class MatchService;
@@ -114,6 +115,8 @@ public:
     [[nodiscard]] WatchStateService &watchState() const;
     // Home's view-model (T-016; QML singleton `Library`): setup / preparing / home, featured item, "Recently added".
     [[nodiscard]] HomeViewModel &home() const;
+    // What every "Play" of a library file goes through (T-033; QML singleton `PlayGate`).
+    [[nodiscard]] PlayGate &playGate() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
     [[nodiscard]] BrowseViewModel &browse() const;
     // The "Fix match" dialog (T-030; QML singleton `FixMatch`).
@@ -145,6 +148,7 @@ private:
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
     std::unique_ptr<WatchStateService> m_watchState;
+    std::unique_ptr<PlayGate> m_playGate;
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<UnmatchedModel> m_unmatched;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "AssumeFilesProbe.h"
 #include "TempDataDir.h"
 
 #include <memory>
@@ -38,6 +39,8 @@ public:
     [[nodiscard]] AppContext &appContext() const;
     [[nodiscard]] FakeVolumeSource &volumes() const;
     [[nodiscard]] QmlTestEnvironment &environment() const;
+    // Library files count as present unless named missing here.
+    [[nodiscard]] AssumeFilesProbe &files() { return m_files; }
     [[nodiscard]] InMemorySecretStore &secrets() const;
     // nullptr while the server is "offline" (setTmdbOnline(false)).
     [[nodiscard]] FakeTmdbServer *tmdbServer() const;
@@ -57,6 +60,7 @@ private:
     InMemorySecretStore *m_secrets = nullptr; // owned by m_appContext
     std::unique_ptr<FakeTmdbServer> m_tmdbServer;
     quint16 m_tmdbPort = 0;
+    AssumeFilesProbe m_files; // used by m_appContext
     std::unique_ptr<AppContext> m_appContext;
     std::unique_ptr<QmlTestEnvironment> m_environment;
     TestAppContext *m_previous;

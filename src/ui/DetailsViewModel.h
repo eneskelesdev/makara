@@ -11,7 +11,7 @@
 class Database;
 class FolderService;
 class MatchService;
-class Router;
+class PlayGate;
 class ScanService;
 class WatchStateService;
 
@@ -20,8 +20,8 @@ class WatchStateService;
 // holds two detail pages of the same kind, so one model of each is enough. Both follow the library like Home and the
 // grids (one reload per event loop turn).
 //
-// The play functions open the player (Router::play); resume = from the saved position, otherwise from 0. false if
-// there is nothing to play. Main thread only.
+// The play functions go through PlayGate (the player, or the dialog about its disk); resume = from the saved position,
+// otherwise from 0. false if there is nothing to play. Main thread only.
 class DetailsViewModel : public QObject
 {
     Q_OBJECT
@@ -31,7 +31,7 @@ class DetailsViewModel : public QObject
 
 public:
     DetailsViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                     WatchStateService &watchState, Router &router, const QString &imagesDir,
+                     WatchStateService &watchState, PlayGate &gate, const QString &imagesDir,
                      QObject *parent = nullptr);
     ~DetailsViewModel() override;
 
@@ -60,10 +60,8 @@ public:
 private:
     bool play(const PlayableFile &file, double savedPosition, bool resume);
 
-    FolderService &m_folders;
     WatchStateService &m_watchState;
-    Router &m_router;
-    LibraryQueries m_queries;
+    PlayGate &m_gate;
     MovieDetailModel *m_movie;
     SeriesDetailModel *m_series;
     QTimer m_refreshTimer;

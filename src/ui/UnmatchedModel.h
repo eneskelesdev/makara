@@ -13,7 +13,7 @@
 class Database;
 class FolderService;
 class MatchService;
-class Router;
+class PlayGate;
 class ScanService;
 
 // The Unmatched page (S-07, US-019; QML singleton `Unmatched`): every file on disk without a movie or series, by
@@ -53,7 +53,7 @@ public:
     Q_ENUM(Role)
 
     UnmatchedModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                   Router &router, QObject *parent = nullptr);
+                   PlayGate &gate, QObject *parent = nullptr);
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
@@ -66,8 +66,8 @@ public:
 
     // Reads the rows now, and again after every library change from here on.
     Q_INVOKABLE void load();
-    // Plays the file without a match, from its saved position if it was left half-way. false if the file is not in
-    // the list or its disk is not connected (T-033 asks for the disk).
+    // Plays the file without a match (PlayGate), from its saved position if it was left half-way. false if the file is
+    // not in the list.
     Q_INVOKABLE bool play(qint64 fileId);
 
     void refresh();
@@ -82,7 +82,7 @@ private:
     [[nodiscard]] QList<Row> visibleRows() const;
 
     FolderService &m_folders;
-    Router &m_router;
+    PlayGate &m_gate;
     LibraryQueries m_queries;
     QTimer m_refreshTimer;
     QList<Row> m_files;

@@ -169,7 +169,7 @@ Item {
             tryCompare(row(0).fileRow, "available", false);
             compare(page.list.count, 1);
             verify(child(row(0), "offlineBadge").visible);
-            verify(!row(0).fileRow.playButton.enabled);
+            verify(row(0).fileRow.playButton.enabled); // asks for the disk (tst_InsertDiskDialog)
             verify(row(0).fileRow.matchButton.enabled);
         }
 

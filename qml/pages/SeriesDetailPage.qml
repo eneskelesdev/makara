@@ -162,8 +162,13 @@ AppPage {
                         visible: page.offline
                         variant: "offline"
                         iconName: "unplug"
-                        //% "%1 not connected"
-                        text: qsTrId("not_connected_on").arg(page.valid ? page.series.diskName : "")
+                        text: {
+                            if (page.valid && page.series.folderStatus === "missingOnDisk")
+                                //% "Folder not found on disk"
+                                return qsTrId("st_missing");
+                            //% "%1 not connected"
+                            return qsTrId("not_connected_on").arg(page.valid ? page.series.diskName : "");
+                        }
                     },
                     Badge {
                         objectName: "detailWatchedCount"

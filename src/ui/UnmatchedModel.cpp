@@ -5,8 +5,7 @@
 #include "library/MatchService.h"
 #include "library/ScanService.h"
 #include "ui/LibraryPresentation.h"
-#include "ui/PlayRequest.h"
-#include "ui/Router.h"
+#include "ui/PlayGate.h"
 #include "ui/UiLog.h"
 
 #include <QDir>
@@ -43,10 +42,10 @@ QString keyOf(const UnmatchedModel::Row &row)
 } // namespace
 
 UnmatchedModel::UnmatchedModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                               Router &router, QObject *parent)
+                               PlayGate &gate, QObject *parent)
     : InPlaceListModel(parent)
     , m_folders(folders)
-    , m_router(router)
+    , m_gate(gate)
     , m_queries(database)
 {
     m_refreshTimer.setSingleShot(true);
@@ -134,21 +133,10 @@ void UnmatchedModel::load()
 bool UnmatchedModel::play(qint64 fileId)
 {
     const auto row = std::ranges::find_if(m_rows, [fileId](const Row &r) { return r.file.file.fileId == fileId; });
-    if (fileId <= 0 || row == m_rows.cend() || !row->available) {
+    if (fileId <= 0 || row == m_rows.cend()) {
         return false;
     }
-    const PlayableFile &file = row->file.file;
-    const std::optional<FolderInfo> folder = m_folders.folder(file.folderId);
-    if (!folder) {
-        return false;
-    }
-    const double position = row->file.savedPosition;
-    m_router.play({.fileId = file.fileId,
-                   .mode = position > 0.0 ? PlayRequest::Mode::Resume : PlayRequest::Mode::Start,
-                   .filePath = QDir(folder->absPath).filePath(file.relPath),
-                   .startSeconds = position,
-                   .title = m_queries.playTitle(file.fileId).value_or(QString())});
-    return true;
+    return m_gate.play(row->file.file, row->file.savedPosition);
 }
 
 void UnmatchedModel::scheduleRefresh()

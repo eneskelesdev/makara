@@ -179,6 +179,14 @@ QString SeriesDetailModel::diskName() const
     return info ? info->diskName : QString();
 }
 
+QString SeriesDetailModel::folderStatus() const
+{
+    return !m_detail || m_detail->folderIds.isEmpty()
+               ? QString()
+               : LibraryPresentation::statusName(
+                     LibraryPresentation::folderStatus(m_folders, m_detail->folderIds.constFirst()));
+}
+
 bool SeriesDetailModel::available() const
 {
     return m_detail && LibraryPresentation::anyOnline(m_folders, m_detail->folderIds);

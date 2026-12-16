@@ -105,6 +105,11 @@ Fmt *Fmt::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
     return new Fmt(LanguageManager::create(qmlEngine, jsEngine));
 }
 
+QString Fmt::bold(const QString &name)
+{
+    return QStringLiteral("<b>%1</b>").arg(name.toHtmlEscaped());
+}
+
 QString Fmt::decimal(double value, int decimals) const
 {
     QLocale loc = locale();

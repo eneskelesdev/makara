@@ -211,7 +211,7 @@ AppPage {
                         readonly property alias extrasButton: extrasButton
 
                         function takeFocus(match: bool) {
-                            let target = match || !fileRow.available ? fileRow.matchButton : fileRow.playButton;
+                            let target = match ? fileRow.matchButton : fileRow.playButton;
                             if (cell.extrasHeader)
                                 target = extrasButton;
                             target.forceActiveFocus(Qt.TabFocusReason);

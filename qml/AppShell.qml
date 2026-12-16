@@ -15,6 +15,8 @@ FocusScope {
     readonly property alias topBar: topBar
     readonly property alias toast: toast
     readonly property alias fixMatchDialog: fixMatchDialog
+    readonly property alias insertDiskDialog: insertDiskDialog
+    readonly property alias fileNotFoundDialog: fileNotFoundDialog
     readonly property AppPage currentPage: stack.currentItem as AppPage
     readonly property bool compact: shell.width < Theme.compactBreakpoint
 
@@ -125,6 +127,19 @@ FocusScope {
         id: fixMatchDialog
 
         objectName: "fixMatchDialog"
+    }
+
+    // A file that cannot be played now (PlayGate): these two open and close by themselves.
+    InsertDiskDialog {
+        id: insertDiskDialog
+
+        objectName: "insertDiskDialog"
+    }
+
+    FileNotFoundDialog {
+        id: fileNotFoundDialog
+
+        objectName: "fileNotFoundDialog"
     }
 
     Toast {

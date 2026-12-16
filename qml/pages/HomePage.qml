@@ -68,10 +68,6 @@ AppPage {
                     required property int index
                     required property string diskName
                     required property bool duplicate
-                    readonly property string boldDisk: {
-                        const escaped = diskBanner.diskName.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-                        return `<b>${escaped.replace(/>/g, "&gt;")}</b>`; // i18n-allow: markup around the disk's name
-                    }
                     readonly property string message: {
                         if (diskBanner.duplicate)
                             //% "Disk ID found on more than one disk: %1. Affected folders are kept offline for safety."
@@ -85,7 +81,7 @@ AppPage {
                     horizontalPadding: page.gutter
                     kind: diskBanner.duplicate ? "error" : "info"
                     iconName: diskBanner.duplicate ? "triangle-alert" : "unplug"
-                    text: diskBanner.message.arg(diskBanner.boldDisk)
+                    text: diskBanner.message.arg(Fmt.bold(diskBanner.diskName))
                     textFormat: Text.StyledText
                     plainText: diskBanner.message.arg(diskBanner.diskName)
                     //% "Details"

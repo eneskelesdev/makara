@@ -158,7 +158,8 @@ private slots:
             QElapsedTimer timer;
             timer.start();
             HomeViewModel home(m_context->database(), m_context->folders(), m_context->scans(), m_context->matches(),
-                               m_context->watchState(), m_context->router(), imagesDir(), HomeViewModel::Options{});
+                               m_context->watchState(), m_context->router(), m_context->playGate(), imagesDir(),
+                               HomeViewModel::Options{});
             elapsed = timer.elapsed();
             QCOMPARE(home.recentModel()->rowCount(), 20);
             QCOMPARE(home.itemCount(), kMovies + kSeries);

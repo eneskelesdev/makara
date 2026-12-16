@@ -14,6 +14,7 @@
 class Database;
 class FolderService;
 class MatchService;
+class PlayGate;
 class Router;
 class WatchStateService;
 
@@ -98,8 +99,8 @@ public:
     };
 
     HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                  WatchStateService &watchState, Router &router, const QString &imagesDir, Options options,
-                  QObject *parent = nullptr);
+                  WatchStateService &watchState, Router &router, PlayGate &gate, const QString &imagesDir,
+                  Options options, QObject *parent = nullptr);
     ~HomeViewModel() override;
 
     HomeViewModel(const HomeViewModel &) = delete;
@@ -154,12 +155,12 @@ private:
     [[nodiscard]] HomeHero continueHero(const ContinueShelfModel::Row &row) const;
     [[nodiscard]] HomeHero recentHero(const ShelfItem &item) const;
     bool openDetails(ShelfItem::Kind kind, qint64 itemId);
-    bool play(const PlayableFile &file, double position);
 
     FolderService &m_folders;
     ScanService &m_scans;
     WatchStateService &m_watchState;
     Router &m_router;
+    PlayGate &m_gate;
     Options m_options;
     LibraryQueries m_queries;
     BannerModel *m_banners;

@@ -4,6 +4,7 @@
 // file choice; RecentShelfModel row updates; HomeViewModel modes (setup -> preparing -> home), featured item,
 // navigation and the end-to-end path scan -> TMDB match -> poster on the shelf against the fake TMDB server.
 #include "AppContext.h"
+#include "AssumeFilesProbe.h"
 #include "Clock.h"
 #include "Database.h"
 #include "FakeTmdbServer.h"
@@ -45,6 +46,7 @@ class TestLibraryHome : public QObject
 private:
     std::unique_ptr<TempDataDir> m_dir;
     ManualClock m_clock;
+    AssumeFilesProbe m_files;
     std::unique_ptr<FakeTmdbServer> m_server;
     std::unique_ptr<AppContext> m_context;
     qint64 m_folderId = 0;
@@ -73,7 +75,7 @@ private:
             .database = std::move(*database),
             .volumes = std::make_unique<FakeVolumeSource>(),
             .clock = &m_clock,
-            .probe = nullptr,
+            .probe = &m_files,
             .settingsFile = m_dir->configFilePath(u"makara.conf"_s),
             .subtitlesDir = m_dir->dataFilePath(u"subtitles"_s),
             .scanBatchSize = 2,

@@ -49,6 +49,8 @@ class SeriesDetailModel : public QObject
     Q_PROPERTY(double nextDuration READ nextDuration NOTIFY nextChanged FINAL) // 0 = unknown
     // Disk of the first folder holding its files ("ARSIV is not connected").
     Q_PROPERTY(QString diskName READ diskName NOTIFY availabilityChanged FINAL)
+    // The same folder's state: "online" | "offline" | "missingOnDisk" | "duplicateUuid"; "" without files.
+    Q_PROPERTY(QString folderStatus READ folderStatus NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(bool available READ available NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(int selectedSeason READ selectedSeason WRITE setSelectedSeason NOTIFY selectedSeasonChanged FINAL)
     Q_PROPERTY(EpisodeListModel *episodes READ episodes CONSTANT FINAL)
@@ -81,6 +83,7 @@ public:
     [[nodiscard]] double nextPosition() const { return m_next ? m_next->resumePosition() : 0.0; }
     [[nodiscard]] double nextDuration() const { return m_next ? m_next->durationS.value_or(0.0) : 0.0; }
     [[nodiscard]] QString diskName() const;
+    [[nodiscard]] QString folderStatus() const;
     [[nodiscard]] bool available() const;
     [[nodiscard]] int selectedSeason() const { return m_selectedSeason; }
     void setSelectedSeason(int season);
