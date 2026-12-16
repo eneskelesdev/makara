@@ -6,6 +6,7 @@
 #include "TempDataDir.h"
 #include "platform/LanguageManager.h"
 #include "player/PlayerController.h"
+#include "player/SubtitleLanguages.h"
 #include "player/TrackNames.h"
 
 #include <QSignalSpy>
@@ -350,12 +351,45 @@ private slots:
         QCOMPARE(m_osd, text(u"Ses: %95"_s, u"Volume: 95%"_s));
     }
 
+    // US-013, US-026: the order edited in Settings > Subtitles reaches mpv with the next file.
+    void subtitleLanguageOrder()
+    {
+        const auto languagesOfNextFile = [this] {
+            m_engine->clearCalls();
+            m_player->open(u"/x/next.mkv"_s);
+            return QTest::qWaitFor([this] { return m_engine->lastCall(u"load"_s).has_value(); })
+                       ? args(u"setSubtitleLanguages"_s).value(0).toStringList()
+                       : QStringList();
+        };
+        play();
+        QCOMPARE(languagesOfNextFile(), (QStringList{u"tr"_s, u"en"_s}));
+
+        // Another QSettings object on the same file, like the view-model's.
+        QSettings settings(m_dir->configFilePath(u"makara.conf"_s), QSettings::IniFormat);
+        SubtitleLanguages::save(settings, {u"en"_s, u"de"_s, u"tr"_s});
+        QCOMPARE(languagesOfNextFile(), (QStringList{u"en"_s, u"de"_s, u"tr"_s}));
+        m_languages->setLanguage(u"en"_s);
+        QCOMPARE(languagesOfNextFile(), (QStringList{u"en"_s, u"de"_s, u"tr"_s}));
+
+        // ISO 639-2 codes and regions are understood; what is no language is left out.
+        SubtitleLanguages::save(settings, {u"tur"_s, u"tr"_s, u"qqz"_s, u"pt-BR"_s});
+        QCOMPARE(languagesOfNextFile(), (QStringList{u"tr"_s, u"pt"_s}));
+        SubtitleLanguages::save(settings, {});
+        QCOMPARE(languagesOfNextFile(), SubtitleLanguages::defaults());
+    }
+
     void trackNames()
     {
         QCOMPARE(TrackNames::language(u"ger"_s), u"Almanca"_s);
         QCOMPARE(TrackNames::language(u"pt-BR"_s), u"Portekizce"_s);
         QCOMPARE(TrackNames::language(u"nob"_s), u"Norveççe"_s);
         QCOMPARE(TrackNames::language(u"und"_s), QString());
+        QCOMPARE(TrackNames::languageCode(u"ger"_s), u"de"_s);
+        QCOMPARE(TrackNames::languageCode(u"nob"_s), u"no"_s);
+        QCOMPARE(TrackNames::languageCode(u"qqz"_s), QString());
+        for (const QString &code : TrackNames::knownLanguages()) {
+            QCOMPARE(TrackNames::languageCode(code), code);
+        }
         QCOMPARE(TrackNames::language(u"qqz"_s), u"qqz"_s);
         QCOMPARE(TrackNames::name(audio(3, {}, u"dts"_s, 8)), u"İz 3 – DTS 7.1"_s);
         QCOMPARE(TrackNames::name(audio(3, {}, u"dts"_s, 8, u"Director"_s)), u"Director – DTS 7.1"_s);

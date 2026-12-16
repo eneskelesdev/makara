@@ -6,8 +6,7 @@ import Makara
 
 // Settings (S-08): one page with a section navigation on the left (Genel · Kütüphane · TMDB · Altyazılar · Hakkında)
 // and the current section on the right. Router.openSettings(section) opens the page on a section; with the page
-// already open it only switches the section (Router.settingsSectionChanged), so the page object stays. Sections not
-// built yet (Subtitles T-038) show a placeholder.
+// already open it only switches the section (Router.settingsSectionChanged), so the page object stays.
 AppPage {
     id: page
 
@@ -16,6 +15,7 @@ AppPage {
     readonly property alias generalSection: generalSection
     readonly property alias librarySection: librarySection
     readonly property alias tmdbSection: tmdbSection
+    readonly property alias subtitlesSection: subtitlesSection
     readonly property alias navigation: navigation
 
     objectName: "settingsPage"
@@ -128,11 +128,11 @@ AppPage {
                 visible: page.section === "tmdb"
             }
 
-            PlaceholderSection {
-                objectName: "subtitlesSection"
-                key: "subtitles"
-                //% "Subtitles"
-                title: qsTrId("set_subs")
+            SubtitlesSection {
+                id: subtitlesSection
+
+                width: main.width
+                visible: page.section === "subtitles"
             }
 
             AboutSection {
@@ -206,39 +206,6 @@ AppPage {
                 font.pixelSize: Theme.typeLabelSize
                 font.weight: Theme.fontWeightMedium
             }
-        }
-    }
-
-    // A section that a later task builds: its title and the "coming soon" empty state.
-    component PlaceholderSection: Column {
-        id: placeholder
-
-        required property string key
-        property string title: ""
-
-        width: main.width
-        visible: page.section === placeholder.key
-        spacing: Theme.space6
-        Accessible.role: Accessible.Grouping
-        Accessible.name: placeholder.title
-
-        AppText {
-            objectName: "sectionTitle"
-            width: placeholder.width
-            text: placeholder.title
-            font.pixelSize: Theme.typeH1Size
-            font.weight: Theme.fontWeightBold
-            lineHeight: Theme.typeH1Line
-            lineHeightMode: Text.FixedHeight
-        }
-
-        EmptyState {
-            width: placeholder.width
-            iconName: "file-question-mark"
-            //% "Coming soon"
-            title: qsTrId("placeholder_title")
-            //% "This page is not ready yet; a later version of Makara fills it in."
-            text: qsTrId("placeholder_text")
         }
     }
 }

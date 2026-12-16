@@ -89,6 +89,8 @@ add_library(makara_services STATIC
     library/LibraryQueries.h
     library/MatchService.cpp
     library/MatchService.h
+    library/OpenSubtitlesAccountService.cpp
+    library/OpenSubtitlesAccountService.h
     library/ScanLog.cpp
     library/ScanLog.h
     library/ScanService.cpp
@@ -157,6 +159,8 @@ add_library(makara_services STATIC
     player/PlayerEngine.h
     player/PlayerLog.cpp
     player/PlayerLog.h
+    player/SubtitleLanguages.cpp
+    player/SubtitleLanguages.h
     player/TrackNames.cpp
     player/TrackNames.h
     ui/AboutInfo.cpp
@@ -193,6 +197,8 @@ add_library(makara_services STATIC
     ui/Router.h
     ui/SeriesDetailModel.cpp
     ui/SeriesDetailModel.h
+    ui/SubtitleSettingsViewModel.cpp
+    ui/SubtitleSettingsViewModel.h
     ui/TmdbSettingsViewModel.cpp
     ui/TmdbSettingsViewModel.h
     ui/TrackListModel.cpp

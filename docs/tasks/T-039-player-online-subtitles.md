@@ -43,3 +43,11 @@ etkinleşsin, uygulama veri dizininde saklansın.
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-038) Kayıtlı hesap `AppContext::openSubtitlesAccount()`'ta; uygulama yeniden açılınca oturum yoktur, aramadan önce kayıtlı bilgilerle
+  giriş yapan bir metot eklenmeli. Dil sırası: `SubtitleLanguages::load()` (ISO 639-1).
+- (T-038) OpenSubtitles Portekizce ve Çinceyi bölge koduyla adlandırıyor olabilir (`pt-PT`, `pt-BR`, `zh-CN`, `zh-TW`): `pt` / `zh`
+  aramada bunlara genişletilmeli, gerçek serviste denenmeli.
+- (T-038) Hakkında ekranındaki atıf zaten açık.

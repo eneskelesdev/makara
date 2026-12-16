@@ -5,11 +5,13 @@
 #include "Database.h"
 #include "library/FolderService.h"
 #include "library/MatchService.h"
+#include "library/OpenSubtitlesAccountService.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
 #include "library/WatchStateService.h"
 #include "net/HttpClient.h"
 #include "net/ImageCache.h"
+#include "net/OpenSubtitlesClient.h"
 #include "platform/AppPaths.h"
 #include "platform/FallbackSecretStore.h"
 #include "platform/FileSecretStore.h"
@@ -29,6 +31,7 @@
 #include "ui/HomeViewModel.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
+#include "ui/SubtitleSettingsViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
 #include "ui/WindowGeometry.h"
@@ -69,6 +72,10 @@ AppContext::AppContext(Parts parts)
                                                    m_parts.tmdbEnvironmentKey ? *m_parts.tmdbEnvironmentKey
                                                                               : TmdbKeyProvider::environmentKey());
     m_tmdbSettings = std::make_unique<TmdbSettingsViewModel>(*m_tmdbKeys);
+    m_openSubtitles = std::make_unique<OpenSubtitlesClient>(
+        *m_http, m_parts.openSubtitlesBase ? *m_parts.openSubtitlesBase : OpenSubtitlesClient::baseFromEnvironment());
+    m_openSubtitlesAccount = std::make_unique<OpenSubtitlesAccountService>(*m_parts.secrets, *m_openSubtitles);
+    m_subtitleSettings = std::make_unique<SubtitleSettingsViewModel>(*m_openSubtitlesAccount, m_parts.settingsFile);
     m_images = std::make_unique<ImageCache>(*m_http, *m_tmdb,
                                             m_parts.imagesDir.isEmpty() ? AppPaths::imagesDir() : m_parts.imagesDir);
     std::function<QString()> language = m_parts.metadataLanguage;
@@ -138,6 +145,9 @@ AppContext::~AppContext()
     // its file writes.
     m_matches.reset();
     m_images.reset();
+    m_subtitleSettings.reset();
+    m_openSubtitlesAccount.reset();
+    m_openSubtitles.reset();
     // The key owner and its view-model before the client and the store they use.
     m_tmdbSettings.reset();
     m_tmdbKeys.reset();
@@ -178,6 +188,7 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .metadataLanguage = {},
         .autoMatch = true,
         .sleepInhibitor = std::make_unique<DBusSleepInhibitor>(),
+        .openSubtitlesBase = std::nullopt,
     });
 }
 
@@ -234,6 +245,21 @@ TmdbKeyProvider &AppContext::tmdbKeys() const
 TmdbSettingsViewModel &AppContext::tmdbSettings() const
 {
     return *m_tmdbSettings;
+}
+
+OpenSubtitlesClient &AppContext::openSubtitles() const
+{
+    return *m_openSubtitles;
+}
+
+OpenSubtitlesAccountService &AppContext::openSubtitlesAccount() const
+{
+    return *m_openSubtitlesAccount;
+}
+
+SubtitleSettingsViewModel &AppContext::subtitleSettings() const
+{
+    return *m_subtitleSettings;
 }
 
 ImageCache &AppContext::images() const

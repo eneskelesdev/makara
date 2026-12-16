@@ -195,7 +195,8 @@ public:
   `bool autoMatch = true` → `explicit AppContext(Parts)`.
 - Kurucu sırası (bağımlılık sırası; yıkım tersine, açık `reset()`'lerle): `Router` → `WindowGeometry` → `FolderService`
   (ilk disk listesiyle tüm klasörleri çözer) → `ScanService` → `QNetworkAccessManager` (sürecin tek QNAM'ı) →
-  `HttpClient` → `TmdbClient` → `TmdbKeyProvider` → `TmdbSettingsViewModel` → `ImageCache` → `MatchService` →
+  `HttpClient` → `TmdbClient` → `TmdbKeyProvider` → `TmdbSettingsViewModel` → `OpenSubtitlesClient` →
+  `OpenSubtitlesAccountService` → `SubtitleSettingsViewModel` → `ImageCache` → `MatchService` →
   `HomeViewModel`. Erişimciler: `database()`, `volumes()`, `router()`, `windowGeometry()`, `folders()`, `scans()`,
   `http()`, `tmdb()`, `secrets()`, `tmdbKeys()`, `tmdbSettings()`, `images()`, `matches()`, `home()`. Yeni servisler
   (PlayerController, PlaybackSession, ...) aynı biçimde `unique_ptr` üye + erişimci olarak eklenir.
@@ -743,6 +744,7 @@ Eşleştirme logları ayrı kategori yerine `makara.scan`'de, `match:` önekiyle
 | `PlayerPageModel` | oluşturulabilir | mevcut (geçici) | yukarıda; T-022/T-023'te `Player`'a devreder |
 | `Library` | singleton (AppContext `HomeViewModel`) | mevcut (T-016) | `mode` (`setup`/`preparing`/`home`), `itemCount`, `scanning`, `scanState`, `homeHero` (değer tipi: valid, kind, itemId, pending, title, year, overview, backdropUrl), `recentModel` (`RecentShelfModel`, 20 öğe), `openRecent(row)`, `openHeroDetails()`, `playHero()`. Planlı: `continueModel` (T-028), ızgaralar (T-017/T-019), `genreShelves` (T-040), `unmatchedCount` + kurulum ekranı klasör durumu (T-029), `metadataRefresh` (T-031) |
 | `TmdbSettings` | singleton (AppContext `TmdbSettingsViewModel`) | mevcut (T-014/T-049) | `loaded`, `hasKey`, `keySource` (none/settings/env), `maskedKey`, `environmentVariable`, `keychainAvailable`, `state` (idle/testing/verified/invalid/offline/failed), `busy`, `removing`, `removeFailed`, `saveAndTest(key)`, `removeStoredKey()`, `resetState()`; sinyal `keySaved` |
+| `SubtitleSettings` | singleton (AppContext `SubtitleSettingsViewModel`) | mevcut (T-038) | `languages`, `languageName(code)`, `addableLanguages()`, `addLanguage`, `removeLanguage`, `moveLanguage`; `hasAccount`, `hasStoredDetails`, `maskedKey`, `username`, `hasPassword`, `keychainAvailable`, `state` (idle/testing/signedIn/badCredentials/badKey/offline/serviceError/failed), `remainingDownloads`, `busy`, `removing`, `removeFailed`, `saveAndTest(key, user, password)`, `removeAccount()`, `resetState()`; sinyal `accountSaved` |
 | `Player` | singleton | planlı (T-022) | `PlayerController` örneği: `position`, `duration`, `paused`, `speed`, `volume`, `muted`, `abState`, `subDelay`, `audioTracks`, `subtitleTracks`, `osd(signal)`, `diagnostics`. T-052: AppContext yokken de elde edilir (DB'siz oynatıcı; `LanguageManager::current()` deseni) ve DB'ye bağlı özellikleri kapatan bir bayrak taşır |
 | `Theme` | QML singleton (`qml/Theme.qml`) | mevcut | tokens.css karşılıkları (`Theme.colorBgBase`, `Theme.space4`, …); "QML-only" bölümü tokens.css'te karşılığı olmayan oynatıcı/ayarlar ölçülerini tutar (designer tokenlaştırması ertelendi, G5 Batch 2) |
 

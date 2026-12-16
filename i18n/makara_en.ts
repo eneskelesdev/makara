@@ -1137,6 +1137,38 @@
         <source>Wrong username or password. Details were not saved.</source>
         <translation>Wrong username or password. Details were not saved.</translation>
     </message>
+    <message id="os_signed_in">
+        <source>Signed in</source>
+        <translation>Signed in</translation>
+    </message>
+    <message id="os_key_err">
+        <source>Invalid API key. Details were not saved.</source>
+        <translation>Invalid API key. Details were not saved.</translation>
+    </message>
+    <message id="os_test_offline">
+        <source>Couldn’t connect to OpenSubtitles. Details were not saved.</source>
+        <translation>Couldn’t connect to OpenSubtitles. Details were not saved.</translation>
+    </message>
+    <message id="os_test_failed">
+        <source>OpenSubtitles didn’t accept the sign-in right now. Details were not saved; try again later.</source>
+        <translation>OpenSubtitles didn’t accept the sign-in right now. Details were not saved; try again later.</translation>
+    </message>
+    <message id="os_save_failed">
+        <source>Signed in, but the details couldn’t be saved.</source>
+        <translation>Signed in, but the details couldn’t be saved.</translation>
+    </message>
+    <message id="os_remove_title">
+        <source>Remove the saved OpenSubtitles account?</source>
+        <translation>Remove the saved OpenSubtitles account?</translation>
+    </message>
+    <message id="os_remove_text">
+        <source>The API key, username and password stored on this computer are deleted. Downloaded subtitles stay.</source>
+        <translation>The API key, username and password stored on this computer are deleted. Downloaded subtitles stay.</translation>
+    </message>
+    <message id="os_remove_failed">
+        <source>Couldn’t remove the saved account.</source>
+        <translation>Couldn’t remove the saved account.</translation>
+    </message>
     <message id="remove_account">
         <source>Remove account</source>
         <translation>Remove account</translation>

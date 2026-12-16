@@ -3,10 +3,12 @@
 
 #include "AppContext.h"
 #include "Database.h"
+#include "FakeOpenSubtitlesServer.h"
 #include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
 #include "InMemorySecretStore.h"
 #include "QmlTestEnvironment.h"
+#include "library/OpenSubtitlesAccountService.h"
 #include "library/TmdbKeyProvider.h"
 #include "platform/AppPaths.h"
 #include "platform/LanguageManager.h"
@@ -51,6 +53,12 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
         qFatal("TestAppContext: the fake TMDB server cannot listen");
     }
     m_tmdbPort = m_tmdbServer->port();
+    m_openSubtitlesServer = std::make_unique<FakeOpenSubtitlesServer>();
+    if (!m_openSubtitlesServer->listen()) {
+        qFatal("TestAppContext: the fake OpenSubtitles server cannot listen");
+    }
+    const QUrl openSubtitlesBase = m_openSubtitlesServer->apiBaseUrl();
+    m_openSubtitlesPort = static_cast<quint16>(openSubtitlesBase.port());
     auto secrets = std::make_unique<InMemorySecretStore>();
     secrets->setValues({{SecretStore::kTmdbApiKey.toString(), QString::fromLatin1(kTestTmdbKey)}});
     m_secrets = secrets.get();
@@ -72,9 +80,12 @@ TestAppContext::TestAppContext(QQmlEngine *engine)
         .metadataLanguage = {},
         // Like scans: the QML tests script rows themselves; background matching would race their checks.
         .autoMatch = false,
+        .sleepInhibitor = nullptr,
+        .openSubtitlesBase = openSubtitlesBase,
     });
     AppContext::setCurrent(m_appContext.get());
     m_appContext->tmdbKeys().load();
+    m_appContext->openSubtitlesAccount().load();
     m_environment = std::make_unique<QmlTestEnvironment>(*this);
 }
 
@@ -84,6 +95,7 @@ TestAppContext::~TestAppContext()
     AppContext::setCurrent(m_previousAppContext);
     m_appContext.reset();
     m_tmdbServer.reset();
+    m_openSubtitlesServer.reset();
     s_current = m_previous;
     LanguageManager::setCurrent(m_previousLanguages);
 }
@@ -144,4 +156,22 @@ bool TestAppContext::setTmdbOnline(bool online)
     }
     m_tmdbServer = std::make_unique<FakeTmdbServer>();
     return m_tmdbServer->listen(m_tmdbPort);
+}
+
+FakeOpenSubtitlesServer *TestAppContext::openSubtitlesServer() const
+{
+    return m_openSubtitlesServer.get();
+}
+
+bool TestAppContext::setOpenSubtitlesOnline(bool online)
+{
+    if (!online) {
+        m_openSubtitlesServer.reset();
+        return true;
+    }
+    if (m_openSubtitlesServer) {
+        return true;
+    }
+    m_openSubtitlesServer = std::make_unique<FakeOpenSubtitlesServer>();
+    return m_openSubtitlesServer->listen(m_openSubtitlesPort);
 }

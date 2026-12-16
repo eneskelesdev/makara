@@ -897,6 +897,13 @@ makara_add_test(NAME tst_opensubtitles_client
     LABELS integration
     LIBS makara_services makara_test_servers makara_test_fakes makara_app_info
 )
+# T-038: the stored OpenSubtitles account and the subtitle language order; Settings > Subtitles.
+makara_add_test(NAME tst_opensubtitles_account
+    SOURCES integration/tst_opensubtitles_account.cpp
+    LABELS integration
+    LIBS makara_services makara_test_servers makara_test_fakes
+)
+makara_add_qml_test(NAME tst_SubtitlesSection QML_FILE qml/tst_SubtitlesSection.qml)
 # T-036: every screen, state and dialog in Turkish and English at 1024 x 640: nothing cut off, every text switches.
 makara_add_qml_test(NAME tst_LayoutAudit QML_FILE qml/tst_LayoutAudit.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.

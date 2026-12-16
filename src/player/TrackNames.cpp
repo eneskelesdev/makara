@@ -94,11 +94,36 @@ constexpr CodecName kCodecs[] = {
     {"dvd_subtitle", "DVD"}, {"dvb_subtitle", "DVB"},
 };
 
+// "pt-BR" -> "pt"
+QString baseCode(const QString &code)
+{
+    return code.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
+}
+
 } // namespace
+
+QString TrackNames::languageCode(const QString &code)
+{
+    const QLocale::Language language = QLocale::codeToLanguage(baseCode(code));
+    if (language == QLocale::AnyLanguage || language == QLocale::C) {
+        return {};
+    }
+    return language == QLocale::NorwegianBokmal ? QStringLiteral("no")
+                                                : QLocale::languageToCode(language, QLocale::ISO639Part1);
+}
+
+QStringList TrackNames::knownLanguages()
+{
+    QStringList codes;
+    for (const LanguageName &entry : kLanguages) {
+        codes.append(QString::fromLatin1(entry.code));
+    }
+    return codes;
+}
 
 QString TrackNames::language(const QString &code)
 {
-    const QString base = code.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
+    const QString base = baseCode(code);
     if (base.isEmpty() || base == QLatin1String("und")) {
         return {};
     }
@@ -106,8 +131,7 @@ QString TrackNames::language(const QString &code)
     if (language == QLocale::AnyLanguage || language == QLocale::C) {
         return code;
     }
-    const QString iso = language == QLocale::NorwegianBokmal ? QStringLiteral("no")
-                                                             : QLocale::languageToCode(language, QLocale::ISO639Part1);
+    const QString iso = languageCode(base);
     for (const LanguageName &entry : kLanguages) {
         if (iso == QLatin1String(entry.code)) {
             return qtTrId(entry.id);

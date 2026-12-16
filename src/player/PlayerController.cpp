@@ -4,6 +4,7 @@
 #include "ExternalSubtitleService.h"
 #include "PlayerLog.h"
 #include "SubtitleEncoding.h"
+#include "SubtitleLanguages.h"
 #include "TrackNames.h"
 #include "platform/SleepInhibitor.h"
 
@@ -198,10 +199,7 @@ void PlayerController::loadNow()
     m_engine->setVolume(m_volume);
     m_engine->setMuted(m_muted);
     m_engine->setPaused(false);
-    // Edited in Settings (T-038).
-    m_subtitleLanguages =
-        m_settings.value(QStringLiteral("subtitles/languages"), QStringList{QStringLiteral("tr"), QStringLiteral("en")})
-            .toStringList();
+    m_subtitleLanguages = SubtitleLanguages::load(m_settings); // edited in Settings > Subtitles
     m_engine->setSubtitleLanguages(m_subtitleLanguages);
     m_defaultSubtitle = !m_preferences.subtitleTrack && m_preferences.subtitlePath.isEmpty();
     m_engine->load(m_filePath, m_startSeconds);

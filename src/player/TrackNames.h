@@ -4,6 +4,7 @@
 #include "PlayerEngine.h"
 
 #include <QString>
+#include <QStringList>
 
 // Display names of audio and subtitle tracks in the interface language (US-013, US-034). Language names are translated
 // ("tur" -> "Türkçe" / "Turkish"); the track's own title never is.
@@ -12,6 +13,13 @@ namespace TrackNames {
 // ISO 639-1 / 639-2 code, optionally with a region ("tr", "tur", "pt-BR"). Languages without a translation use their
 // English name, unknown codes are returned as they are; empty for an empty or undetermined ("und") code.
 [[nodiscard]] QString language(const QString &code);
+
+// The ISO 639-1 code of an ISO 639-1 / 639-2 code ("tur", "tr-TR" -> "tr"; Norwegian Bokmål: "no"), as OpenSubtitles
+// and mpv's `slang` take it; empty for an unknown code.
+[[nodiscard]] QString languageCode(const QString &code);
+
+// ISO 639-1 codes of the languages with a translated name.
+[[nodiscard]] QStringList knownLanguages();
 
 // "ac3" -> "AC3", "subrip" -> "SRT"; unknown codecs in capitals.
 [[nodiscard]] QString codec(const QString &codec);

@@ -1127,6 +1127,38 @@
         <source>Wrong username or password. Details were not saved.</source>
         <translation>Kullanıcı adı veya şifre hatalı. Bilgiler kaydedilmedi.</translation>
     </message>
+    <message id="os_signed_in">
+        <source>Signed in</source>
+        <translation>Giriş başarılı</translation>
+    </message>
+    <message id="os_key_err">
+        <source>Invalid API key. Details were not saved.</source>
+        <translation>API anahtarı geçersiz. Bilgiler kaydedilmedi.</translation>
+    </message>
+    <message id="os_test_offline">
+        <source>Couldn’t connect to OpenSubtitles. Details were not saved.</source>
+        <translation>OpenSubtitles’a bağlanılamadı. Bilgiler kaydedilmedi.</translation>
+    </message>
+    <message id="os_test_failed">
+        <source>OpenSubtitles didn’t accept the sign-in right now. Details were not saved; try again later.</source>
+        <translation>OpenSubtitles şu anda giriş yapmaya izin vermedi. Bilgiler kaydedilmedi; daha sonra tekrar dene.</translation>
+    </message>
+    <message id="os_save_failed">
+        <source>Signed in, but the details couldn’t be saved.</source>
+        <translation>Giriş başarılı ama bilgiler kaydedilemedi.</translation>
+    </message>
+    <message id="os_remove_title">
+        <source>Remove the saved OpenSubtitles account?</source>
+        <translation>Kayıtlı OpenSubtitles hesabı kaldırılsın mı?</translation>
+    </message>
+    <message id="os_remove_text">
+        <source>The API key, username and password stored on this computer are deleted. Downloaded subtitles stay.</source>
+        <translation>Bu bilgisayarda saklanan API anahtarı, kullanıcı adı ve şifre silinir. İndirilen altyazılar kalır.</translation>
+    </message>
+    <message id="os_remove_failed">
+        <source>Couldn’t remove the saved account.</source>
+        <translation>Kayıtlı hesap kaldırılamadı.</translation>
+    </message>
     <message id="remove_account">
         <source>Remove account</source>
         <translation>Hesabı kaldır</translation>

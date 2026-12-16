@@ -363,6 +363,12 @@ QtObject {
     readonly property int settingsNavItemHeight: 40
     readonly property int settingsNavIndicatorWidth: 3
     readonly property int settingsNavIconGap: 10
+    // Settings > Subtitles, language order (proto.css .lang-order .lo): 44 px rows, padded 12 px left and 8 px right,
+    // 10 px gap, 18 px for the number; the "Add language" menu scrolls above 320 px.
+    readonly property int langRowHeight: 44
+    readonly property int langRowGap: 10
+    readonly property int langRowNumberWidth: 18
+    readonly property int langMenuMaxHeight: 320
     // Radio row (proto.css .radio-row): 14 px side padding, 18 px circle with a 2 px ring, 8 px dot.
     readonly property int radioRowPaddingH: 14
     readonly property int radioSize: 18

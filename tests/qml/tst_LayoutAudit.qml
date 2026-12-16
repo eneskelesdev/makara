@@ -91,7 +91,7 @@ Item {
 
         // Words that are the same in both languages: names, licences, codecs, keys, units.
         readonly property var sameInBoth: ["Makara", "TMDB", "API", "English", "Türkçe", "UUID", "Esc", "Shift+Z", "ms",
-            "Disk", "Normal", "Interop", "offscreen"]
+            "Disk", "Normal", "Interop", "offscreen", "OpenSubtitles", "OpenSubtitles.com"]
         property var problems: []
         property var player: null
         property real archive: 0
@@ -533,6 +533,38 @@ Item {
             tryCompare(TmdbSettings, "keySource", "none");
             audit("no key, no keychain");
             TestEnv.setKeychainAvailable(true);
+        }
+
+        function test_settingsSubtitles() {
+            TestEnv.setOpenSubtitlesAccount("test-key-0000", "Zzizleyici", "Zzsifre");
+            tryCompare(SubtitleSettings, "hasAccount", true);
+            Router.openSettings("subtitles");
+            const page = current();
+            const section = page.subtitlesSection;
+            page.flickable.contentY = page.flickable.contentHeight - page.flickable.height;
+            audit("account stored");
+            for (const mode of ["normal", "badCredentials", "badApiKey", "offline"]) {
+                verify(TestEnv.setOpenSubtitlesMode(mode));
+                section.save();
+                tryCompare(SubtitleSettings, "busy", false, 15000);
+                audit("account test, " + mode + ", " + SubtitleSettings.state);
+            }
+            verify(TestEnv.setOpenSubtitlesMode("normal"));
+            TestEnv.setKeychainAvailable(false);
+            audit("no keychain");
+            TestEnv.setKeychainAvailable(true);
+            section.removeDialog.open();
+            opened(section.removeDialog);
+            audit("remove account");
+            section.removeDialog.close();
+            tryCompare(section.removeDialog, "visible", false);
+            page.flickable.contentY = 0;
+            section.addButton.clicked();
+            opened(section.languageMenu);
+            audit("add a language");
+            section.languageMenu.close();
+            TestEnv.setOpenSubtitlesAccount("", "", "");
+            tryCompare(SubtitleSettings, "hasAccount", false);
         }
 
         // ------------------------------------------------------------------ disk dialogs

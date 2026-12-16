@@ -185,16 +185,6 @@ Item {
             }
         }
 
-        function test_placeholdersForUnbuiltSections() {
-            for (const key of ["subtitles"]) {
-                Router.openSettings(key);
-                const section = part(key + "Section");
-                verify(section.visible);
-                compare(findChild(section, "sectionTitle").text, section.Accessible.name);
-                compare(findChild(section, "emptyTitle").text, qsTrId("placeholder_title"));
-            }
-        }
-
         function test_routerOpensTheRequestedSection() {
             Router.goHome();
             compare(page().objectName, "homePage");
