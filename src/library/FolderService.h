@@ -67,6 +67,9 @@ public:
     // path-mode folders and folders that are currently reachable. On success the list is updated and
     // scanRequested(id) is emitted before returning.
     [[nodiscard]] std::expected<FolderInfo, AddError> addFolder(const QString &path);
+    // True if the folder can be added but its location does not last (tmpfs, gvfs share; T-050): the user is asked
+    // before addFolder(). False for a folder addFolder() refuses anyway, so its error is shown without a question.
+    [[nodiscard]] bool needsTemporaryWarning(const QString &path) const;
     // Removes the folder and Makara's records of it (see class comment). The folder may be offline. NotFound if
     // there is no such folder.
     [[nodiscard]] std::expected<void, Error> removeFolder(qint64 id);
@@ -84,6 +87,8 @@ public:
     // QML (Home's setup screen, toast): like addFromUrl() but returns the translation ID of the error ("" on success),
     // so an open toast follows a language change (qsTrId(id)).
     Q_INVOKABLE QString addFromUrlId(const QUrl &url);
+    // QML: needsTemporaryWarning() of a FolderDialog result.
+    Q_INVOKABLE bool isTemporaryUrl(const QUrl &url) const;
     // QML: removes after the user confirmed. Returns "" on success, else the translated error.
     Q_INVOKABLE QString remove(qint64 id);
 
@@ -102,6 +107,8 @@ signals:
     void scanRequested(qint64 folderId);
 
 private:
+    // Every check of addFolder(); nothing is stored.
+    [[nodiscard]] std::expected<PathIdentity, AddError> checkFolder(const QString &path) const;
     [[nodiscard]] FolderInfo resolveOne(FolderRecord record);
 
     Database &m_database;

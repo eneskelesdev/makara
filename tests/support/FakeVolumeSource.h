@@ -21,6 +21,11 @@ public:
 
     [[nodiscard]] QList<MountedVolume> volumes() const override { return m_volumes; }
 
+    [[nodiscard]] bool isTemporaryLocation(const QString &absPath) const override;
+
+    // `absPath` and everything below it is on a file system that does not last ("" = nothing is; T-050).
+    void setTemporaryPath(const QString &absPath) { m_temporaryPath = absPath; }
+
     // Replaces the whole list; emits changed() if it differs.
     void setVolumes(const QList<MountedVolume> &volumes);
     // Appends a mount (on top of any earlier mount on the same mount point); emits changed().
@@ -39,4 +44,5 @@ public:
 
 private:
     QList<MountedVolume> m_volumes;
+    QString m_temporaryPath;
 };

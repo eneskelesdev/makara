@@ -27,8 +27,17 @@ Column {
     // The folder could not be added: translation ID of the reason (err_folder_dup, err_folder_read, ...) and its path.
     signal addFailed(string messageId, string path)
 
-    // FolderDialog result (file:// URL) -> Folders.
+    readonly property alias temporaryDialog: temporaryDialog
+
+    // FolderDialog result (file:// URL) -> Folders, after a question if the location does not last.
     function addFolderUrl(url: url) {
+        if (Folders.isTemporaryUrl(url))
+            temporaryDialog.ask(url);
+        else
+            setup.addNow(url);
+    }
+
+    function addNow(url: url) {
         const error = Folders.addFromUrlId(url);
         if (error !== "")
             setup.addFailed(error, Launch.localFile(url));
@@ -340,6 +349,12 @@ Column {
         //% "Add library folder"
         title: qsTrId("add_folder")
         onAccepted: setup.addFolderUrl(folderDialog.selectedFolder)
+    }
+
+    TemporaryLocationDialog {
+        id: temporaryDialog
+
+        onAccepted: setup.addNow(temporaryDialog.folderUrl)
     }
 
     // System file chooser (native dialog through the platform theme / xdg-desktop-portal).

@@ -174,7 +174,7 @@ void FolderService::refresh()
     }
 }
 
-std::expected<FolderInfo, FolderService::AddError> FolderService::addFolder(const QString &path)
+std::expected<PathIdentity, FolderService::AddError> FolderService::checkFolder(const QString &path) const
 {
     const QString canonical = path.isEmpty() ? QString() : QFileInfo(path).canonicalFilePath();
     if (canonical.isEmpty() || !m_probe.isReadableDir(canonical)) {
@@ -184,8 +184,7 @@ std::expected<FolderInfo, FolderService::AddError> FolderService::addFolder(cons
 
     const PathIdentity identity = FolderLocator::identifyPath(canonical, m_volumes.volumes());
 
-    FolderRepository repository(m_database, m_clock);
-    auto records = repository.list();
+    auto records = FolderRepository(m_database, m_clock).list();
     if (!records) {
         qCWarning(lcVolume) << "reading library folders failed:" << logError(records.error());
         return std::unexpected(AddError::Storage);
@@ -210,6 +209,24 @@ std::expected<FolderInfo, FolderService::AddError> FolderService::addFolder(cons
         }
     }
 
+    return identity;
+}
+
+bool FolderService::needsTemporaryWarning(const QString &path) const
+{
+    const auto identity = checkFolder(path);
+    return identity && m_volumes.isTemporaryLocation(identity->absPath);
+}
+
+std::expected<FolderInfo, FolderService::AddError> FolderService::addFolder(const QString &path)
+{
+    const auto checked = checkFolder(path);
+    if (!checked) {
+        return std::unexpected(checked.error());
+    }
+    const PathIdentity &identity = *checked;
+
+    FolderRepository repository(m_database, m_clock);
     auto added = repository.add(NewFolder{
         .identityMode = identity.mode,
         .volumeUuid = identity.volumeUuid,
@@ -283,6 +300,11 @@ QString FolderService::addFromUrl(const QUrl &url)
     const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
     const auto added = addFolder(path);
     return added ? QString() : errorMessage(added.error());
+}
+
+bool FolderService::isTemporaryUrl(const QUrl &url) const
+{
+    return url.isLocalFile() && needsTemporaryWarning(url.toLocalFile());
 }
 
 QString FolderService::remove(qint64 id)

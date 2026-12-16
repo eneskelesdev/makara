@@ -84,6 +84,23 @@ private slots:
         }
     }
 
+    // T-050: tmpfs is not in volumes(), but the folder on it is recognised.
+    void temporaryLocationFromTheMountTable()
+    {
+        QTemporaryFile table;
+        QVERIFY(table.open());
+        table.write("1 0 8:2 / / rw - ext4 /dev/none rw\n2 1 0:40 / /tmp rw - tmpfs tmpfs rw\n");
+        table.close();
+        LinuxVolumeSource::Options options;
+        options.mountInfoPath = table.fileName();
+        options.pollInterval = std::chrono::milliseconds(0);
+        options.useUdev = false;
+        const LinuxVolumeSource source(options);
+        QCOMPARE(source.volumes().size(), 1);
+        QVERIFY(source.isTemporaryLocation(QStringLiteral("/tmp/Filmler")));
+        QVERIFY(!source.isTemporaryLocation(QStringLiteral("/home/u/Filmler")));
+    }
+
     void rootUuidFromUdev()
     {
         const LinuxVolumeSource source;

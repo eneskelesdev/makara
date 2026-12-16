@@ -111,6 +111,11 @@ QList<MountedVolume> LinuxVolumeSource::volumes() const
     return m_volumes;
 }
 
+bool LinuxVolumeSource::isTemporaryLocation(const QString &absPath) const
+{
+    return MountInfoParser::isTemporaryLocation(absPath, MountInfoParser::parse(QString::fromUtf8(m_lastTable)));
+}
+
 bool LinuxVolumeSource::isWatching() const
 {
     return m_notifier != nullptr;

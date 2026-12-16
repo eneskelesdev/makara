@@ -487,6 +487,11 @@ Item {
             Router.openSettings("library");
             const section = current().librarySection;
             audit("no folders");
+            section.temporaryDialog.ask("file:///tmp/ZzFilmler");
+            opened(section.temporaryDialog);
+            audit("temporary location");
+            section.temporaryDialog.close();
+            tryCompare(section.temporaryDialog, "visible", false);
             fillLibrary();
             section.expandedFolderId = testCase.archive;
             audit("folder details");

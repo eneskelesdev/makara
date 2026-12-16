@@ -293,6 +293,25 @@ Item {
             compare(page().section, "library");
         }
 
+        // T-050: the setup screen asks before it adds a folder from a location that does not last.
+        function test_temporaryLocationAsksFirst() {
+            const setup = page().setupView;
+            const dir = TestEnv.makeDir("gecici/Filmler");
+            TestEnv.setTemporaryPath(TestEnv.path("gecici"));
+            setup.addFolderUrl(fileUrl(dir));
+            tryCompare(setup.temporaryDialog, "opened", true);
+            mouseClick(setup.temporaryDialog.rejectButton);
+            tryCompare(setup.temporaryDialog, "visible", false);
+            compare(Folders.model.count, 0);
+            setup.addFolderUrl(fileUrl(dir));
+            tryCompare(setup.temporaryDialog, "opened", true);
+            mouseClick(setup.temporaryDialog.acceptButton);
+            tryCompare(setup.temporaryDialog, "visible", false);
+            compare(Folders.model.count, 1);
+            verify(!shell.toast.open);
+            TestEnv.setTemporaryPath("");
+        }
+
         // Errors of "Add library folder" are toasts (err_folder_read, err_folder_dup) with the path, and an open toast
         // follows a language change (US-034).
         function test_addFolderErrorsAreToasts() {

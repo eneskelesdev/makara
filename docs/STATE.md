@@ -27,7 +27,7 @@ current_batch: 8         # build aşamasında: 1, 2, ...
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
 | 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
-| 8 | T-032, T-033, T-034, T-035, T-036, T-050 | in_progress (5/6 done) | batch-08 | — |
+| 8 | T-032, T-033, T-034, T-035, T-036, T-050 | tamamlandı (6/6 done), kullanıcı onayı bekliyor | batch-08 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -72,6 +72,8 @@ Son güncelleme: 2026-12-16. `batch-08` dalı (main'den, batch-07 merge'ünden s
 - **T-035 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; Ayarlar > Hakkında). Sıradaki: T-036.
 - **T-036 done** (2026-12-16; `batch-08`, 143 test geçti, lint temiz; iki dilde yerleşim ve dil denetimi, QML yalnızca
   bytecode). Elle: ekranları iki dilde 1024×640 ve 1920×1080'de gez. Sıradaki: T-050.
+- **T-050 done** (2026-12-16; `batch-08`, 143 test geçti, lint temiz; kalıcı olmayan konumdan klasör eklenirken uyarı).
+  **Batch 8 görevleri bitti**; sıradaki: kullanıcı onayı, sonra main'e merge.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

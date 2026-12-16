@@ -994,6 +994,18 @@
         <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
         <translation>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</translation>
     </message>
+    <message id="dlg_temp_title">
+        <source>This location isn’t permanent</source>
+        <translation>This location isn’t permanent</translation>
+    </message>
+    <message id="dlg_temp_add">
+        <source>Add anyway</source>
+        <translation>Add anyway</translation>
+    </message>
+    <message id="dlg_temp_text">
+        <source>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</source>
+        <translation>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</translation>
+    </message>
     <message id="dlg_remove_title">
         <source>Remove the “%1” folder?</source>
         <translation>Remove the “%1” folder?</translation>

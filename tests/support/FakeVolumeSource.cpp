@@ -3,6 +3,12 @@
 
 #include <QHash>
 
+bool FakeVolumeSource::isTemporaryLocation(const QString &absPath) const
+{
+    return !m_temporaryPath.isEmpty() &&
+           (absPath == m_temporaryPath || absPath.startsWith(m_temporaryPath + QLatin1Char('/')));
+}
+
 void FakeVolumeSource::setVolumes(const QList<MountedVolume> &volumes)
 {
     if (volumes == m_volumes) {

@@ -21,8 +21,19 @@ Column {
     readonly property alias removeDialog: removeDialog
     readonly property alias addButton: addButton
 
-    // FolderDialog result (file:// URL) -> Folders; errors are shown under the add button.
+    readonly property alias temporaryDialog: temporaryDialog
+
+    // FolderDialog result (file:// URL) -> Folders, after a question if the location does not last; errors are shown
+    // under the add button.
     function addFolderUrl(url: url) {
+        section.errorText = "";
+        if (Folders.isTemporaryUrl(url))
+            temporaryDialog.ask(url);
+        else
+            section.addNow(url);
+    }
+
+    function addNow(url: url) {
         section.errorText = Folders.addFromUrl(url);
     }
 
@@ -498,6 +509,12 @@ Column {
         //% "Add library folder"
         title: qsTrId("add_folder")
         onAccepted: section.addFolderUrl(folderDialog.selectedFolder)
+    }
+
+    TemporaryLocationDialog {
+        id: temporaryDialog
+
+        onAccepted: section.addNow(temporaryDialog.folderUrl)
     }
 
     // Destructive confirmation (S-08 "lib-remove"); AppDialog puts the focus on Cancel first.

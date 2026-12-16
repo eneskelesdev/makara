@@ -99,6 +99,11 @@ void QmlTestEnvironment::mountClone(const QString &uuid, const QString &mountPoi
     m_context.volumes().mount(clone);
 }
 
+void QmlTestEnvironment::setTemporaryPath(const QString &absPath) const
+{
+    m_context.volumes().setTemporaryPath(absPath);
+}
+
 void QmlTestEnvironment::setFileMissing(const QString &absPath, bool missing) const
 {
     if (missing) {

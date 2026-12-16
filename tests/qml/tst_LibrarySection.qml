@@ -62,6 +62,9 @@ Item {
         function init() {
             if (section.removeDialog.opened)
                 section.removeDialog.close();
+            if (section.temporaryDialog.opened)
+                section.temporaryDialog.close();
+            TestEnv.setTemporaryPath("");
             TestEnv.clearLibrary();
             TestEnv.clearVolumes();
             section.errorText = "";
@@ -123,6 +126,52 @@ Item {
             TestEnv.setReadable(locked, true);
             compare(section.errorText, qsTrId("err_folder_read"));
             compare(repeater().count, 0);
+        }
+
+        // T-050: a location that does not last is asked about first; Cancel (focused) and Esc add nothing.
+        function test_temporaryLocationAsksFirst() {
+            const dialog = section.temporaryDialog;
+            const dir = TestEnv.makeDir("gecici/Filmler");
+            TestEnv.setTemporaryPath(TestEnv.path("gecici"));
+            section.errorText = "old";
+
+            section.addFolderUrl(fileUrl(dir));
+            tryCompare(dialog, "opened", true);
+            compare(section.errorText, "");
+            compare(repeater().count, 0);
+            verify(dialog.rejectButton.activeFocus);
+            keyClick(Qt.Key_Return);
+            tryCompare(dialog, "visible", false);
+            compare(repeater().count, 0);
+
+            section.addFolderUrl(fileUrl(dir));
+            tryCompare(dialog, "opened", true);
+            keyClick(Qt.Key_Escape);
+            tryCompare(dialog, "visible", false);
+            compare(repeater().count, 0);
+
+            section.addFolderUrl(fileUrl(dir));
+            tryCompare(dialog, "opened", true);
+            keyClick(Qt.Key_Tab);
+            verify(dialog.acceptButton.activeFocus);
+            keyClick(Qt.Key_Return);
+            tryCompare(dialog, "visible", false);
+            compare(section.errorText, "");
+            compare(repeater().count, 1);
+            compare(part(rowAt(0), "folderPath").text, dir);
+
+            // Already in the library: the error, no question.
+            section.addFolderUrl(fileUrl(dir));
+            verify(!dialog.visible);
+            compare(section.errorText, qsTrId("err_folder_dup"));
+        }
+
+        function test_normalDiskDoesNotAsk() {
+            TestEnv.setTemporaryPath(TestEnv.path("gecici"));
+            TestEnv.mount(uuid, TestEnv.path("arsiv"), "ARSIV");
+            section.addFolderUrl(fileUrl(TestEnv.makeDir("arsiv/Filmler")));
+            verify(!section.temporaryDialog.visible);
+            compare(repeater().count, 1);
         }
 
         function test_fiveFolders() {

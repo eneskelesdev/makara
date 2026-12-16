@@ -80,4 +80,5 @@ Karar değişmedi; uygulamada netleşen kurallar (sözleşme: `src/platform/Fold
 - **Ekleme ön koşulu:** `identifyPath` kanonik yol ister; `FolderService::addFolder` sembolik bağları çözer
   (`canonicalFilePath`) ve yinelenme kontrolünü de kanonik yolla yapar.
 - **Bilinen sınırlar:** tmpfs listelenmediği için `/tmp` altı ve gvfs (`/run/user/*/gvfs`) paylaşımları sistem diskinin
-  UUID'iyle kaydolur; paylaşım gidince `MissingOnDisk` olur (kayıtlar korunur).
+  UUID'iyle kaydolur; paylaşım gidince `MissingOnDisk` olur (kayıtlar korunur). Eklemeden önce kullanıcıya sorulur
+  (T-050: `VolumeSource::isTemporaryLocation`).

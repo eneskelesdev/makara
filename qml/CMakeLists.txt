@@ -59,6 +59,7 @@ qt_add_qml_module(makara_qml
         components/Skeleton.qml
         components/SortMenu.qml
         components/Spinner.qml
+        components/TemporaryLocationDialog.qml
         components/Toast.qml
         components/TopBar.qml
         components/UnmatchedRow.qml

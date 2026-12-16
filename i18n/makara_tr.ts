@@ -985,6 +985,18 @@
         <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
         <translation>%1 öğenin kaydı ve izleme geçmişi kalıcı olarak silinecek. Diskteki dosyalara dokunulmaz.</translation>
     </message>
+    <message id="dlg_temp_title">
+        <source>This location isn’t permanent</source>
+        <translation>Bu konum kalıcı değil</translation>
+    </message>
+    <message id="dlg_temp_add">
+        <source>Add anyway</source>
+        <translation>Yine de ekle</translation>
+    </message>
+    <message id="dlg_temp_text">
+        <source>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</source>
+        <translation>Bu klasör, yeniden başlatmada ya da bağlantı kesilince kütüphanede bulunamayabilir. Yine de eklensin mi?</translation>
+    </message>
     <message id="dlg_remove_title">
         <source>Remove the “%1” folder?</source>
         <translation>“%1” klasörü kaldırılsın mı?</translation>

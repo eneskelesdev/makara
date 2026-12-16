@@ -37,6 +37,8 @@ public:
     Q_INVOKABLE void mountClone(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
     Q_INVOKABLE bool unmount(const QString &mountPoint) const;
     Q_INVOKABLE void clearVolumes() const;
+    // `absPath` and everything below it is on a file system that does not last ("" = nothing is; T-050).
+    Q_INVOKABLE void setTemporaryPath(const QString &absPath) const;
     // Library files need not exist: "Play" finds them all, except those named here (absolute path; T-033).
     Q_INVOKABLE void setFileMissing(const QString &absPath, bool missing) const;
 
