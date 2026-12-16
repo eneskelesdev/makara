@@ -188,6 +188,16 @@ const QString kContinueEpisodeInfoSql =
 #undef MAKARA_EPISODE_FILES
 #undef MAKARA_PLAYABLE
 
+QList<qint64> idList(const QString &commaSeparated)
+{
+    QList<qint64> ids;
+    for (const QStringView part : QStringView(commaSeparated).split(u',', Qt::SkipEmptyParts)) {
+        ids.append(part.toLongLong());
+    }
+    std::ranges::sort(ids);
+    return ids;
+}
+
 ShelfItem readItem(const QSqlQuery &query)
 {
     using SqlValues::optionalInt;
@@ -204,6 +214,7 @@ ShelfItem readItem(const QSqlQuery &query)
     item.overview = text(query.value(7));
     item.posterFile = text(query.value(8));
     item.backdropFile = text(query.value(9));
+    item.folderIds = idList(query.value(10).toString());
     const bool series = item.kind == ShelfItem::Kind::Series;
     const int watchedCount = query.value(13).toInt();
     const int fileCount = query.value(14).toInt();
@@ -213,16 +224,6 @@ ShelfItem readItem(const QSqlQuery &query)
                                : std::clamp(query.value(15).toDouble(), 0.0, 1.0);
     }
     return item;
-}
-
-QList<qint64> idList(const QString &commaSeparated)
-{
-    QList<qint64> ids;
-    for (const QStringView part : QStringView(commaSeparated).split(u',', Qt::SkipEmptyParts)) {
-        ids.append(part.toLongLong());
-    }
-    std::ranges::sort(ids);
-    return ids;
 }
 
 double progressOf(bool watched, const QVariant &positionS, const QVariant &durationS)
@@ -239,7 +240,6 @@ GridItem readGridItem(const QSqlQuery &query)
     GridItem grid;
     grid.item = readItem(query);
     grid.lastFileId = query.value(4).toLongLong();
-    grid.folderIds = idList(query.value(10).toString());
     return grid;
 }
 

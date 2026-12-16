@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MotionPreference.h"
 
-#include "ui/UiLog.h"
-
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QJSEngine>
+#include <QLoggingCategory>
 
 using namespace Qt::StringLiterals;
 
 namespace {
+
+Q_LOGGING_CATEGORY(lcMotion, "makara.ui", QtInfoMsg)
 
 MotionPreference *s_current = nullptr;
 
@@ -44,7 +45,7 @@ void MotionPreference::followSystem()
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
-        qCInfo(lcUi) << "motion: no session bus; animations stay on";
+        qCInfo(lcMotion) << "motion: no session bus; animations stay on";
         return;
     }
     bus.connect(kPortalService, kPortalPath, kSettingsInterface, u"SettingChanged"_s, this,
@@ -66,7 +67,7 @@ void MotionPreference::readSetting(const QString &method)
                 readSetting(u"Read"_s);
                 return;
             }
-            qCInfo(lcUi) << "motion: system animation setting not readable:" << reply.errorName();
+            qCInfo(lcMotion) << "motion: system animation setting not readable:" << reply.errorName();
             return;
         }
         if (!reply.arguments().isEmpty()) {
@@ -85,7 +86,7 @@ void MotionPreference::onSettingChanged(const QString &nameSpace, const QString 
 void MotionPreference::applyPortalValue(const QVariant &value)
 {
     if (const std::optional<bool> reduced = reducedFromPortalValue(value)) {
-        qCInfo(lcUi) << "motion: system animations" << (*reduced ? "off" : "on");
+        qCInfo(lcMotion) << "motion: system animations" << (*reduced ? "off" : "on");
         setReduced(*reduced);
     }
 }

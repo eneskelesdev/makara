@@ -32,6 +32,10 @@ public:
     // In mount order (a later mount on the same mount point hides an earlier one).
     [[nodiscard]] virtual QList<MountedVolume> volumes() const = 0;
 
+    // True if `absPath` (canonical) is on a file system that does not last (tmpfs, gvfs share; T-050). volumes() does
+    // not list those: the folder would be taken for one of the disk below.
+    [[nodiscard]] virtual bool isTemporaryLocation(const QString &absPath) const = 0;
+
 signals:
     // The list returned by volumes() changed (a disk was mounted, unmounted, or remounted elsewhere).
     void changed();

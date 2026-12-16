@@ -143,6 +143,8 @@ add_library(makara_services STATIC
     player/MpvVideoItem.h
     player/ExternalSubtitleService.cpp
     player/ExternalSubtitleService.h
+    player/DiskLossWatch.cpp
+    player/DiskLossWatch.h
     player/PlaybackSession.cpp
     player/PlaybackSession.h
     player/PlayerController.cpp
@@ -153,6 +155,10 @@ add_library(makara_services STATIC
     player/PlayerLog.h
     player/TrackNames.cpp
     player/TrackNames.h
+    ui/AboutInfo.cpp
+    ui/AboutInfo.h
+    ui/BannerModel.cpp
+    ui/BannerModel.h
     ui/BrowseViewModel.cpp
     ui/BrowseViewModel.h
     ui/ContinueShelfModel.cpp
@@ -174,6 +180,8 @@ add_library(makara_services STATIC
     ui/LibraryPresentation.h
     ui/MovieDetailModel.cpp
     ui/MovieDetailModel.h
+    ui/PlayGate.cpp
+    ui/PlayGate.h
     ui/PlayRequest.h
     ui/RecentShelfModel.cpp
     ui/RecentShelfModel.h

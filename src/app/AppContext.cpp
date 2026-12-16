@@ -19,6 +19,7 @@
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
 #include "platform/SleepInhibitor.h"
+#include "player/DiskLossWatch.h"
 #include "player/ExternalSubtitleService.h"
 #include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
@@ -26,6 +27,7 @@
 #include "ui/DetailsViewModel.h"
 #include "ui/FixMatchViewModel.h"
 #include "ui/HomeViewModel.h"
+#include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
@@ -84,14 +86,16 @@ AppContext::AppContext(Parts parts)
                          &MatchService::retryPending);
     }
     m_watchState = std::make_unique<WatchStateService>(*m_parts.database, *m_parts.clock);
+    m_playGate = std::make_unique<PlayGate>(*m_parts.database, *m_folders, *m_scans, *m_router, *m_parts.probe,
+                                            PlayGate::Options{});
     m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
-                                             *m_router, m_images->imagesDir(), HomeViewModel::Options{});
+                                             *m_router, *m_playGate, m_images->imagesDir(), HomeViewModel::Options{});
     m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
                                                  m_images->imagesDir(), BrowseViewModel::Options{});
-    m_unmatched = std::make_unique<UnmatchedModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router);
+    m_unmatched = std::make_unique<UnmatchedModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_playGate);
     m_fixMatch = std::make_unique<FixMatchViewModel>(*m_matches, *m_tmdb, *m_tmdbKeys, *m_router);
     m_details = std::make_unique<DetailsViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
-                                                   *m_router, m_images->imagesDir());
+                                                   *m_playGate, m_images->imagesDir());
     m_player = std::make_unique<PlayerController>(m_parts.settingsFile, LanguageManager::current());
     m_subtitles = std::make_unique<ExternalSubtitleService>(*m_parts.database, *m_parts.clock,
                                                             m_parts.subtitlesDir.isEmpty() ? AppPaths::subtitlesDir()
@@ -100,6 +104,7 @@ AppContext::AppContext(Parts parts)
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
     m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
                                                    PlaybackSession::Options{});
+    m_diskLoss = std::make_unique<DiskLossWatch>(*m_parts.database, *m_parts.clock, *m_folders, *m_player);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
                      &HomeViewModel::scheduleRefresh);
@@ -118,6 +123,7 @@ AppContext::~AppContext()
         s_current = nullptr;
     }
     // Home, the grids and the detail pages follow the services below.
+    m_diskLoss.reset();
     m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
@@ -126,6 +132,7 @@ AppContext::~AppContext()
     m_unmatched.reset();
     m_browse.reset();
     m_home.reset();
+    m_playGate.reset();
     m_watchState.reset();
     // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
     // its file writes.
@@ -242,6 +249,16 @@ MatchService &AppContext::matches() const
 WatchStateService &AppContext::watchState() const
 {
     return *m_watchState;
+}
+
+DiskLossWatch &AppContext::diskLoss() const
+{
+    return *m_diskLoss;
+}
+
+PlayGate &AppContext::playGate() const
+{
+    return *m_playGate;
 }
 
 HomeViewModel &AppContext::home() const

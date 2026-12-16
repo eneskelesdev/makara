@@ -88,7 +88,7 @@ ControlBase {
                                                    "id": String(entry.season),
                                                    "text": control.seasonName(entry.season),
                                                    "current": entry.season === control.currentSeason,
-                                                   //% "%n episodes"
+                                                   //% "%Ln episodes"
                                                    "hint": qsTrId("ep_count", entry.episodeCount)
                                                }))
         // Later: the choice changes `actions`, which rebuilds the items, this one included.

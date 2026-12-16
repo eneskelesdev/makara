@@ -77,13 +77,11 @@ Column {
                 wrapMode: Text.Wrap
             }
 
-            Column {
+            RadioGroup {
                 id: languageGroup
 
                 objectName: "languageGroup"
                 width: card.width
-                spacing: Theme.space2
-                Accessible.role: Accessible.Grouping
                 //% "Interface language"
                 Accessible.name: qsTrId("ui_language")
 

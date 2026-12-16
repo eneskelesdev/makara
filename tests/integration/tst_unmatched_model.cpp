@@ -2,6 +2,7 @@
 // T-029 (US-019): the rows of the Unmatched page on the application graph: which files, reasons, order, extras group,
 // offline folders, "Play" with and without a saved position, live updates; no unmatched file on shelves and grids.
 #include "AppContext.h"
+#include "AssumeFilesProbe.h"
 #include "Clock.h"
 #include "Database.h"
 #include "FakeVolumeSource.h"
@@ -13,6 +14,7 @@
 #include "library/ScanService.h"
 #include "repositories/PlaybackStateRepository.h"
 #include "ui/HomeViewModel.h"
+#include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/UnmatchedModel.h"
 
@@ -32,6 +34,7 @@ class TestUnmatchedModel : public QObject
 private:
     std::unique_ptr<TempDataDir> m_dir;
     ManualClock m_clock;
+    AssumeFilesProbe m_files;
     std::unique_ptr<AppContext> m_context;
     QString m_disk;
     QString m_path;
@@ -80,6 +83,7 @@ private slots:
             .database = std::move(*database),
             .volumes = std::make_unique<FakeVolumeSource>(),
             .clock = &m_clock,
+            .probe = &m_files,
             .settingsFile = m_dir->configFilePath(u"makara.conf"_s),
             .subtitlesDir = m_dir->dataFilePath(u"subtitles"_s),
             .scanAddedFolders = false,
@@ -182,7 +186,8 @@ private slots:
         QTRY_VERIFY(!role(0, UnmatchedModel::AvailableRole).toBool());
         QCOMPARE(model().rowCount(), 1);
         QCOMPARE(role(0, UnmatchedModel::FolderPathRole).toString(), m_path);
-        QVERIFY(!model().play(file));
+        QVERIFY(model().play(file)); // asks for the disk
+        QCOMPARE(m_context->playGate().state(), u"waiting"_s);
         QCOMPARE(m_context->router().currentPage(), Router::Page::Home);
     }
 

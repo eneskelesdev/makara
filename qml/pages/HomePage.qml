@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Makara
 
@@ -8,11 +10,13 @@ import Makara
 //   home       the featured item (Hero, full width under the transparent top bar), "Continue watching" (hidden while
 //              empty; a card plays at once, its menu has details / watched / remove) and "Recently added"
 // Without a TMDB key (none stored, no MAKARA_TMDB_API_KEY) a warning banner with "Go to Settings" sits under the top
-// bar (s02-home #nokey, US-001); the app keeps working. The header slot keeps the full-width notices and the hero.
+// bar (s02-home #nokey, US-001); the app keeps working. Below it one strip per disk that is not connected (can be
+// closed, US-021) or whose ID is on several disks (US-033, "Details" opens Settings > Library). The header slot keeps the full-width notices and the hero.
 AppPage {
     id: page
 
     readonly property alias noKeyBanner: noKeyBanner
+    readonly property alias diskBanners: diskBanners
     readonly property alias hero: hero
     readonly property alias setupView: setupView
     readonly property alias scanCard: scanCard
@@ -29,7 +33,7 @@ AppPage {
     //% "Home"
     title: qsTrId("nav_home")
     titleVisible: false
-    transparentTopBar: page.mode === "home" && !noKeyBanner.visible
+    transparentTopBar: page.mode === "home" && !noKeyBanner.visible && diskBanners.count === 0
     header: [
         Banner {
             id: noKeyBanner
@@ -48,6 +52,52 @@ AppPage {
             // TmdbSettings without an AppContext (tools, QML loaded on its own).
             visible: !!TmdbSettings && TmdbSettings.loaded && !TmdbSettings.hasKey
             onActionTriggered: Router.openSettings("tmdb")
+        },
+        Column {
+            width: page.width
+            visible: diskBanners.count > 0
+
+            Repeater {
+                id: diskBanners
+
+                model: Library ? Library.banners : null
+
+                Banner {
+                    id: diskBanner
+
+                    required property int index
+                    required property string diskName
+                    required property bool duplicate
+                    readonly property string message: {
+                        if (diskBanner.duplicate)
+                            //% "Disk ID found on more than one disk: %1. Affected folders are kept offline for safety."
+                            return qsTrId("banner_uuid");
+                        //% "%1 is not connected. Items on this disk are dimmed; connect the disk to play them."
+                        return qsTrId("banner_offline");
+                    }
+
+                    objectName: "diskBanner"
+                    width: page.width
+                    horizontalPadding: page.gutter
+                    kind: diskBanner.duplicate ? "error" : "info"
+                    iconName: diskBanner.duplicate ? "triangle-alert" : "unplug"
+                    text: diskBanner.message.arg(Fmt.bold(diskBanner.diskName))
+                    textFormat: Text.StyledText
+                    plainText: diskBanner.message.arg(diskBanner.diskName)
+                    //% "Details"
+                    actionText: diskBanner.duplicate ? qsTrId("details") : ""
+                    closable: !diskBanner.duplicate
+                    onActionTriggered: Router.openSettings("library")
+                    onDismissed: {
+                        // The keyboard goes on behind the strip.
+                        const next = diskBanner.closeButton.activeFocus ? diskBanner.closeButton.nextItemInFocusChain() :
+                                                                          null;
+                        Library.banners.dismiss(diskBanner.index);
+                        if (next)
+                            next.forceActiveFocus(Qt.TabFocusReason);
+                    }
+                }
+            }
         },
         Hero {
             id: hero
@@ -111,10 +161,10 @@ AppPage {
         model: Library ? Library.continueModel : null
         onActivated: index => Library.playContinue(index)
         onContextMenuRequested: (index, item, x, y) => {
-                                    const model = Library.continueModel;
-                                    continueMenu.key = model.data(model.index(index, 0), ContinueShelfModel.KeyRole);
-                                    continueMenu.popup(item, x, y);
-                                }
+            const model = Library.continueModel;
+            continueMenu.key = model.data(model.index(index, 0), ContinueShelfModel.KeyRole);
+            continueMenu.popup(item, x, y);
+        }
     }
 
     ContextMenu {
@@ -147,13 +197,13 @@ AppPage {
             }
         ]
         onTriggered: actionId => {
-                         if (actionId === "details")
-                         Library.openContinueDetails(continueMenu.key);
-                         else if (actionId === "watched")
-                         Library.markContinueWatched(continueMenu.key);
-                         else
-                         Library.removeFromContinue(continueMenu.key);
-                     }
+            if (actionId === "details")
+            Library.openContinueDetails(continueMenu.key);
+            else if (actionId === "watched")
+            Library.markContinueWatched(continueMenu.key);
+            else
+            Library.removeFromContinue(continueMenu.key);
+        }
     }
 
     // Full width: the posters start at the gutter and scroll to the window edges.

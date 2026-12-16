@@ -178,20 +178,20 @@ private slots:
         QVERIFY2(one != two, qPrintable(one));
         for (int n : {0, 1, 2, 5, 21, 1000}) {
             const QString text = qtTrId(key.constData(), n);
-            QVERIFY2(text.contains(QString::number(n)) && !text.contains(QStringLiteral("%n")) && text != id,
+            QVERIFY2(text.contains(QLocale().toString(n)) && !text.contains(QLatin1Char('%')) && text != id,
                      qPrintable(QStringLiteral("en n=%1: %2").arg(n).arg(text)));
             // English: only n == 1 is singular.
-            QCOMPARE(text == QString(one).replace(QStringLiteral("1"), QString::number(n)), n == 1);
+            QCOMPARE(text == QString(one).replace(QStringLiteral("1"), QLocale().toString(n)), n == 1);
         }
 
         manager.setLanguage(QStringLiteral("tr"));
         const QString trOne = qtTrId(key.constData(), 1);
         for (int n : {0, 1, 2, 5, 21, 1000}) {
             const QString text = qtTrId(key.constData(), n);
-            QVERIFY2(text.contains(QString::number(n)) && !text.contains(QStringLiteral("%n")) && text != id,
+            QVERIFY2(text.contains(QLocale().toString(n)) && !text.contains(QLatin1Char('%')) && text != id,
                      qPrintable(QStringLiteral("tr n=%1: %2").arg(n).arg(text)));
             // Turkish has a single form: only the number differs.
-            QCOMPARE(text, QString(trOne).replace(QStringLiteral("1"), QString::number(n)));
+            QCOMPARE(text, QString(trOne).replace(QStringLiteral("1"), QLocale().toString(n)));
         }
         QVERIFY2(trOne != one, qPrintable(trOne)); // really the Turkish catalog
     }
@@ -208,6 +208,11 @@ private slots:
         QCOMPARE(qtTrId("ep_count", 0), QStringLiteral("0 episodes"));
         QCOMPARE(qtTrId("ep_count", 1), QStringLiteral("1 episode"));
         QCOMPARE(qtTrId("ep_count", 3), QStringLiteral("3 episodes"));
+        QCOMPARE(qtTrId("movie_count", 1), QStringLiteral("1 movie"));
+        QCOMPARE(qtTrId("movie_count", 1234), QStringLiteral("1,234 movies")); // group separator (NFR-13)
+        manager.setLanguage(QStringLiteral("tr"));
+        QCOMPARE(qtTrId("movie_count", 1), QStringLiteral("1 film"));
+        QCOMPARE(qtTrId("movie_count", 1234), QStringLiteral("1.234 film"));
     }
 
     // A Turkish catalog that cannot be loaded at all must not leave IDs on screen: English is shown.

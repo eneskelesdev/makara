@@ -2,8 +2,9 @@
 #pragma once
 
 #include "library/LibraryQueries.h"
-#include "library/ScanService.h"   // ScanState (property type)
-#include "ui/ContinueShelfModel.h" // complete types for the model properties
+#include "library/ScanService.h" // ScanState (property type)
+#include "ui/BannerModel.h"      // complete types for the model properties
+#include "ui/ContinueShelfModel.h"
 #include "ui/RecentShelfModel.h"
 
 #include <QObject>
@@ -13,6 +14,7 @@
 class Database;
 class FolderService;
 class MatchService;
+class PlayGate;
 class Router;
 class WatchStateService;
 
@@ -65,6 +67,7 @@ public:
 //   homeHero: the item watched last ("Continue watching"), without one the first "Recently added" item
 //   continueModel: "Continue watching", 20 cards (LibraryQueries::continueWatching)
 //   recentModel: "Recently added", 20 items (LibraryQueries::recentlyAdded)
+//   banners: notices about disks that are not connected or share their ID (BannerModel)
 //   scanState / scanning: the library scan (ScanService), for the progress card and the top bar's pill
 //   itemCount: shelf items in the library ("N items added so far")
 //   hasFolders: there is a library folder, connected or not. In "setup" mode: nothing in them belongs on a shelf
@@ -83,6 +86,7 @@ class HomeViewModel : public QObject
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(ScanState scanState READ scanState NOTIFY scanStateChanged FINAL)
     Q_PROPERTY(HomeHero homeHero READ homeHero NOTIFY homeHeroChanged FINAL)
+    Q_PROPERTY(BannerModel *banners READ banners CONSTANT FINAL)
     Q_PROPERTY(ContinueShelfModel *continueModel READ continueModel CONSTANT FINAL)
     Q_PROPERTY(RecentShelfModel *recentModel READ recentModel CONSTANT FINAL)
 
@@ -95,8 +99,8 @@ public:
     };
 
     HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                  WatchStateService &watchState, Router &router, const QString &imagesDir, Options options,
-                  QObject *parent = nullptr);
+                  WatchStateService &watchState, Router &router, PlayGate &gate, const QString &imagesDir,
+                  Options options, QObject *parent = nullptr);
     ~HomeViewModel() override;
 
     HomeViewModel(const HomeViewModel &) = delete;
@@ -111,6 +115,7 @@ public:
     [[nodiscard]] bool scanning() const;
     [[nodiscard]] ScanState scanState() const;
     [[nodiscard]] HomeHero homeHero() const { return m_hero; }
+    [[nodiscard]] BannerModel *banners() const { return m_banners; }
     [[nodiscard]] ContinueShelfModel *continueModel() const { return m_continue; }
     [[nodiscard]] RecentShelfModel *recentModel() const { return m_recent; }
 
@@ -150,14 +155,15 @@ private:
     [[nodiscard]] HomeHero continueHero(const ContinueShelfModel::Row &row) const;
     [[nodiscard]] HomeHero recentHero(const ShelfItem &item) const;
     bool openDetails(ShelfItem::Kind kind, qint64 itemId);
-    bool play(const PlayableFile &file, double position);
 
     FolderService &m_folders;
     ScanService &m_scans;
     WatchStateService &m_watchState;
     Router &m_router;
+    PlayGate &m_gate;
     Options m_options;
     LibraryQueries m_queries;
+    BannerModel *m_banners;
     ContinueShelfModel *m_continue;
     RecentShelfModel *m_recent;
     QTimer m_refreshTimer;

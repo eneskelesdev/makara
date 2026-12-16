@@ -140,6 +140,44 @@ private slots:
                  (QStringList{QStringLiteral("/"), QStringLiteral("/media/u/USB")}));
     }
 
+    // T-050: the mount holding the path decides, not the ones above or beside it.
+    void temporaryLocations_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::addColumn<bool>("temporary");
+        QTest::newRow("tmpfs") << QStringLiteral("/tmp/Filmler") << true;
+        QTest::newRow("tmpfs mount point") << QStringLiteral("/tmp") << true;
+        QTest::newRow("gvfs share") << QStringLiteral("/run/user/1000/gvfs/smb-share:server=nas,share=film/Dram")
+                                    << true;
+        QTest::newRow("home") << QStringLiteral("/home/u/Filmler") << false;
+        QTest::newRow("similar name") << QStringLiteral("/tmp2/Filmler") << false;
+        QTest::newRow("external disk") << QStringLiteral("/media/u/Arsiv/Filmler") << false;
+        QTest::newRow("disk mounted below tmpfs") << QStringLiteral("/tmp/disk/Filmler") << false;
+        QTest::newRow("disk mounted over tmpfs") << QStringLiteral("/mnt/x/Filmler") << false;
+        QTest::newRow("mounted network share") << QStringLiteral("/mnt/nas/Filmler") << false;
+    }
+    void temporaryLocations()
+    {
+        QFETCH(QString, path);
+        const QList<MountInfoEntry> entries =
+            MountInfoParser::parse(QStringLiteral("1 0 8:2 / / rw - ext4 /dev/sda2 rw\n"
+                                                  "2 1 0:40 / /tmp rw - tmpfs tmpfs rw\n"
+                                                  "3 1 0:50 / /run/user/1000 rw - tmpfs tmpfs rw\n"
+                                                  "4 3 0:51 / /run/user/1000/gvfs rw - fuse.gvfsd-fuse gvfsd-fuse rw\n"
+                                                  "5 1 8:17 / /media/u/Arsiv rw - ext4 /dev/sdb1 rw\n"
+                                                  "6 2 8:33 / /tmp/disk rw - ext4 /dev/sdc1 rw\n"
+                                                  "7 1 0:60 / /mnt/x rw - tmpfs tmpfs rw\n"
+                                                  "8 7 8:49 / /mnt/x rw - ext4 /dev/sdd1 rw\n"
+                                                  "9 1 0:70 / /mnt/nas rw - cifs //nas/film rw\n"));
+        QCOMPARE(entries.size(), 9);
+        QTEST(MountInfoParser::isTemporaryLocation(path, entries), "temporary");
+    }
+
+    void noMountTableIsNotTemporary()
+    {
+        QVERIFY(!MountInfoParser::isTemporaryLocation(QStringLiteral("/tmp/Filmler"), {}));
+    }
+
     void systemFsTypes_data()
     {
         QTest::addColumn<QString>("fsType");

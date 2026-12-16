@@ -5,6 +5,7 @@
 // file; out-of-range / empty calls are harmless; an unreachable folder keeps its items on the shelf (US-021 rule);
 // a library whose folders hold nothing displayable (only unmatched files, or no video at all) and what Home shows then.
 #include "AppContext.h"
+#include "AssumeFilesProbe.h"
 #include "Clock.h"
 #include "Database.h"
 #include "FakeTmdbServer.h"
@@ -70,6 +71,7 @@ class TestLibraryHomeQa : public QObject
 private:
     std::unique_ptr<TempDataDir> m_dir;
     ManualClock m_clock;
+    AssumeFilesProbe m_files;
     std::unique_ptr<FakeTmdbServer> m_server;
     std::unique_ptr<AppContext> m_context;
 
@@ -94,7 +96,7 @@ private:
             .database = std::move(*database),
             .volumes = std::make_unique<FakeVolumeSource>(),
             .clock = &m_clock,
-            .probe = nullptr,
+            .probe = &m_files,
             .settingsFile = m_dir->configFilePath(u"makara.conf"_s),
             .subtitlesDir = m_dir->dataFilePath(u"subtitles"_s),
             .scanBatchSize = 2,

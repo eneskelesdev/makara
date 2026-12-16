@@ -21,8 +21,19 @@ Column {
     readonly property alias removeDialog: removeDialog
     readonly property alias addButton: addButton
 
-    // FolderDialog result (file:// URL) -> Folders; errors are shown under the add button.
+    readonly property alias temporaryDialog: temporaryDialog
+
+    // FolderDialog result (file:// URL) -> Folders, after a question if the location does not last; errors are shown
+    // under the add button.
     function addFolderUrl(url: url) {
+        section.errorText = "";
+        if (Folders.isTemporaryUrl(url))
+            temporaryDialog.ask(url);
+        else
+            section.addNow(url);
+    }
+
+    function addNow(url: url) {
         section.errorText = Folders.addFromUrl(url);
     }
 
@@ -125,15 +136,37 @@ Column {
         }
     }
 
-    AppButton {
-        id: addButton
+    Row {
+        spacing: Theme.space3
 
-        objectName: "addFolderButton"
-        variant: "primary"
-        iconName: "folder-plus"
-        //% "Add library folder"
-        text: qsTrId("add_folder")
-        onClicked: folderDialog.open()
+        AppButton {
+            id: addButton
+
+            objectName: "addFolderButton"
+            variant: "primary"
+            iconName: "folder-plus"
+            //% "Add library folder"
+            text: qsTrId("add_folder")
+            onClicked: folderDialog.open()
+        }
+
+        AppButton {
+            objectName: "rescanButton"
+            variant: "secondary"
+            iconName: "rotate-ccw"
+            visible: folderRepeater.count > 0
+            loading: Scanner.scanState.running
+            text: {
+                Fmt.revision;
+                const scan = Scanner.scanState;
+                if (scan.running && scan.total > 0)
+                //% "%1 / %2 files"
+                return qsTrId("scan_progress").arg(Fmt.count(scan.done)).arg(Fmt.count(scan.total));
+                //% "Rescan"
+                return qsTrId("rescan");
+            }
+            onClicked: Scanner.rescanAll()
+        }
     }
 
     // Input error style (docs/03-design.md): icon + coral text, announced as an alert.
@@ -348,7 +381,7 @@ Column {
 
                     AppText {
                         objectName: "itemCount"
-                        //% "%n items"
+                        //% "%Ln items"
                         text: qsTrId("item_count", row.itemCount)
                         color: Theme.colorTextTertiary
                         font.pixelSize: Theme.typeCaptionSize
@@ -450,6 +483,7 @@ Column {
                     iconName: "info"
                     //% "Details"
                     text: qsTrId("details")
+                    Accessible.name: [text, row.name].join(": ") // i18n-allow: separator
                     ghost: true
                     highlighted: row.expanded
                     onClicked: section.expandedFolderId = row.expanded ? -1 : row.folderId
@@ -460,6 +494,7 @@ Column {
                     iconName: "trash-2"
                     //% "Remove"
                     text: qsTrId("remove")
+                    Accessible.name: [text, row.name].join(": ") // i18n-allow: separator
                     ghost: true
                     onClicked: section.confirmRemove(row.folderId, row.name, row.itemCount)
                 }
@@ -474,6 +509,12 @@ Column {
         //% "Add library folder"
         title: qsTrId("add_folder")
         onAccepted: section.addFolderUrl(folderDialog.selectedFolder)
+    }
+
+    TemporaryLocationDialog {
+        id: temporaryDialog
+
+        onAccepted: section.addNow(temporaryDialog.folderUrl)
     }
 
     // Destructive confirmation (S-08 "lib-remove"); AppDialog puts the focus on Cancel first.
@@ -498,8 +539,8 @@ Column {
             Layout.fillWidth: true
             text: {
                 Fmt.revision;
-                //% "The %1 items in this folder and their watch history will be removed from the library."
-                return qsTrId("dlg_remove_text").arg(Fmt.count(removeDialog.itemCount));
+                //% "The %Ln items in this folder and their watch history will be removed from the library."
+                return qsTrId("dlg_remove_text", removeDialog.itemCount);
             }
             color: Theme.colorTextSecondary
             wrapMode: Text.Wrap

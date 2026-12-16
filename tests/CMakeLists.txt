@@ -34,6 +34,7 @@ add_library(makara_test_isolation OBJECT support/DirectRunIsolation.cpp)
 add_library(makara_qml_test_support STATIC
     support/QmlTestEnvironment.cpp
     support/QmlTestEnvironment.h
+    support/AssumeFilesProbe.h
     support/TestAppContext.cpp
     support/TestAppContext.h
 )
@@ -857,6 +858,34 @@ target_compile_options(tst_unmatched_model PRIVATE -Wno-missing-field-initialize
 makara_add_qml_test(NAME tst_UnmatchedPage QML_FILE qml/tst_UnmatchedPage.qml)
 # T-030: the "Fix match" dialog: form, search states, apply to a movie and a series group, cancel, keyboard, fit.
 makara_add_qml_test(NAME tst_FixMatchDialog QML_FILE qml/tst_FixMatchDialog.qml)
+# T-032: disks that are not connected or share their ID: Home's strips, veil and badges on every browsing surface.
+makara_add_qml_test(NAME tst_OfflinePresentation QML_FILE qml/tst_OfflinePresentation.qml)
+# T-033: "Play" of a file whose disk is not connected or that is gone: the gate, its two dialogs in the shell.
+makara_add_test(NAME tst_play_gate
+    SOURCES integration/tst_play_gate.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_InsertDiskDialog QML_FILE qml/tst_InsertDiskDialog.qml)
+# T-034: a disk that comes back is scanned (same or another path, after a restart), no TMDB requests for known items.
+makara_add_test(NAME tst_remount_scan
+    SOURCES integration/tst_remount_scan.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+# T-034: the disk goes away during playback: position and tracks stored, the dialog, "Resume" when it is back.
+makara_add_test(NAME tst_disk_loss
+    SOURCES integration/tst_disk_loss.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_DiskLostDialog QML_FILE qml/tst_DiskLostDialog.qml)
+# T-035: Settings > About: the component list of THIRD_PARTY.md, TMDB's logo and sentence, version, licence, fit.
+makara_add_test(NAME tst_about_info SOURCES unit/tst_about_info.cpp LABELS unit LIBS makara_services)
+target_compile_definitions(tst_about_info PRIVATE MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+makara_add_qml_test(NAME tst_AboutSection QML_FILE qml/tst_AboutSection.qml)
+# T-036: every screen, state and dialog in Turkish and English at 1024 x 640: nothing cut off, every text switches.
+makara_add_qml_test(NAME tst_LayoutAudit QML_FILE qml/tst_LayoutAudit.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

@@ -1034,7 +1034,7 @@ olabilir, ama kurucu AppContext'e bağlı olmamalı).
     `Scanner.rescanAll()`); tarama durumu da orada (`Scanner.scanState`, ana sayfa için `Library.scanState`).
 16. (v1.1) GNOME Dosyalar'ın (gvfs) bağladığı SMB/NFS paylaşımları ve `/tmp` altındaki klasörler sistem diskinin kimliğiyle
     (uuid modu) kaydolur; paylaşım gidince klasör `MissingOnDisk` olur ve kayıtları korunur (yalnız `Online` klasörde
-    "Bulunamadı" değerlendirilir). Doğru "yolla tanıma" için paylaşım fstab/`mount.cifs` ile bağlanmalıdır (Batch 2 raporu).
+    "Bulunamadı" değerlendirilir). Eklemeden önce kullanıcıya sorulur (T-050). Doğru "yolla tanıma" için paylaşım fstab/`mount.cifs` ile bağlanmalıdır (Batch 2 raporu).
 17. (v1.1) `PlaybackSession` (T-026) klasör durumunu `FolderLocator`'ı yeniden çağırarak değil `FolderService`'ten
     (`folder(id)`, `statusChanged`) okur; FolderService durumun tek sahibidir.
 18. (v1.2) UTF-8 olmayan ya da U+FEFF ile başlayan adlı dosyalar kütüphaneye alınmaz, yalnız `makara.scan` uyarısı

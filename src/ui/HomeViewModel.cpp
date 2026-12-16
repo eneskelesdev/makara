@@ -5,24 +5,24 @@
 #include "library/MatchService.h"
 #include "library/WatchStateService.h"
 #include "ui/LibraryPresentation.h"
-#include "ui/PlayRequest.h"
+#include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/UiLog.h"
-
-#include <QDir>
 
 using namespace Qt::StringLiterals;
 
 HomeViewModel::HomeViewModel(Database &database, FolderService &folders, ScanService &scans, MatchService &matches,
-                             WatchStateService &watchState, Router &router, const QString &imagesDir, Options options,
-                             QObject *parent)
+                             WatchStateService &watchState, Router &router, PlayGate &gate, const QString &imagesDir,
+                             Options options, QObject *parent)
     : QObject(parent)
     , m_folders(folders)
     , m_scans(scans)
     , m_watchState(watchState)
     , m_router(router)
+    , m_gate(gate)
     , m_options(options)
     , m_queries(database)
+    , m_banners(new BannerModel(folders, this))
     , m_continue(new ContinueShelfModel(imagesDir, this))
     , m_recent(new RecentShelfModel(imagesDir, this))
 {
@@ -108,6 +108,9 @@ void HomeViewModel::refresh()
         qCWarning(lcUi) << "home: cannot read the library:" << error.detail;
         return;
     }
+    for (ShelfItem &item : *items) {
+        item.available = LibraryPresentation::anyOnline(m_folders, item.folderIds);
+    }
     m_recent->setItems(*items);
 
     QList<ContinueShelfModel::Row> cards;
@@ -174,6 +177,7 @@ HomeHero HomeViewModel::recentHero(const ShelfItem &item) const
     hero.year = item.year.value_or(0);
     hero.overview = item.overview;
     hero.backdropUrl = m_recent->imageUrl(item.backdropFile);
+    hero.available = item.available;
     if (item.kind == ShelfItem::Kind::Series && !item.pending) {
         // Removed from "Continue watching", but "Play" still knows where it was left.
         const auto next = m_queries.nextEpisode(item.itemId, LibraryPresentation::onlineFolders(m_folders));
@@ -241,7 +245,7 @@ bool HomeViewModel::openHeroDetails()
 bool HomeViewModel::playContinue(int row)
 {
     const QList<ContinueShelfModel::Row> &rows = m_continue->rows();
-    return row >= 0 && row < rows.size() && play(rows.at(row).item.file, rows.at(row).item.positionS);
+    return row >= 0 && row < rows.size() && m_gate.play(rows.at(row).item.file, rows.at(row).item.positionS);
 }
 
 bool HomeViewModel::playHero()
@@ -259,7 +263,8 @@ bool HomeViewModel::playHero()
         const auto next = m_queries.nextEpisode(item.itemId, online);
         if (next && *next && (*next)->resumePosition() > 0.0) {
             const EpisodeRow &row = **next;
-            return play({.fileId = row.fileId, .folderId = row.folderId, .relPath = row.relPath}, row.resumePosition());
+            return m_gate.play({.fileId = row.fileId, .folderId = row.folderId, .relPath = row.relPath},
+                               row.resumePosition());
         }
     }
     const auto file = m_queries.firstPlayable(item, online);
@@ -267,20 +272,5 @@ bool HomeViewModel::playHero()
         qCWarning(lcUi) << "home: cannot find a file to play:" << file.error().detail;
         return false;
     }
-    return *file && play(**file, 0.0);
-}
-
-bool HomeViewModel::play(const PlayableFile &file, double position)
-{
-    const std::optional<FolderInfo> folder = m_folders.folder(file.folderId);
-    if (!folder) {
-        return false;
-    }
-    // An offline folder's file fails in the player for now; T-033 asks for the disk first.
-    m_router.play({.fileId = file.fileId,
-                   .mode = position > 0.0 ? PlayRequest::Mode::Resume : PlayRequest::Mode::Start,
-                   .filePath = QDir(folder->absPath).filePath(file.relPath),
-                   .startSeconds = position,
-                   .title = m_queries.playTitle(file.fileId).value_or(QString())});
-    return true;
+    return *file && m_gate.play(**file, 0.0);
 }

@@ -5,7 +5,8 @@ import Makara
 
 // Radio option row (proto.css .radio-row; S-10 "radio satırı"): bordered row with a radio circle, a semibold label
 // and an optional caption below it. The checked row gets the accent border and accent-subtle background. Clicking or
-// Space / Enter emits clicked(); the owner sets `checked` (one choice per group, e.g. GeneralSection's languages).
+// Space / Enter emits clicked(); the owner sets `checked` (one choice per
+// RadioGroup, whose only Tab stop is the checked row).
 ControlBase {
     id: row
 
@@ -13,6 +14,7 @@ ControlBase {
     property string description: ""
     property bool checked: false
 
+    focusPolicy: row.checked ? Qt.TabFocus : Qt.NoFocus
     implicitHeight: layout.implicitHeight + row.topPadding + row.bottomPadding
     leftPadding: Theme.radioRowPaddingH
     rightPadding: Theme.radioRowPaddingH
@@ -87,6 +89,7 @@ ControlBase {
                 visible: row.description !== ""
                 color: Theme.colorTextTertiary
                 font.pixelSize: Theme.typeCaptionSize
+                wrapMode: Text.Wrap
             }
         }
     }

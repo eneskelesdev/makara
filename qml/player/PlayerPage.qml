@@ -29,12 +29,14 @@ FocusScope {
     property string noticeAction: ""
     // The host shows something that belongs to the controls (a dialog): they stay.
     property bool controlsPinned: false
+    // The host's dialog says why playback ended (its disk is gone): no controls, no keys.
+    property bool interrupted: false
     // Pointer rest after which the controls hide (tests shorten it).
     property int hideDelay: Theme.playerHideDelay
     readonly property SpeedMenu speedMenu: bottomBar.speedMenu
     readonly property bool menuOpen: page.speedMenu.visible
     readonly property bool panelOpen: trackPanel.open
-    readonly property bool controlsVisible: !Player.failed && (d.recentlyMoved || d.pinned)
+    readonly property bool controlsVisible: !Player.failed && !page.interrupted && (d.recentlyMoved || d.pinned)
 
     signal closeRequested
     signal fullScreenToggleRequested
@@ -157,7 +159,7 @@ FocusScope {
     MouseArea {
         objectName: "videoArea"
         anchors.fill: parent
-        cursorShape: page.controlsVisible || Player.failed ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: page.controlsVisible || Player.failed || page.interrupted ? Qt.ArrowCursor : Qt.BlankCursor
         onDoubleClicked: page.fullScreenToggleRequested()
     }
 
@@ -270,7 +272,7 @@ FocusScope {
 
     SubtitleDropOverlay {
         anchors.fill: parent
-        enabled: !Player.failed
+        enabled: !Player.failed && !page.interrupted
         onFileDropped: file => Player.loadSubtitle(file)
     }
 
@@ -294,7 +296,7 @@ FocusScope {
     }
 
     PlayerShortcuts {
-        enabled: !Player.failed
+        enabled: !Player.failed && !page.interrupted
         typing: trackPanel.typing
         onFullScreenToggleRequested: page.fullScreenToggleRequested()
         onEscapePressed: {

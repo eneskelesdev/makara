@@ -438,6 +438,27 @@ private slots:
         QCOMPARE(m_service->folders().first().mountPoint, fsPath(u"arsiv"_s)); // last seen, for the details
     }
 
+    // T-050: only a folder that could be added is asked about, and asking adds nothing.
+    void temporaryLocationNeedsAWarning()
+    {
+        mountArsiv();
+        m_volumes->setTemporaryPath(fsPath(u"gecici"_s));
+        const QString temporary = makeDir(u"gecici/Filmler"_s);
+        const QString normal = makeDir(u"arsiv/Filmler"_s);
+        QVERIFY(QFile::link(temporary, fsPath(u"baglanti"_s)));
+
+        QVERIFY(m_service->needsTemporaryWarning(temporary));
+        QVERIFY(m_service->needsTemporaryWarning(fsPath(u"baglanti"_s)));
+        QVERIFY(!m_service->needsTemporaryWarning(normal));
+        QVERIFY(!m_service->needsTemporaryWarning(fsPath(u"gecici/yok"_s)));
+        QVERIFY(m_service->isTemporaryUrl(QUrl::fromLocalFile(temporary)));
+        QVERIFY(!m_service->isTemporaryUrl(QUrl(u"smb://nas/film"_s)));
+        QCOMPARE(m_service->folders().size(), 0);
+
+        QVERIFY(addOk(temporary).id > 0);
+        QVERIFY(!m_service->needsTemporaryWarning(temporary)); // a duplicate: its error, no question
+    }
+
     // QML entry point: file:// URL from the FolderDialog.
     void addFromUrl()
     {

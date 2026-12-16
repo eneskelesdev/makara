@@ -28,9 +28,9 @@
         <translation>Ayarlar</translation>
     </message>
     <message id="unmatched_count" numerus="yes">
-        <source>%n unmatched files</source>
+        <source>%Ln unmatched files</source>
         <translation>
-            <numerusform>%n eşleşmeyen dosya</numerusform>
+            <numerusform>%Ln eşleşmeyen dosya</numerusform>
         </translation>
     </message>
     <message id="search_label">
@@ -342,9 +342,9 @@
         <translation>%1 taranıyor</translation>
     </message>
     <message id="found_so_far" numerus="yes">
-        <source>%n items added so far</source>
+        <source>%Ln items added so far</source>
         <translation>
-            <numerusform>şu ana kadar %n öğe eklendi</numerusform>
+            <numerusform>şu ana kadar %Ln öğe eklendi</numerusform>
         </translation>
     </message>
     <message id="err_folder_dup">
@@ -380,27 +380,27 @@
         <translation>Yıl</translation>
     </message>
     <message id="movie_count" numerus="yes">
-        <source>%n movies</source>
+        <source>%Ln movies</source>
         <translation>
-            <numerusform>%n film</numerusform>
+            <numerusform>%Ln film</numerusform>
         </translation>
     </message>
     <message id="series_count" numerus="yes">
-        <source>%n shows</source>
+        <source>%Ln shows</source>
         <translation>
-            <numerusform>%n dizi</numerusform>
+            <numerusform>%Ln dizi</numerusform>
         </translation>
     </message>
     <message id="title_count" numerus="yes">
-        <source>%n titles</source>
+        <source>%Ln titles</source>
         <translation>
-            <numerusform>%n başlık</numerusform>
+            <numerusform>%Ln başlık</numerusform>
         </translation>
     </message>
     <message id="season_count" numerus="yes">
-        <source>%n seasons</source>
+        <source>%Ln seasons</source>
         <translation>
-            <numerusform>%n sezon</numerusform>
+            <numerusform>%Ln sezon</numerusform>
         </translation>
     </message>
     <message id="search_results_for">
@@ -480,9 +480,9 @@
         <translation>Özel bölümler</translation>
     </message>
     <message id="ep_count" numerus="yes">
-        <source>%n episodes</source>
+        <source>%Ln episodes</source>
         <translation>
-            <numerusform>%n bölüm</numerusform>
+            <numerusform>%Ln bölüm</numerusform>
         </translation>
     </message>
     <message id="season_actions">
@@ -548,6 +548,10 @@
     <message id="dlg_disk_lost_text">
         <source>%1 was removed or lost connection. Your position was saved: %2.</source>
         <translation>%1 çıkarıldı ya da bağlantısı koptu. Kaldığın yer kaydedildi: %2.</translation>
+    </message>
+    <message id="dlg_disk_lost_text_no_position">
+        <source>%1 was removed or lost connection.</source>
+        <translation>%1 çıkarıldı ya da bağlantısı koptu.</translation>
     </message>
     <message id="player_label">
         <source>Video player</source>
@@ -814,9 +818,9 @@
         <translation>Altyazı aramak için Ayarlar &gt; Altyazılar bölümünden hesap bilgilerini gir.</translation>
     </message>
     <message id="file_count" numerus="yes">
-        <source>%n files</source>
+        <source>%Ln files</source>
         <translation>
-            <numerusform>%n dosya</numerusform>
+            <numerusform>%Ln dosya</numerusform>
         </translation>
     </message>
     <message id="unmatched_lead">
@@ -928,9 +932,9 @@
         <translation>Yolla tanınıyor</translation>
     </message>
     <message id="item_count" numerus="yes">
-        <source>%n items</source>
+        <source>%Ln items</source>
         <translation>
-            <numerusform>%n öğe</numerusform>
+            <numerusform>%Ln öğe</numerusform>
         </translation>
     </message>
     <message id="path_updated">
@@ -981,13 +985,27 @@
         <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
         <translation>%1 öğenin kaydı ve izleme geçmişi kalıcı olarak silinecek. Diskteki dosyalara dokunulmaz.</translation>
     </message>
+    <message id="dlg_temp_title">
+        <source>This location isn’t permanent</source>
+        <translation>Bu konum kalıcı değil</translation>
+    </message>
+    <message id="dlg_temp_add">
+        <source>Add anyway</source>
+        <translation>Yine de ekle</translation>
+    </message>
+    <message id="dlg_temp_text">
+        <source>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</source>
+        <translation>Bu klasör, yeniden başlatmada ya da bağlantı kesilince kütüphanede bulunamayabilir. Yine de eklensin mi?</translation>
+    </message>
     <message id="dlg_remove_title">
         <source>Remove the “%1” folder?</source>
         <translation>“%1” klasörü kaldırılsın mı?</translation>
     </message>
-    <message id="dlg_remove_text">
-        <source>The %1 items in this folder and their watch history will be removed from the library.</source>
-        <translation>Bu klasördeki %1 öğe ve izleme kayıtları kütüphaneden kaldırılacak.</translation>
+    <message id="dlg_remove_text" numerus="yes">
+        <source>The %Ln items in this folder and their watch history will be removed from the library.</source>
+        <translation>
+            <numerusform>Bu klasördeki %Ln öğe ve izleme kayıtları kütüphaneden kaldırılacak.</numerusform>
+        </translation>
     </message>
     <message id="dlg_remove_note">
         <source>Files on disk are not deleted.</source>
@@ -1116,6 +1134,10 @@
     <message id="version">
         <source>Version</source>
         <translation>Sürüm</translation>
+    </message>
+    <message id="license_text">
+        <source>Licence text</source>
+        <translation>Lisans metni</translation>
     </message>
     <message id="data_sources">
         <source>Data sources</source>

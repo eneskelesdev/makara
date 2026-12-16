@@ -4,7 +4,7 @@
 phase: build             # idea | research | product | design | architecture | build | done
 status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 7         # build aşamasında: 1, 2, ...
+current_batch: 9         # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -27,6 +27,8 @@ current_batch: 7         # build aşamasında: 1, 2, ...
 | 5 | T-022, T-023, T-024, T-025, T-052 | approved (5/5 done), main'e merge edildi | batch-05 | — |
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
 | 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
+| 8 | T-032, T-033, T-034, T-035, T-036, T-050 | approved (6/6 done), main'e merge edildi | batch-08 | — |
+| 9 | T-037, T-038, T-039 | todo (0/3 done) | batch-09 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -34,7 +36,7 @@ current_batch: 7         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-15. `batch-07` dalı (main'den, batch-06 merge'ünden sonra).
+Son güncelleme: 2026-12-16. `batch-09` dalı (main'den, batch-08 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
@@ -62,6 +64,17 @@ Son güncelleme: 2026-12-15. `batch-07` dalı (main'den, batch-06 merge'ünden s
   bakacağı: gerçek TMDB ile bir film ve bir dizi düzelt. Sıradaki: T-031 (batch 7'nin sonuncusu).
 - **T-031 done** (2026-12-15; `batch-07`, tüm testler geçti, lint temiz; dil değişince bilgilerin yenilenmesi). Batch 7
   onaylandı, main'e merge edildi. Sıradaki: batch 8 (`batch-08` dalı main'den açılacak), T-032. Kullanıcının bakacağı: gerçek TMDB ile dil değişimi.
+- **T-032 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; ana sayfa disk şeritleri, çevrimdışı görünüm).
+  Kullanıcının bakacağı: gerçek diski çıkarıp takmak. Sıradaki: T-033.
+- **T-033 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; "Diski takın" ve "Dosya bulunamadı" pencereleri, `PlayGate`).
+  Kullanıcının bakacağı: disk çıkıkken film oynatmayı dene, diski tak (≤5 sn'de başlamalı). Sıradaki: T-034.
+- **T-034 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; disk takılınca otomatik tarama, oynarken disk kopması,
+  Ayarlar'da "Yeniden tara"). Kullanıcının bakacağı: film oynarken gerçek diski çek, sonra tak. Sıradaki: T-035.
+- **T-035 done** (2026-12-16; `batch-08`, tüm testler geçti, lint temiz; Ayarlar > Hakkında). Sıradaki: T-036.
+- **T-036 done** (2026-12-16; `batch-08`, 143 test geçti, lint temiz; iki dilde yerleşim ve dil denetimi, QML yalnızca
+  bytecode). Elle: ekranları iki dilde 1024×640 ve 1920×1080'de gez. Sıradaki: T-050.
+- **T-050 done** (2026-12-16; `batch-08`, 143 test geçti, lint temiz; kalıcı olmayan konumdan klasör eklenirken uyarı).
+  **Batch 8 onaylandı, main'e merge edildi**; sıradaki: `batch-09` dalı (main'den), T-037 (başlanmadı).
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).

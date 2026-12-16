@@ -33,8 +33,14 @@ public:
 
     // FakeVolumeSource: mount a block device file system / remove the topmost mount on a mount point / remove all.
     Q_INVOKABLE void mount(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
+    // A second device with the same UUID (a cloned disk, US-033).
+    Q_INVOKABLE void mountClone(const QString &uuid, const QString &mountPoint, const QString &label = {}) const;
     Q_INVOKABLE bool unmount(const QString &mountPoint) const;
     Q_INVOKABLE void clearVolumes() const;
+    // `absPath` and everything below it is on a file system that does not last ("" = nothing is; T-050).
+    Q_INVOKABLE void setTemporaryPath(const QString &absPath) const;
+    // Library files need not exist: "Play" finds them all, except those named here (absolute path; T-033).
+    Q_INVOKABLE void setFileMissing(const QString &absPath, bool missing) const;
 
     // Inserts `count` media file rows into the folder (item count in the list and the remove dialog).
     Q_INVOKABLE bool addMediaFiles(qint64 folderId, int count) const;

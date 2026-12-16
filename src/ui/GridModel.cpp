@@ -72,7 +72,7 @@ QVariant GridModel::data(const QModelIndex &index, int role) const
     case ProgressRole:
         return grid.item.progress;
     case AvailableRole:
-        return LibraryPresentation::anyOnline(m_folders, grid.folderIds);
+        return LibraryPresentation::anyOnline(m_folders, grid.item.folderIds);
     case MatchPendingRole:
         return grid.item.pending;
     default:
@@ -271,7 +271,7 @@ void GridModel::onFolderStatusChanged(qint64 folderId)
         }
     };
     for (int row = 0; row < m_items.size(); ++row) {
-        if (m_items.at(row).folderIds.contains(folderId)) {
+        if (m_items.at(row).item.folderIds.contains(folderId)) {
             if (first < 0) {
                 first = row;
             }

@@ -5,6 +5,7 @@
 
 #include "app/AppContext.h"
 #include "platform/AppPaths.h"
+#include "ui/AboutInfo.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
@@ -13,6 +14,7 @@
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/MovieDetailModel.h"
+#include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
 #include "ui/TmdbSettingsViewModel.h"
@@ -29,6 +31,25 @@ struct TrackListModelRegistration
     Q_GADGET
     QML_FOREIGN(TrackListModel)
     QML_NAMED_ELEMENT(TrackListModel)
+};
+
+struct ThirdPartyComponentRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(ThirdPartyComponent)
+    QML_VALUE_TYPE(thirdPartyComponent)
+};
+
+// Singleton `About`: version, licence and components for Settings > About (AboutInfo), one per engine.
+struct AboutRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(AboutInfo)
+    QML_NAMED_ELEMENT(About)
+    QML_SINGLETON
+
+public:
+    static AboutInfo *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/) { return new AboutInfo(); }
 };
 
 // Singleton `Launch`: the LaunchContext main.cpp installed, or an empty one (QML tests, tools).
@@ -126,6 +147,15 @@ struct ContinueShelfModelRegistration
     QML_FOREIGN(ContinueShelfModel)
     QML_NAMED_ELEMENT(ContinueShelfModel)
     QML_UNCREATABLE("ContinueShelfModel is provided by Library.continueModel")
+};
+
+// `Library.banners` (roles: duplicate, diskName).
+struct BannerModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(BannerModel)
+    QML_NAMED_ELEMENT(BannerModel)
+    QML_UNCREATABLE("BannerModel is provided by Library.banners")
 };
 
 struct RecentShelfModelRegistration
@@ -229,6 +259,27 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->fixMatch(), QJSEngine::CppOwnership);
         return &context->fixMatch();
+    }
+};
+
+// Singleton `PlayGate`: the dialogs shown instead of the player (disk not connected, file not found). There is none
+// without an AppContext.
+struct PlayGateSingletonRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(PlayGate)
+    QML_NAMED_ELEMENT(PlayGate)
+    QML_SINGLETON
+
+public:
+    static PlayGate *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->playGate(), QJSEngine::CppOwnership);
+        return &context->playGate();
     }
 };
 

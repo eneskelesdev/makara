@@ -107,7 +107,7 @@ Item {
             verify(flick.contentHeight > flick.height, "six rows should not fit at 640 px (test premise)");
 
             section().addButton.forceActiveFocus(Qt.TabFocusReason);
-            const expected = [];
+            const expected = [findChild(section(), "rescanButton")];
             for (let i = 0; i < 6; ++i)
                 expected.push(part(rowAt(i), "detailsButton"), part(rowAt(i), "removeButton"));
             const hidden = [];
@@ -115,16 +115,14 @@ Item {
                 const item = expected[i];
                 keyClick(Qt.Key_Tab);
                 const focused = root.Window.activeFocusItem;
-                compare(focused, item, "Tab order: stop " + i + " should be " + item.objectName + " of row " + Math.floor(
-                            i / 2));
+                compare(focused, item, "Tab order: stop " + i + " should be " + item.objectName);
                 verify(focused.Accessible.name !== "", "no accessible name");
                 const ring = findChild(focused, "focusRing");
                 verify(ring && ring.visible, "focus ring not shown");
                 waitForRendering(shell);
                 const r = rectIn(focused, flick);
                 if (r.top < Theme.topbarHeight || r.bottom > flick.height)
-                    hidden.push("row " + Math.floor(i / 2) + " " + focused.objectName + " y " + r.top + ".."
-                                + r.bottom);
+                    hidden.push("stop " + i + " " + focused.objectName + " y " + r.top + ".." + r.bottom);
             }
             // The page must follow the keyboard focus (viewport below the top bar: topbarHeight .. flick.height).
             compare(hidden.length, 0, "focused buttons outside the visible page: " + hidden.join("; "));
@@ -143,7 +141,7 @@ Item {
             verify(flick.contentY > 0, "focusing the last row did not scroll down");
             const hidden = [];
             let previousY = flick.contentY;
-            for (let i = 0; i < 12; ++i) {
+            for (let i = 0; i < 13; ++i) {
                 keyClick(Qt.Key_Backtab);
                 waitForRendering(shell);
                 const focused = root.Window.activeFocusItem;
@@ -269,8 +267,8 @@ Item {
             const row = rowAt(0);
             compare(row.Accessible.role, Accessible.ListItem);
             compare(row.Accessible.name, "Filmler, ARSIV, " + qsTrId("st_offline"));
-            compare(part(row, "detailsButton").Accessible.name, qsTrId("details"));
-            compare(part(row, "removeButton").Accessible.name, qsTrId("remove"));
+            compare(part(row, "detailsButton").Accessible.name, qsTrId("details") + ": " + row.name);
+            compare(part(row, "removeButton").Accessible.name, qsTrId("remove") + ": " + row.name);
             s.addFolderUrl(fileUrl(TestEnv.path("yok")));
             const error = findChild(s, "addError");
             compare(error.Accessible.role, Accessible.AlertMessage);

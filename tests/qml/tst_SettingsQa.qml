@@ -158,22 +158,18 @@ Item {
             Router.openSettings("general");
             nav.forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Tab);
-            compare(root.Window.activeFocusItem, part("languageSystem"));
+            compare(root.Window.activeFocusItem, part("languageEn")); // the checked row (RadioGroup)
         }
 
         // ------------------------------------------------------------------ Keyboard on the language rows
-        function test_tabWalksLanguageRowsAndSelects() {
+        function test_arrowsWalkLanguageRowsAndSelect() {
             const rows = [part("languageSystem"), part("languageTr"), part("languageEn")];
             rows[0].forceActiveFocus(Qt.TabFocusReason);
             verify(rows[0].visualFocus);
             verify(findChild(rows[0], "focusRing").visible);
-            keyClick(Qt.Key_Tab);
+            keyClick(Qt.Key_Down);
             verify(rows[1].activeFocus);
             verify(findChild(rows[1], "focusRing").visible);
-            keyClick(Qt.Key_Tab);
-            verify(rows[2].activeFocus);
-            keyClick(Qt.Key_Backtab);
-            verify(rows[1].activeFocus);
             keyClick(Qt.Key_Return);
             compare(LanguageManager.language, "tr");
             verify(rows[1].Accessible.checked);
@@ -206,8 +202,8 @@ Item {
             LanguageManager.setLanguage("tr");
             tryCompare(status, "text", "Bağlı", 1000);
             compare(details.text, "Detaylar");
-            compare(details.Accessible.name, "Detaylar");
-            compare(remove.Accessible.name, "Kaldır");
+            compare(details.Accessible.name, "Detaylar: Filmler");
+            compare(remove.Accessible.name, "Kaldır: Filmler");
             compare(findChild(row, "itemCount").text, "3 öğe");
             compare(library().addButton.text, "Kütüphane klasörü ekle");
             compare(findChild(library(), "sectionTitle").text, "Kütüphane");

@@ -48,6 +48,9 @@ public:
     // Fixed decimals, no group separator: (23.976, 2) -> "23,98" / "23.98" (diagnostics: frame rate).
     Q_INVOKABLE QString decimal(double value, int decimals) const;
 
+    // A name from outside (disk, file) in bold inside a Text.StyledText text; its own markup characters stay text.
+    Q_INVOKABLE static QString bold(const QString &name);
+
     // QML singleton factory (qml/registration/PlatformRegistration.h): a new, engine-owned instance.
     static Fmt *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 

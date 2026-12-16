@@ -34,11 +34,13 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/EpisodeRow.qml
+        components/FileNotFoundDialog.qml
         components/FixMatchDialog.qml
         components/FocusRing.qml
         components/Hero.qml
         components/HoverShadow.qml
         components/IconButton.qml
+        components/InsertDiskDialog.qml
         components/MetaRow.qml
         components/NavTab.qml
         components/OfflineBadge.qml
@@ -46,6 +48,7 @@ qt_add_qml_module(makara_qml
         components/PosterMask.qml
         components/ProfileErrorDetails.qml
         components/ProgressLine.qml
+        components/RadioGroup.qml
         components/RadioRow.qml
         components/ResumeChoiceDialog.qml
         components/ScanProgressCard.qml
@@ -56,9 +59,11 @@ qt_add_qml_module(makara_qml
         components/Skeleton.qml
         components/SortMenu.qml
         components/Spinner.qml
+        components/TemporaryLocationDialog.qml
         components/Toast.qml
         components/TopBar.qml
         components/UnmatchedRow.qml
+        components/Wordmark.qml
         components/WatchProgress.qml
         pages/BrowsePage.qml
         pages/HomePage.qml
@@ -67,11 +72,13 @@ qt_add_qml_module(makara_qml
         pages/SeriesDetailPage.qml
         pages/SettingsPage.qml
         pages/SetupView.qml
+        pages/settings/AboutSection.qml
         pages/settings/GeneralSection.qml
         pages/settings/LibrarySection.qml
         pages/settings/TmdbSection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
+        player/DiskLostDialog.qml
         player/Osd.qml
         player/PlaybackErrorView.qml
         player/PlayerBottomBar.qml
@@ -141,6 +148,20 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg
 )
 
+# Settings > About (AboutInfo): the component list is THIRD_PARTY.md itself; TMDB's logo as TMDB publishes it.
+set_source_files_properties(${PROJECT_SOURCE_DIR}/THIRD_PARTY.md PROPERTIES QT_RESOURCE_ALIAS THIRD_PARTY.md)
+set_source_files_properties(${PROJECT_SOURCE_DIR}/assets/tmdb/tmdb-logo.svg PROPERTIES QT_RESOURCE_ALIAS tmdb-logo.svg)
+qt_add_resources(makara_qml "makara_about"
+    PREFIX "/about"
+    FILES
+        ${PROJECT_SOURCE_DIR}/THIRD_PARTY.md
+        ${PROJECT_SOURCE_DIR}/assets/tmdb/tmdb-logo.svg
+)
+
 # qmltyperegistrar includes registration headers by file name.
 target_include_directories(makara_qml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/registration")
 target_link_libraries(makara_qml PUBLIC makara_app makara_services Qt6::Qml PRIVATE Qt6::Quick)
+
+# Bytecode only, no C++ from the bindings: the C++ generator drops a property read whose value is not used, and with it
+# the dependency in `text: { Fmt.revision; return Fmt.speed(x); }` (ADR-008): such texts kept the old language (T-036).
+set_target_properties(makara_qml PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")

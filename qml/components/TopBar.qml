@@ -75,37 +75,7 @@ FocusScope {
                 }
             }
 
-            contentItem: Row {
-                spacing: Theme.space2
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.wordmarkMarkSize
-                    height: Theme.wordmarkMarkSize
-                    radius: width / 2
-                    color: "transparent"
-                    border.width: Theme.wordmarkMarkStroke
-                    border.color: Theme.colorAccent
-
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: Theme.wordmarkMarkInset
-                        radius: width / 2
-                        color: Theme.colorAccent
-                    }
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    //% "Makara"
-                    text: qsTrId("app_name")
-                    color: Theme.colorTextPrimary
-                    font.family: Theme.fontFamilyUi
-                    font.pixelSize: Theme.wordmarkSize
-                    font.weight: Theme.fontWeightBlack
-                    font.letterSpacing: Theme.letterSpacingWordmark
-                }
-            }
+            contentItem: Wordmark {}
         }
 
         Row {
@@ -143,7 +113,7 @@ FocusScope {
                 text: qsTrId("nav_unmatched")
                 current: bar.activeTab === "unmatched"
                 count: bar.unmatchedCount
-                //% "%n unmatched files"
+                //% "%Ln unmatched files"
                 countDescription: qsTrId("unmatched_count", bar.unmatchedCount)
                 onClicked: Router.openUnmatched()
             }

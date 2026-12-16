@@ -44,6 +44,8 @@ private:
     // The translations, as in the application (Home's texts are real ones).
     LanguageManager m_languages{LanguageManager::Options{.settingsFile = m_dir.configFilePath(u"makara.conf"_s)}};
 
+    int m_banners = 0; // disk strips of the Home opened last
+
     QString databasePath() const { return m_dir.dataFilePath(u"library.sqlite"_s); }
 
     std::unique_ptr<AppContext> openContext()
@@ -90,6 +92,7 @@ private:
                 if (shelf && QTest::qWaitFor([shelf] { return shelf->property("count").toInt() == 20; }, 10'000)) {
                     elapsed = timer.elapsed();
                 }
+                m_banners = context->home().banners()->rowCount();
                 if (page->property("mode").toString() != u"home"_s) {
                     elapsed = -1;
                 }
@@ -125,6 +128,20 @@ private slots:
         qInfo() << "Home open (graph + HomePage.qml until the shelf is filled): first" << cold << "ms, warm" << warm
                 << "ms (budget" << kBudgetMs << "ms)";
         QVERIFY2(warm <= kBudgetMs, qPrintable(u"warm open took %1 ms"_s.arg(warm)));
+    }
+
+    // T-032 (US-021): the same library while its folder cannot be reached.
+    void offlineHomeOpensWithinTwoSeconds()
+    {
+        const QString folder = QDir(m_dir.path()).filePath(u"Arsiv"_s);
+        QVERIFY(QDir().rename(folder, folder + u"-away"_s));
+        const auto back = qScopeGuard([&folder] { QDir().rename(folder + u"-away"_s, folder); });
+        QVERIFY(openHome() >= 0);
+        const qint64 warm = openHome();
+        QVERIFY(warm >= 0);
+        QCOMPARE(m_banners, 1);
+        qInfo() << "Home open, disk not connected:" << warm << "ms";
+        QVERIFY2(warm <= kBudgetMs, qPrintable(u"offline open took %1 ms"_s.arg(warm)));
     }
 
     // The queries alone, many times: what each library change costs while a scan or matching runs.

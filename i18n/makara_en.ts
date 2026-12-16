@@ -28,10 +28,10 @@
         <translation>Settings</translation>
     </message>
     <message id="unmatched_count" numerus="yes">
-        <source>%n unmatched files</source>
+        <source>%Ln unmatched files</source>
         <translation>
-            <numerusform>%n unmatched file</numerusform>
-            <numerusform>%n unmatched files</numerusform>
+            <numerusform>%Ln unmatched file</numerusform>
+            <numerusform>%Ln unmatched files</numerusform>
         </translation>
     </message>
     <message id="search_label">
@@ -343,10 +343,10 @@
         <translation>Scanning %1</translation>
     </message>
     <message id="found_so_far" numerus="yes">
-        <source>%n items added so far</source>
+        <source>%Ln items added so far</source>
         <translation>
-            <numerusform>%n item added so far</numerusform>
-            <numerusform>%n items added so far</numerusform>
+            <numerusform>%Ln item added so far</numerusform>
+            <numerusform>%Ln items added so far</numerusform>
         </translation>
     </message>
     <message id="err_folder_dup">
@@ -382,31 +382,31 @@
         <translation>Year</translation>
     </message>
     <message id="movie_count" numerus="yes">
-        <source>%n movies</source>
+        <source>%Ln movies</source>
         <translation>
-            <numerusform>%n movie</numerusform>
-            <numerusform>%n movies</numerusform>
+            <numerusform>%Ln movie</numerusform>
+            <numerusform>%Ln movies</numerusform>
         </translation>
     </message>
     <message id="series_count" numerus="yes">
-        <source>%n shows</source>
+        <source>%Ln shows</source>
         <translation>
-            <numerusform>%n show</numerusform>
-            <numerusform>%n shows</numerusform>
+            <numerusform>%Ln show</numerusform>
+            <numerusform>%Ln shows</numerusform>
         </translation>
     </message>
     <message id="title_count" numerus="yes">
-        <source>%n titles</source>
+        <source>%Ln titles</source>
         <translation>
-            <numerusform>%n title</numerusform>
-            <numerusform>%n titles</numerusform>
+            <numerusform>%Ln title</numerusform>
+            <numerusform>%Ln titles</numerusform>
         </translation>
     </message>
     <message id="season_count" numerus="yes">
-        <source>%n seasons</source>
+        <source>%Ln seasons</source>
         <translation>
-            <numerusform>%n season</numerusform>
-            <numerusform>%n seasons</numerusform>
+            <numerusform>%Ln season</numerusform>
+            <numerusform>%Ln seasons</numerusform>
         </translation>
     </message>
     <message id="search_results_for">
@@ -486,10 +486,10 @@
         <translation>Specials</translation>
     </message>
     <message id="ep_count" numerus="yes">
-        <source>%n episodes</source>
+        <source>%Ln episodes</source>
         <translation>
-            <numerusform>%n episode</numerusform>
-            <numerusform>%n episodes</numerusform>
+            <numerusform>%Ln episode</numerusform>
+            <numerusform>%Ln episodes</numerusform>
         </translation>
     </message>
     <message id="season_actions">
@@ -555,6 +555,10 @@
     <message id="dlg_disk_lost_text">
         <source>%1 was removed or lost connection. Your position was saved: %2.</source>
         <translation>%1 was removed or lost connection. Your position was saved: %2.</translation>
+    </message>
+    <message id="dlg_disk_lost_text_no_position">
+        <source>%1 was removed or lost connection.</source>
+        <translation>%1 was removed or lost connection.</translation>
     </message>
     <message id="player_label">
         <source>Video player</source>
@@ -821,10 +825,10 @@
         <translation>Enter your account details in Settings &gt; Subtitles to search for subtitles.</translation>
     </message>
     <message id="file_count" numerus="yes">
-        <source>%n files</source>
+        <source>%Ln files</source>
         <translation>
-            <numerusform>%n file</numerusform>
-            <numerusform>%n files</numerusform>
+            <numerusform>%Ln file</numerusform>
+            <numerusform>%Ln files</numerusform>
         </translation>
     </message>
     <message id="unmatched_lead">
@@ -936,10 +940,10 @@
         <translation>Identified by path</translation>
     </message>
     <message id="item_count" numerus="yes">
-        <source>%n items</source>
+        <source>%Ln items</source>
         <translation>
-            <numerusform>%n item</numerusform>
-            <numerusform>%n items</numerusform>
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln items</numerusform>
         </translation>
     </message>
     <message id="path_updated">
@@ -990,13 +994,28 @@
         <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
         <translation>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</translation>
     </message>
+    <message id="dlg_temp_title">
+        <source>This location isn’t permanent</source>
+        <translation>This location isn’t permanent</translation>
+    </message>
+    <message id="dlg_temp_add">
+        <source>Add anyway</source>
+        <translation>Add anyway</translation>
+    </message>
+    <message id="dlg_temp_text">
+        <source>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</source>
+        <translation>This folder may not be found in the library after a restart or when the connection is lost. Add it anyway?</translation>
+    </message>
     <message id="dlg_remove_title">
         <source>Remove the “%1” folder?</source>
         <translation>Remove the “%1” folder?</translation>
     </message>
-    <message id="dlg_remove_text">
-        <source>The %1 items in this folder and their watch history will be removed from the library.</source>
-        <translation>The %1 items in this folder and their watch history will be removed from the library.</translation>
+    <message id="dlg_remove_text" numerus="yes">
+        <source>The %Ln items in this folder and their watch history will be removed from the library.</source>
+        <translation>
+            <numerusform>The %Ln item in this folder and its watch history will be removed from the library.</numerusform>
+            <numerusform>The %Ln items in this folder and their watch history will be removed from the library.</numerusform>
+        </translation>
     </message>
     <message id="dlg_remove_note">
         <source>Files on disk are not deleted.</source>
@@ -1125,6 +1144,10 @@
     <message id="version">
         <source>Version</source>
         <translation>Version</translation>
+    </message>
+    <message id="license_text">
+        <source>Licence text</source>
+        <translation>Licence text</translation>
     </message>
     <message id="data_sources">
         <source>Data sources</source>

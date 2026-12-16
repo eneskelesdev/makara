@@ -81,8 +81,8 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(m_window));
         const QImage frame = m_window->grabWindow();
         QVERIFY(!frame.isNull());
-        // Sampled off-center: the "Open file" button (T-005) sits in the middle of the empty window.
-        QCOMPARE(QColor(frame.pixel(frame.width() / 8, frame.height() / 8)), QColor(QStringLiteral("#0B0D12")));
+        // Sampled at the bottom left: the setup screen is in the middle, the "no TMDB key" strip may be at the top.
+        QCOMPARE(QColor(frame.pixel(frame.width() / 8, frame.height() * 7 / 8)), QColor(QStringLiteral("#0B0D12")));
     }
 
     // T-005: without a file on the command line the window offers "Open file" (TR/EN).

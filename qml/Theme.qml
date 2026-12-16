@@ -354,6 +354,10 @@ QtObject {
     readonly property color colorListRowHover: "#191D27"
     readonly property int statusDotSize: 8
     readonly property int settingsDetailLabelWidth: 160
+    // Settings > About: wordmark, TMDB logo.
+    readonly property int aboutWordmarkSize: 28
+    readonly property int aboutMarkSize: 36
+    readonly property int tmdbLogoHeight: 36
     // Settings navigation (proto.css .s-nav a): 40 px items, 10 px icon-label gap, 3 px accent bar on the current
     // one.
     readonly property int settingsNavItemHeight: 40

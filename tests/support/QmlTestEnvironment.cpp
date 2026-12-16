@@ -92,6 +92,27 @@ void QmlTestEnvironment::mount(const QString &uuid, const QString &mountPoint, c
     m_context.volumes().mount(FakeVolumeSource::volume(uuid, mountPoint, label));
 }
 
+void QmlTestEnvironment::mountClone(const QString &uuid, const QString &mountPoint, const QString &label) const
+{
+    MountedVolume clone = FakeVolumeSource::volume(uuid, mountPoint, label);
+    ++clone.devNum;
+    m_context.volumes().mount(clone);
+}
+
+void QmlTestEnvironment::setTemporaryPath(const QString &absPath) const
+{
+    m_context.volumes().setTemporaryPath(absPath);
+}
+
+void QmlTestEnvironment::setFileMissing(const QString &absPath, bool missing) const
+{
+    if (missing) {
+        m_context.files().missing.insert(absPath);
+    } else {
+        m_context.files().missing.remove(absPath);
+    }
+}
+
 bool QmlTestEnvironment::unmount(const QString &mountPoint) const
 {
     return m_context.volumes().unmount(mountPoint);

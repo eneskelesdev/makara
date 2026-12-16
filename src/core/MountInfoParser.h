@@ -39,6 +39,13 @@ public:
     // Network file systems: they have no file system UUID, folders on them are recognised by path.
     [[nodiscard]] static bool isNetworkFsType(const QString &fsType);
 
+    // File systems whose content does not outlive a restart or a connection (T-050): memory (tmpfs, ramfs) and GNOME's
+    // gvfs mount of network shares.
+    [[nodiscard]] static bool isTemporaryFsType(const QString &fsType);
+    // True if the file system holding `path` (longest mount point; on the same mount point the later mount) is a
+    // temporary one. `path` is a canonical absolute path; `entries` is the whole table, not only userMounts().
+    [[nodiscard]] static bool isTemporaryLocation(const QString &path, const QList<MountInfoEntry> &entries);
+
     // The entries that can hold a library folder (system file systems removed), order kept.
     [[nodiscard]] static QList<MountInfoEntry> userMounts(const QList<MountInfoEntry> &entries);
 };

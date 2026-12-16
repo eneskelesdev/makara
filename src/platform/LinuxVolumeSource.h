@@ -46,6 +46,8 @@ public:
     LinuxVolumeSource &operator=(LinuxVolumeSource &&) = delete;
 
     [[nodiscard]] QList<MountedVolume> volumes() const override;
+    // From the last mount table read.
+    [[nodiscard]] bool isTemporaryLocation(const QString &absPath) const override;
 
     // Re-reads the mount table now; emits changed() only if the volume list differs from the last one.
     void refresh();

@@ -37,6 +37,12 @@ const QSet<QString> &networkFsTypes()
     return types;
 }
 
+// Whole path components: "/tmp2" is not within "/tmp".
+bool isWithinMount(const QString &path, const QString &mountPoint)
+{
+    return mountPoint == QLatin1String("/") || path == mountPoint || path.startsWith(mountPoint + QLatin1Char('/'));
+}
+
 bool isOctalDigit(QChar c)
 {
     return c >= QLatin1Char('0') && c <= QLatin1Char('7');
@@ -113,6 +119,24 @@ bool MountInfoParser::isSystemFsType(const QString &fsType)
 bool MountInfoParser::isNetworkFsType(const QString &fsType)
 {
     return networkFsTypes().contains(fsType);
+}
+
+bool MountInfoParser::isTemporaryFsType(const QString &fsType)
+{
+    return fsType == QLatin1String("tmpfs") || fsType == QLatin1String("ramfs") ||
+           fsType == QLatin1String("fuse.gvfsd-fuse");
+}
+
+bool MountInfoParser::isTemporaryLocation(const QString &path, const QList<MountInfoEntry> &entries)
+{
+    const MountInfoEntry *holder = nullptr;
+    for (const MountInfoEntry &entry : entries) {
+        if (isWithinMount(path, entry.mountPoint) &&
+            (holder == nullptr || entry.mountPoint.size() >= holder->mountPoint.size())) {
+            holder = &entry;
+        }
+    }
+    return holder != nullptr && isTemporaryFsType(holder->fsType);
 }
 
 QList<MountInfoEntry> MountInfoParser::userMounts(const QList<MountInfoEntry> &entries)

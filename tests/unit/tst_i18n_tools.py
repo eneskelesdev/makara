@@ -98,9 +98,9 @@ class Import(unittest.TestCase):
         self.assertEqual(tr["season_ep_title"][1], ["S%1 B%2 · %3"])
         self.assertEqual(en["season_ep_title"][1], ["S%1 E%2 · %3"])
         self.assertEqual(en["scan_progress"][1], ["%1 / %2 files"])
-        self.assertEqual(tr["ep_count"], (True, ["%n bölüm"], None))
-        self.assertEqual(en["ep_count"], (True, ["%n episode", "%n episodes"], None))
-        self.assertEqual(en["unmatched_count"][1], ["%n unmatched file", "%n unmatched files"])
+        self.assertEqual(tr["ep_count"], (True, ["%Ln bölüm"], None))
+        self.assertEqual(en["ep_count"], (True, ["%Ln episode", "%Ln episodes"], None))
+        self.assertEqual(en["unmatched_count"][1], ["%Ln unmatched file", "%Ln unmatched files"])
         # Non-plural {n} is an ordinary numbered placeholder.
         self.assertEqual(en["min_left"][1], ["%1 min left"])
         # Typographic apostrophes survive.
@@ -123,8 +123,8 @@ class Import(unittest.TestCase):
         self.assertEqual(tr["swap"][1], ["%2 ve %1"])
         self.assertEqual(tr["quote"][1], ["Ali'nin"])
         self.assertEqual(en["quote"][1], ["Ali's <b>&</b>"])
-        self.assertEqual(en["x"], (True, ["%n file on %1", "%n files on %1"], None))
-        self.assertEqual(tr["x"], (True, ["%1: %n dosya"], None))
+        self.assertEqual(en["x"], (True, ["%Ln file on %1", "%Ln files on %1"], None))
+        self.assertEqual(tr["x"], (True, ["%1: %Ln dosya"], None))
 
     def test_keeps_existing_translations_and_adds_missing(self):
         self.import_()
@@ -236,6 +236,20 @@ class Check(CheckFixture):
                 self.assertIn("untranslated literal", result.stdout)
                 self.assertIn("Probe.qml:3", result.stdout)
 
+    def test_capitalization_fails(self):
+        self.qml("    Text { font.capitalization: Font.AllUppercase }")
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Probe.qml:3: font.capitalization is not allowed", result.stdout)
+
+    def test_unused_ids_are_a_warning(self):
+        self.qml('    Text { text: qsTrId("nav_home") }')
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        warning = next(line for line in result.stdout.splitlines() if "not used in code" in line)
+        self.assertIn("ep_count", warning)
+        self.assertNotIn("nav_home", warning)
+
     def test_single_quoted_and_concatenated_literals_fail(self):
         self.qml("    Text { text: 'Hello' }\n    Text { text: \"Total: \" + count }")
         result = self.check()
@@ -282,7 +296,7 @@ class Check(CheckFixture):
     def test_wrong_numerus_form_count_fails(self):
         en = self.root / "i18n" / "makara_en.ts"
         en.write_text(en.read_text(encoding="utf-8").replace(
-            "<numerusform>%n episode</numerusform>\n", "", 1), encoding="utf-8")
+            "<numerusform>%Ln episode</numerusform>\n", "", 1), encoding="utf-8")
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("numerus message 'ep_count' has 1 forms, expected 2", result.stdout)
@@ -795,7 +809,7 @@ class QaT048Patterns(CheckFixture):
         self.assertIn("Probe.cpp:9: text-based translation QCoreApplication::translate()", out)
         self.assertNotIn("qsTr()", out)
         self.assertIn("Probe.cpp:11: ID 'qa_unknown_id' missing from makara_tr.ts", out)
-        self.assertEqual(len(out.splitlines()), 6, out)  # 4 above + missing from en + summary
+        self.assertEqual(len(out.splitlines()), 7, out)  # unused IDs + 4 above + missing from en + summary
 
     @unittest.expectedFailure
     def test_known_false_positive_ternary_in_call_argument(self):

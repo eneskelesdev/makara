@@ -39,6 +39,8 @@ QVariant RecentShelfModel::data(const QModelIndex &index, int role) const
         return item.progress;
     case MatchPendingRole:
         return item.pending;
+    case AvailableRole:
+        return item.available;
     default:
         return {};
     }
@@ -49,7 +51,7 @@ QHash<int, QByteArray> RecentShelfModel::roleNames() const
     return {
         {ItemIdRole, "itemId"},   {KindRole, "kind"},           {TitleRole, "title"},
         {YearRole, "year"},       {PosterUrlRole, "posterUrl"}, {MatchPendingRole, "matchPending"},
-        {WatchedRole, "watched"}, {ProgressRole, "progress"},
+        {WatchedRole, "watched"}, {ProgressRole, "progress"},   {AvailableRole, "available"},
     };
 }
 
