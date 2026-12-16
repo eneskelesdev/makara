@@ -151,7 +151,7 @@ AppPage {
                         parts.push(page.series.genres.join(", ")); // i18n-allow: list separator, the same in TR and EN
                     const seasons = page.series.seasons.filter(entry => !entry.specials).length;
                     if (seasons > 0) {
-                        //% "%n seasons"
+                        //% "%Ln seasons"
                         parts.push(qsTrId("season_count", seasons));
                     }
                     return parts;
@@ -257,7 +257,7 @@ AppPage {
                     anchors.left: seasonSelector.right
                     anchors.leftMargin: Theme.space4
                     anchors.verticalCenter: seasonSelector.verticalCenter
-                    //% "%n episodes"
+                    //% "%Ln episodes"
                     text: qsTrId("ep_count", list.count)
                     color: Theme.colorTextTertiary
                     font.pixelSize: Theme.typeCaptionSize

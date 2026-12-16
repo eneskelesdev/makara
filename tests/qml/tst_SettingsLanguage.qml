@@ -262,6 +262,23 @@ Item {
             compare(part("languageGroup").Accessible.name, qsTrId("ui_language"));
         }
 
+        // Radio group (T-036): one Tab stop, the checked row; the arrows move the choice, around the ends.
+        function test_arrowsMoveTheChoice() {
+            const en = part("languageEn");
+            for (const name of ["languageSystem", "languageTr", "languageEn"])
+                compare(part(name).focusPolicy, part(name).checked ? Qt.TabFocus : Qt.NoFocus);
+            en.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Up);
+            compare(LanguageManager.language, "tr");
+            verify(part("languageTr").activeFocus && part("languageTr").visualFocus);
+            keyClick(Qt.Key_Down);
+            compare(LanguageManager.language, "en");
+            keyClick(Qt.Key_Down);
+            compare(LanguageManager.language, "system");
+            verify(part("languageSystem").activeFocus);
+            compare(en.focusPolicy, Qt.NoFocus);
+        }
+
         function test_languageNamesStayInTheirOwnLanguage() {
             LanguageManager.setLanguage("tr");
             tryCompare(part("languageSystem"), "text", "Sistem dili", 1000);

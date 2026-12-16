@@ -267,8 +267,8 @@ Item {
             const row = rowAt(0);
             compare(row.Accessible.role, Accessible.ListItem);
             compare(row.Accessible.name, "Filmler, ARSIV, " + qsTrId("st_offline"));
-            compare(part(row, "detailsButton").Accessible.name, qsTrId("details"));
-            compare(part(row, "removeButton").Accessible.name, qsTrId("remove"));
+            compare(part(row, "detailsButton").Accessible.name, qsTrId("details") + ": " + row.name);
+            compare(part(row, "removeButton").Accessible.name, qsTrId("remove") + ": " + row.name);
             s.addFolderUrl(fileUrl(TestEnv.path("yok")));
             const error = findChild(s, "addError");
             compare(error.Accessible.role, Accessible.AlertMessage);

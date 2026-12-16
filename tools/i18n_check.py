@@ -19,7 +19,11 @@ Checks, over <root>/src (C++) and <root>/qml (QML/JS) plus any extra files given
   4. no text-based translation calls: qsTr(), qsTranslate(), qtTr(), tr() (also obj->tr(), X::tr()), QT_TR_NOOP(),
      QCoreApplication::translate() and friends;
   5. the English source text of a `//% "..."` comment equals the <source> of that ID in makara_en.ts (lupdate only
-     warns about "Contradicting source strings" and leaves the message unfinished).
+     warns about "Contradicting source strings" and leaves the message unfinished);
+  6. QML does not change the case of a text (font.capitalization): Turkish i/İ and ı/I would come out wrong.
+
+IDs of the .ts files that no source uses are listed as a warning (texts of later tasks, or left over); they do not fail
+the check.
 
 Sources are tokenized (comments, strings, template and regex literals skipped as a whole), so text inside a comment or
 a string is never taken for code.
@@ -263,8 +267,11 @@ def scan_file(path, text, rel, english, used, problems):
         if name is not None:
             problems.append(f"{rel}:{tok.line}: text-based translation {name}() is not allowed (use qsTrId/qtTrId)")
 
-    # 3. untranslated literals of user-visible QML properties
+    # 6. case conversion; 3. untranslated literals of user-visible QML properties
     if path.suffix == ".qml":
+        for tok in tokens:
+            if tok.kind == "id" and tok.text == "capitalization":
+                problems.append(f"{rel}:{tok.line}: font.capitalization is not allowed")
         allow_lines = set()
         for comment in comments:
             if "i18n-allow" in comment.text:
@@ -313,7 +320,8 @@ def check(root, extra):
                 problems.append(f"{where}: ID '{msg_id}' missing from {name}")
             elif not message.is_finished(lang):
                 problems.append(f"{where}: ID '{msg_id}' not finished in {name}")
-    return problems, used
+    unused = sorted({message.id for ts in ts_files.values() for message in ts.messages} - used.keys())
+    return problems, used, unused
 
 
 def main(argv=None):
@@ -323,7 +331,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
-    problems, used = check(root, args.extra)
+    problems, used, unused = check(root, args.extra)
+    if unused:
+        print(f"i18n_check: warning: {len(unused)} IDs not used in code: {', '.join(unused)}")
     for problem in problems:
         print(problem)
     if problems:

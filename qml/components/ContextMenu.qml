@@ -72,6 +72,26 @@ T.Menu {
     }
     Component.onCompleted: menu.rebuild()
 
+    // An open menu keeps its items (see `stale`) but follows the language (US-034).
+    function retranslate() {
+        if (!menu.visible || menu.count !== menu.actions.length)
+            return;
+        menu.actions.forEach((action, i) => {
+                                 if (action.separator)
+                                 return;
+                                 menu.itemAt(i).text = action.text;
+                                 menu.itemAt(i).hint = action.hint || "";
+                             });
+    }
+
+    readonly property Connections languageWatch: Connections {
+        function onRevisionChanged() {
+            Qt.callLater(menu.retranslate);
+        }
+
+        target: LanguageManager
+    }
+
     readonly property QtObject internal: QtObject {
         id: d
 

@@ -113,7 +113,7 @@ FocusScope {
                 text: qsTrId("nav_unmatched")
                 current: bar.activeTab === "unmatched"
                 count: bar.unmatchedCount
-                //% "%n unmatched files"
+                //% "%Ln unmatched files"
                 countDescription: qsTrId("unmatched_count", bar.unmatchedCount)
                 onClicked: Router.openUnmatched()
             }

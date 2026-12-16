@@ -165,7 +165,7 @@ AppPage {
                                 x: titleText.width + Theme.pageHeadGap
                                 anchors.baseline: titleText.baseline
                                 visible: page.fileCount > 0
-                                //% "%n files"
+                                //% "%Ln files"
                                 text: qsTrId("file_count", page.fileCount)
                                 color: Theme.colorTextTertiary
                                 font.pixelSize: Theme.typeLabelSize

@@ -370,7 +370,7 @@ Column {
 
                     AppText {
                         objectName: "itemCount"
-                        //% "%n items"
+                        //% "%Ln items"
                         text: qsTrId("item_count", row.itemCount)
                         color: Theme.colorTextTertiary
                         font.pixelSize: Theme.typeCaptionSize
@@ -472,6 +472,7 @@ Column {
                     iconName: "info"
                     //% "Details"
                     text: qsTrId("details")
+                    Accessible.name: [text, row.name].join(": ") // i18n-allow: separator
                     ghost: true
                     highlighted: row.expanded
                     onClicked: section.expandedFolderId = row.expanded ? -1 : row.folderId
@@ -482,6 +483,7 @@ Column {
                     iconName: "trash-2"
                     //% "Remove"
                     text: qsTrId("remove")
+                    Accessible.name: [text, row.name].join(": ") // i18n-allow: separator
                     ghost: true
                     onClicked: section.confirmRemove(row.folderId, row.name, row.itemCount)
                 }
@@ -520,8 +522,8 @@ Column {
             Layout.fillWidth: true
             text: {
                 Fmt.revision;
-                //% "The %1 items in this folder and their watch history will be removed from the library."
-                return qsTrId("dlg_remove_text").arg(Fmt.count(removeDialog.itemCount));
+                //% "The %Ln items in this folder and their watch history will be removed from the library."
+                return qsTrId("dlg_remove_text", removeDialog.itemCount);
             }
             color: Theme.colorTextSecondary
             wrapMode: Text.Wrap

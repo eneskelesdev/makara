@@ -294,7 +294,7 @@ Column {
         variant: "outline"
         size: "sm"
         iconName: "file-question-mark"
-        //% "%n unmatched files"
+        //% "%Ln unmatched files"
         text: qsTrId("unmatched_count", setup.unmatchedCount)
         onClicked: Router.openUnmatched()
     }

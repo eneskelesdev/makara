@@ -1,6 +1,6 @@
 # T-036: i18n ve yerleşim denetimi: tamlık, çoğul/biçim, 1024×640 taşma testleri
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 8
 - **Story:** US-034, NFR-13, NFR-11 (kontrast regresyonu)
 - **Bağımlılık:** T-032, T-035
@@ -10,12 +10,12 @@ Must'ların sonunda iki dilin eksiksiz olduğunu, sayı/süre/çoğul biçimleri
 1024×640'ta taşmadığını otomatik testlerle güvenceye al.
 
 ## Kabul kriterleri
-- [ ] `i18n_check` tüm kaynakta yeşil: kullanılan her kimlik iki `.ts`'de bitmiş; QML'de çevrilmemiş düz metin yok; kullanılmayan (obsolete) kimlikler raporlanır (hata değil, uyarı).
-- [ ] QML denetim testi `tst_LayoutAudit.qml`: sahte servislerle her ana ekran ve durum (ana sayfa normal/boş/çevrimdışı/anahtar yok, ızgara, film/dizi detayı, oynatıcı overlay+paneller, eşleşmeyenler+düzeltme diyaloğu, ayarlar tüm bölümler, diskle ilgili tüm diyaloglar) TR ve EN'de 1024×640 pencerede yüklenir; `elide` tanımlı olmayan her görünür `Text`'te `truncated == false` ve `implicitWidth <= width`; elide edilenlerin tooltip'i tam metni içerir.
-- [ ] Dil değişiminde (TR→EN→TR) açık sayfada TR arayüzde İngilizce, EN arayüzde Türkçe metin kalmadığı her ana ekran için doğrulanır (istisnalar: TMDB cümlesi, dosya adları/yolları, metadata, iz başlıkları).
-- [ ] Çoğul biçim testleri: "1 bölüm"/"1 episode", "3 bölüm"/"3 episodes", "1 film"/"1 movie" vb. tüm numerus kimlikleri için.
-- [ ] Biçim testleri (regresyon): OSD hız/gecikme, süreler, tarama sayaçları, tarihler (son tarama) iki dilde `Fmt` ile.
-- [ ] Rozetlerde büyük harf dönüşümü kullanılmadığı (`font.capitalization` yok) statik kontrolle doğrulanır.
+- [x] `i18n_check` tüm kaynakta yeşil: kullanılan her kimlik iki `.ts`'de bitmiş; QML'de çevrilmemiş düz metin yok; kullanılmayan (obsolete) kimlikler raporlanır (hata değil, uyarı).
+- [x] QML denetim testi `tst_LayoutAudit.qml`: sahte servislerle her ana ekran ve durum (ana sayfa normal/boş/çevrimdışı/anahtar yok, ızgara, film/dizi detayı, oynatıcı overlay+paneller, eşleşmeyenler+düzeltme diyaloğu, ayarlar tüm bölümler, diskle ilgili tüm diyaloglar) TR ve EN'de 1024×640 pencerede yüklenir; `elide` tanımlı olmayan her görünür `Text`'te `truncated == false` ve `implicitWidth <= width`; elide edilenlerin tooltip'i tam metni içerir.
+- [x] Dil değişiminde (TR→EN→TR) açık sayfada TR arayüzde İngilizce, EN arayüzde Türkçe metin kalmadığı her ana ekran için doğrulanır (istisnalar: TMDB cümlesi, dosya adları/yolları, metadata, iz başlıkları).
+- [x] Çoğul biçim testleri: "1 bölüm"/"1 episode", "3 bölüm"/"3 episodes", "1 film"/"1 movie" vb. tüm numerus kimlikleri için.
+- [x] Biçim testleri (regresyon): OSD hız/gecikme, süreler, tarama sayaçları, tarihler (son tarama) iki dilde `Fmt` ile.
+- [x] Rozetlerde büyük harf dönüşümü kullanılmadığı (`font.capitalization` yok) statik kontrolle doğrulanır.
 
 ### Elle doğrulama (kullanıcı/QA, otomatik test edilemez)
 - [ ] İki dilde tüm ekranları 1024×640 ve 1920×1080'de gözle gez; kesilen metin yok.
@@ -33,7 +33,18 @@ Must'ların sonunda iki dilin eksiksiz olduğunu, sayı/süre/çoğul biçimleri
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- `tst_LayoutAudit`: her ana ekran, durum ve diyalog 1024×640'ta TR → EN → TR açık tutularak denetlenir (kesilme, taşma,
+  eski dilde kalan metin). Dil değişimi de burada olduğu için ayrı `tst_LanguageSwitchAllPages` yazılmadı. Denetimin kendisi
+  `test_auditFindsMistakes` ile sınanır. Kapsam dışı: `StartupErrorWindow`, `StandalonePlayerWindow` (ayrı pencereler).
+- Taşma bulunmadı. Bulunan ve düzeltilen dil hataları:
+  - Yalnızca `Fmt`'ten gelen metinler (hız, bölüm süresi) eski dilde kalıyordu: qmlcachegen `Fmt.revision;` okumasını
+    siliyordu. QML artık yalnızca bytecode olarak derlenir (ADR-008 notu).
+  - Açık bağlam menüsü eski dilde kalıyordu (`ContextMenu.retranslate`).
+  - Çoğul metinlerde binlik ayırıcı yoktu ("1234 film"): `%n` → `%Ln`.
+- `i18n_check`: `font.capitalization` hata, koddan kullanılmayan kimlikler uyarı (56 kimlik, çoğu sonraki görevlerin).
+- Çoğul ve biçim testleri zaten vardı (`tst_i18n_acceptance`, `tst_fmt`); ayrı `tst_plurals` yerine binlik ayırıcı eklendi.
+- Aktarılan notlar yapıldı: `dlg_remove_text` çoğul, Ayrıntılar/Kaldır adında klasör adı, `RadioGroup` (ok tuşları, tek Tab
+  durağı), radyo açıklaması sarılır, `MotionPreference` log kategorisi, T-048 kalıpları elle tarandı (bulgu yok).
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

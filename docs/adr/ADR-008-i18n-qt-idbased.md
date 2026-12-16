@@ -17,7 +17,7 @@ verdi (287 anahtar, çoğullar `_one/_other`).
   CMake: `qt_add_translations(makara TS_FILES ... LRELEASE_OPTIONS -idbased LUPDATE_OPTIONS -locations none)`;
   `.qm` dosyaları kaynak olarak gömülür (`:/i18n/`). Hedefler: `update_translations`, `release_translations`.
 - **İlk aktarım:** `tools/i18n_import.py` (T-003) i18n.js'i ayrıştırıp iki `.ts` dosyasını üretir:
-  `{x}` → `%1, %2…` (sıra her anahtar için deterministik), `{n}` + `_one/_other` → Qt numerus (`%n`, `numerus="yes"`,
+  `{x}` → `%1, %2…` (sıra her anahtar için deterministik), `{n}` + `_one/_other` → Qt numerus (`%Ln`: binlik ayırıcılı; T-036, `numerus="yes"`,
   TR tek biçim, EN iki biçim). Script tek seferlik değil, idempotenttir (yeniden çalıştırılınca mevcut çevirileri ezmez,
   yeni anahtarları ekler).
 - **Yeni metin kuralı:** Kullanıcıya görünen her yeni metin önce `.ts` dosyalarına TR+EN olarak eklenir; kodda düz
@@ -64,3 +64,8 @@ verdi (287 anahtar, çoğullar `_one/_other`).
   kimlikleri (ertelenmiş kimlikler de `.ts`'te bitmiş olmalı), ek özellikler (`Accessible.name`, `Accessible.description`,
   `label`, `subtitle`, `description`, `caption`, satırın her konumunda) ve koddaki `//% "..."` kaynak metninin
   `makara_en.ts` `<source>`'u ile çelişmesi (lupdate bunu yalnızca uyarı olarak geçer) hata olarak raporlanır.
+
+## Güncelleme (2026-12-16, T-036)
+- **QML yalnızca bytecode olarak derlenir** (`QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode"`, `qml/CMakeLists.txt`). qmlcachegen'in
+  C++ üretimi, sonucu kullanılmayan `Fmt.revision;` okumasını siliyordu; yalnızca `Fmt`'ten gelen metinler (hız, süre)
+  dil değişince eski dilde kalıyordu. Bayrağı kaldırma; `tst_LayoutAudit` bunu yakalar.

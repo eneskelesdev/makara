@@ -28,9 +28,9 @@
         <translation>Ayarlar</translation>
     </message>
     <message id="unmatched_count" numerus="yes">
-        <source>%n unmatched files</source>
+        <source>%Ln unmatched files</source>
         <translation>
-            <numerusform>%n eşleşmeyen dosya</numerusform>
+            <numerusform>%Ln eşleşmeyen dosya</numerusform>
         </translation>
     </message>
     <message id="search_label">
@@ -342,9 +342,9 @@
         <translation>%1 taranıyor</translation>
     </message>
     <message id="found_so_far" numerus="yes">
-        <source>%n items added so far</source>
+        <source>%Ln items added so far</source>
         <translation>
-            <numerusform>şu ana kadar %n öğe eklendi</numerusform>
+            <numerusform>şu ana kadar %Ln öğe eklendi</numerusform>
         </translation>
     </message>
     <message id="err_folder_dup">
@@ -380,27 +380,27 @@
         <translation>Yıl</translation>
     </message>
     <message id="movie_count" numerus="yes">
-        <source>%n movies</source>
+        <source>%Ln movies</source>
         <translation>
-            <numerusform>%n film</numerusform>
+            <numerusform>%Ln film</numerusform>
         </translation>
     </message>
     <message id="series_count" numerus="yes">
-        <source>%n shows</source>
+        <source>%Ln shows</source>
         <translation>
-            <numerusform>%n dizi</numerusform>
+            <numerusform>%Ln dizi</numerusform>
         </translation>
     </message>
     <message id="title_count" numerus="yes">
-        <source>%n titles</source>
+        <source>%Ln titles</source>
         <translation>
-            <numerusform>%n başlık</numerusform>
+            <numerusform>%Ln başlık</numerusform>
         </translation>
     </message>
     <message id="season_count" numerus="yes">
-        <source>%n seasons</source>
+        <source>%Ln seasons</source>
         <translation>
-            <numerusform>%n sezon</numerusform>
+            <numerusform>%Ln sezon</numerusform>
         </translation>
     </message>
     <message id="search_results_for">
@@ -480,9 +480,9 @@
         <translation>Özel bölümler</translation>
     </message>
     <message id="ep_count" numerus="yes">
-        <source>%n episodes</source>
+        <source>%Ln episodes</source>
         <translation>
-            <numerusform>%n bölüm</numerusform>
+            <numerusform>%Ln bölüm</numerusform>
         </translation>
     </message>
     <message id="season_actions">
@@ -818,9 +818,9 @@
         <translation>Altyazı aramak için Ayarlar &gt; Altyazılar bölümünden hesap bilgilerini gir.</translation>
     </message>
     <message id="file_count" numerus="yes">
-        <source>%n files</source>
+        <source>%Ln files</source>
         <translation>
-            <numerusform>%n dosya</numerusform>
+            <numerusform>%Ln dosya</numerusform>
         </translation>
     </message>
     <message id="unmatched_lead">
@@ -932,9 +932,9 @@
         <translation>Yolla tanınıyor</translation>
     </message>
     <message id="item_count" numerus="yes">
-        <source>%n items</source>
+        <source>%Ln items</source>
         <translation>
-            <numerusform>%n öğe</numerusform>
+            <numerusform>%Ln öğe</numerusform>
         </translation>
     </message>
     <message id="path_updated">
@@ -989,9 +989,11 @@
         <source>Remove the “%1” folder?</source>
         <translation>“%1” klasörü kaldırılsın mı?</translation>
     </message>
-    <message id="dlg_remove_text">
-        <source>The %1 items in this folder and their watch history will be removed from the library.</source>
-        <translation>Bu klasördeki %1 öğe ve izleme kayıtları kütüphaneden kaldırılacak.</translation>
+    <message id="dlg_remove_text" numerus="yes">
+        <source>The %Ln items in this folder and their watch history will be removed from the library.</source>
+        <translation>
+            <numerusform>Bu klasördeki %Ln öğe ve izleme kayıtları kütüphaneden kaldırılacak.</numerusform>
+        </translation>
     </message>
     <message id="dlg_remove_note">
         <source>Files on disk are not deleted.</source>

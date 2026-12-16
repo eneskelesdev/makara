@@ -48,6 +48,7 @@ qt_add_qml_module(makara_qml
         components/PosterMask.qml
         components/ProfileErrorDetails.qml
         components/ProgressLine.qml
+        components/RadioGroup.qml
         components/RadioRow.qml
         components/ResumeChoiceDialog.qml
         components/ScanProgressCard.qml
@@ -159,3 +160,7 @@ qt_add_resources(makara_qml "makara_about"
 # qmltyperegistrar includes registration headers by file name.
 target_include_directories(makara_qml PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/registration")
 target_link_libraries(makara_qml PUBLIC makara_app makara_services Qt6::Qml PRIVATE Qt6::Quick)
+
+# Bytecode only, no C++ from the bindings: the C++ generator drops a property read whose value is not used, and with it
+# the dependency in `text: { Fmt.revision; return Fmt.speed(x); }` (ADR-008): such texts kept the old language (T-036).
+set_target_properties(makara_qml PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")

@@ -66,7 +66,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: {
                     Fmt.revision;
-                    //% "%n items added so far"
+                    //% "%Ln items added so far"
                     const added = qsTrId("found_so_far", card.itemCount);
                     if (card.scanState.total <= 0)
                         return added;

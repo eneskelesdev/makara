@@ -9,7 +9,7 @@ Rules:
   * every a('key', 'tr', 'en') call becomes <message id="key">; the English text is the <source>;
   * {x} placeholders become %1, %2, ... numbered per key in order of first appearance, reading the English text
     left to right and then the Turkish text (for names that only occur there);
-  * key_one / key_other pairs merge into one numerus message "key" ({n} -> %n): Turkish gets one form (the _other
+  * key_one / key_other pairs merge into one numerus message "key" ({n} -> %Ln): Turkish gets one form (the _other
     text), English two (_one, _other). A plain a('key', ...) next to such a pair is absorbed by the numerus message;
   * application-only IDs that are not in the prototype (APP_MESSAGES, e.g. app_name) are added as well.
 
@@ -74,7 +74,7 @@ def convert(text, numbers, plural):
     def repl(match):
         name = match.group(1)
         if plural and name == "n":
-            return "%n"
+            return "%Ln"
         return f"%{numbers[name]}"
 
     return PLACEHOLDER.sub(repl, text)

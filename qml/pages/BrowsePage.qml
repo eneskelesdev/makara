@@ -410,10 +410,10 @@ AppPage {
                 visible: page.count > 0
                 text: {
                     if (page.mode === "series") {
-                        //% "%n shows"
+                        //% "%Ln shows"
                         return qsTrId("series_count", page.count);
                     }
-                    //% "%n movies"
+                    //% "%Ln movies"
                     return qsTrId("movie_count", page.count);
                 }
                 color: Theme.colorTextTertiary

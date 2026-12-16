@@ -22,7 +22,7 @@ Item {
     Text {
         id: countLabel
 
-        //% "%n episodes"
+        //% "%Ln episodes"
         text: qsTrId("ep_count", 3)
     }
 
