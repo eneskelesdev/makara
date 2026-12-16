@@ -1,6 +1,6 @@
 # T-034: Disk yeniden takılınca artımlı tarama; oynatma sırasında disk çıkarılması
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 8
 - **Story:** US-023, US-024, US-033
 - **Bağımlılık:** T-033, T-012
@@ -10,12 +10,12 @@ Disk takılınca uygulama bunu kendiliğinden fark edip o klasörü artımlı ta
 kaldığı yer kaydedilmeli, uygulama donmamalı ve kullanıcı bilgilendirilmeli.
 
 ## Kabul kriterleri
-- [ ] Uygulama açık ve klasör çevrimdışıyken disk bağlanınca (aynı ya da farklı yol) ≤5 sn içinde klasör çevrimiçi olur (şerit kalkar, örtüler kaybolur) ve o klasör için artımlı tarama otomatik başlar; yeni dosyalar eklenir, mevcut kayıtlar korunur (FakeVolumeSource entegrasyon testi + gerçek `LinuxVolumeSource` için elle doğrulama).
-- [ ] Disk farklı yola bağlıysa Ayarlar > Kütüphane'de güncel yol yeni yoldur; artımlı tarama sonrası öğe sayısı aynı kalır, hiçbir öğe "Bulunamadı" olmaz, mevcut öğeler için TMDB'ye istek atılmaz (sahte sunucu istek sayacı) (US-033).
-- [ ] Uygulama kapalıyken disk farklı yola bağlanıp uygulama açılınca ana sayfada klasör çevrimiçidir ve kayıtlar değişmemiştir (test: DB'de eski `last_abs_path` ile başlat).
-- [ ] Uygulama açık ve klasör çevrimiçiyken disk çıkarılınca ≤5 sn içinde klasör çevrimdışı görünür.
-- [ ] Oynatma sürerken oynayan dosyanın klasörü çevrimdışı olursa (VolumeSource değişimi) veya mpv okuma hatası/`endOfFile(Error)` gelip klasör artık erişilemiyorsa: ≤5 sn içinde oynatma durur, son konum (±10 sn) ve iz tercihleri kaydedilir, "Disk bağlantısı kesildi… Kaldığın yer kaydedildi: ss:dd:ss" diyaloğu çıkar; uygulama donmaz (FakeVolumeSource + FakePlayerEngine testi; ana thread blokaj ölçümü).
-- [ ] Diyalogdaki "Tamam" detay sayfasına döner, öğe çevrimdışı görünür; disk yeniden takılıp "Devam et" seçilince kaydedilen konumdan devam edilir (test).
+- [x] Uygulama açık ve klasör çevrimdışıyken disk bağlanınca (aynı ya da farklı yol) ≤5 sn içinde klasör çevrimiçi olur (şerit kalkar, örtüler kaybolur) ve o klasör için artımlı tarama otomatik başlar; yeni dosyalar eklenir, mevcut kayıtlar korunur (FakeVolumeSource entegrasyon testi + gerçek `LinuxVolumeSource` için elle doğrulama).
+- [x] Disk farklı yola bağlıysa Ayarlar > Kütüphane'de güncel yol yeni yoldur; artımlı tarama sonrası öğe sayısı aynı kalır, hiçbir öğe "Bulunamadı" olmaz, mevcut öğeler için TMDB'ye istek atılmaz (sahte sunucu istek sayacı) (US-033).
+- [x] Uygulama kapalıyken disk farklı yola bağlanıp uygulama açılınca ana sayfada klasör çevrimiçidir ve kayıtlar değişmemiştir (test: DB'de eski `last_abs_path` ile başlat).
+- [x] Uygulama açık ve klasör çevrimiçiyken disk çıkarılınca ≤5 sn içinde klasör çevrimdışı görünür.
+- [x] Oynatma sürerken oynayan dosyanın klasörü çevrimdışı olursa (VolumeSource değişimi) veya mpv okuma hatası/`endOfFile(Error)` gelip klasör artık erişilemiyorsa: ≤5 sn içinde oynatma durur, son konum (±10 sn) ve iz tercihleri kaydedilir, "Disk bağlantısı kesildi… Kaldığın yer kaydedildi: ss:dd:ss" diyaloğu çıkar; uygulama donmaz (FakeVolumeSource + FakePlayerEngine testi; ana thread blokaj ölçümü).
+- [x] Diyalogdaki "Tamam" detay sayfasına döner, öğe çevrimdışı görünür; disk yeniden takılıp "Devam et" seçilince kaydedilen konumdan devam edilir (test).
 
 ### Elle doğrulama (kullanıcı/QA, otomatik test edilemez)
 - [ ] Gerçek USB disk: film oynarken diski çek → ≤5 sn'de diyalog, uygulama donmaz; tak → Devam et kaydedilen konumdan başlar.
@@ -34,7 +34,18 @@ kaldığı yer kaydedilmeli, uygulama donmamalı ve kullanıcı bilgilendirilmel
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- Otomatik tarama: `ScanService`, klasör yeniden `Online` olunca onu kuyruğa alır (ayrı `FolderWatcher` gerekmedi). Diskin
+  kopmasıyla iptal edilen tarama da böylece disk dönünce baştan başlar.
+- `DiskLossWatch` (QML tekili `DiskLoss`): oynayan dosyanın klasörü `Offline` olunca ya da motor hatasından sonra klasör
+  okunamıyorsa oynatmayı bitirir (`PlayerController::detachEngine`, async `stop`); konumu `PlaybackSession` kaydeder.
+  Hata önce, disk değişimi sonra gelirse "oynatılamıyor" ekranı pencereye döner. Oynatırken klon disk takılması durdurmaz.
+- `DiskLostDialog` `PlayerScreen`'de. Saklanan konum yoksa (ilk 30 sn) metin konum cümlesi olmadan gösterilir
+  (yeni kimlik `dlg_disk_lost_text_no_position`).
+- Sapma: "Tamam" oynatıcının açıldığı sayfaya döner; film ana sayfadan başlatıldıysa detay yerine ana sayfaya.
+- Ayarlar > Kütüphane'ye "Yeniden tara" düğmesi eklendi (aktarılan not). "Bulunamayanları temizle" kartı T-042'de.
+- Yapılmadı (aktarılan T-012 notu): askıda kalan ağ paylaşımında tarama iptalinin/kapanışın takılması ve ana thread'deki
+  `FolderService::refresh()`. Ayrı bir iş olarak duruyor; USB diskleri etkilemesi beklenmiyor.
+- Testler: `tst_remount_scan`, `tst_disk_loss`, `tst_DiskLostDialog`. Elle doğrulama yukarıdaki iki adım.
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

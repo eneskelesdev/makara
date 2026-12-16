@@ -549,6 +549,10 @@
         <source>%1 was removed or lost connection. Your position was saved: %2.</source>
         <translation>%1 çıkarıldı ya da bağlantısı koptu. Kaldığın yer kaydedildi: %2.</translation>
     </message>
+    <message id="dlg_disk_lost_text_no_position">
+        <source>%1 was removed or lost connection.</source>
+        <translation>%1 çıkarıldı ya da bağlantısı koptu.</translation>
+    </message>
     <message id="player_label">
         <source>Video player</source>
         <translation>Video oynatıcı</translation>

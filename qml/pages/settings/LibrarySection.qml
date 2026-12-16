@@ -125,15 +125,37 @@ Column {
         }
     }
 
-    AppButton {
-        id: addButton
+    Row {
+        spacing: Theme.space3
 
-        objectName: "addFolderButton"
-        variant: "primary"
-        iconName: "folder-plus"
-        //% "Add library folder"
-        text: qsTrId("add_folder")
-        onClicked: folderDialog.open()
+        AppButton {
+            id: addButton
+
+            objectName: "addFolderButton"
+            variant: "primary"
+            iconName: "folder-plus"
+            //% "Add library folder"
+            text: qsTrId("add_folder")
+            onClicked: folderDialog.open()
+        }
+
+        AppButton {
+            objectName: "rescanButton"
+            variant: "secondary"
+            iconName: "rotate-ccw"
+            visible: folderRepeater.count > 0
+            loading: Scanner.scanState.running
+            text: {
+                Fmt.revision;
+                const scan = Scanner.scanState;
+                if (scan.running && scan.total > 0)
+                //% "%1 / %2 files"
+                return qsTrId("scan_progress").arg(Fmt.count(scan.done)).arg(Fmt.count(scan.total));
+                //% "Rescan"
+                return qsTrId("rescan");
+            }
+            onClicked: Scanner.rescanAll()
+        }
     }
 
     // Input error style (docs/03-design.md): icon + coral text, announced as an alert.

@@ -143,6 +143,8 @@ add_library(makara_services STATIC
     player/MpvVideoItem.h
     player/ExternalSubtitleService.cpp
     player/ExternalSubtitleService.h
+    player/DiskLossWatch.cpp
+    player/DiskLossWatch.h
     player/PlaybackSession.cpp
     player/PlaybackSession.h
     player/PlayerController.cpp

@@ -19,6 +19,7 @@
 #include "platform/LinuxVolumeSource.h"
 #include "platform/SecretStore.h"
 #include "platform/SleepInhibitor.h"
+#include "player/DiskLossWatch.h"
 #include "player/ExternalSubtitleService.h"
 #include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
@@ -103,6 +104,7 @@ AppContext::AppContext(Parts parts)
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
     m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
                                                    PlaybackSession::Options{});
+    m_diskLoss = std::make_unique<DiskLossWatch>(*m_parts.database, *m_parts.clock, *m_folders, *m_player);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
                      &HomeViewModel::scheduleRefresh);
@@ -121,6 +123,7 @@ AppContext::~AppContext()
         s_current = nullptr;
     }
     // Home, the grids and the detail pages follow the services below.
+    m_diskLoss.reset();
     m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
@@ -246,6 +249,11 @@ MatchService &AppContext::matches() const
 WatchStateService &AppContext::watchState() const
 {
     return *m_watchState;
+}
+
+DiskLossWatch &AppContext::diskLoss() const
+{
+    return *m_diskLoss;
 }
 
 PlayGate &AppContext::playGate() const

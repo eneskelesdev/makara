@@ -37,7 +37,10 @@ FocusScope {
     objectName: "playerScreen"
     focus: true
     // Any route away from the player ends playback at once, before the transition.
-    T.StackView.onDeactivating: player.release()
+    T.StackView.onDeactivating: {
+        player.release();
+        DiskLoss.dismiss();
+    }
     T.StackView.onRemoved: screen.setFullScreen(false)
     Component.onDestruction: screen.setFullScreen(false)
 
@@ -65,8 +68,16 @@ FocusScope {
         title: screen.title
         fileId: screen.fileId
         fullScreen: screen.fullScreen
+        interrupted: diskLostDialog.wanted
         onCloseRequested: Router.back()
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)
         onExitFullScreenRequested: screen.setFullScreen(false)
+    }
+
+    DiskLostDialog {
+        id: diskLostDialog
+
+        objectName: "diskLostDialog"
+        onDismissed: Router.back()
     }
 }

@@ -81,8 +81,8 @@ public:
     struct Options
     {
         int batchSize = 200; // files per transaction / progress step, clamped to 1..500
-        // Scan a folder when FolderService::scanRequested() names it (a folder was added). QML tests that script the
-        // folder list without scanning turn this off.
+        // Scan a folder when FolderService::scanRequested() names it (a folder was added) and when it is Online again
+        // (US-023: its disk was connected). QML tests that script the folder list without scanning turn this off.
         bool followScanRequests = true;
     };
 

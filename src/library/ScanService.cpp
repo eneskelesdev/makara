@@ -322,6 +322,18 @@ void ScanService::onFolderStatusChanged(qint64 folderId, FolderStatus status)
     if (m_running && m_running->folderId == folderId && status != FolderStatus::Online) {
         cancelCurrent("the folder is not online any more");
     }
+    if (m_options.followScanRequests && status == FolderStatus::Online) {
+        // Queued: startNext() and rescanAll() refresh the folders themselves and must not be entered again from there.
+        QMetaObject::invokeMethod(
+            this,
+            [this, folderId] {
+                const bool scanning = m_running && m_running->folderId == folderId && !m_running->cancelled;
+                if (!scanning) {
+                    scanFolder(folderId);
+                }
+            },
+            Qt::QueuedConnection);
+    }
 }
 
 void ScanService::onFoldersChanged()

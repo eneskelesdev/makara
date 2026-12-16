@@ -867,6 +867,19 @@ makara_add_test(NAME tst_play_gate
     LIBS makara_test_fakes makara_app
 )
 makara_add_qml_test(NAME tst_InsertDiskDialog QML_FILE qml/tst_InsertDiskDialog.qml)
+# T-034: a disk that comes back is scanned (same or another path, after a restart), no TMDB requests for known items.
+makara_add_test(NAME tst_remount_scan
+    SOURCES integration/tst_remount_scan.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_test_servers makara_app
+)
+# T-034: the disk goes away during playback: position and tracks stored, the dialog, "Resume" when it is back.
+makara_add_test(NAME tst_disk_loss
+    SOURCES integration/tst_disk_loss.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_DiskLostDialog QML_FILE qml/tst_DiskLostDialog.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.
 makara_add_test(NAME tst_browse_view_model_qa
     SOURCES integration/tst_browse_view_model_qa.cpp

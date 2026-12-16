@@ -21,6 +21,7 @@ class DetailsViewModel;
 class FileSystemProbe;
 class FolderService;
 class HomeViewModel;
+class DiskLossWatch;
 class PlayGate;
 class HttpClient;
 class ImageCache;
@@ -130,6 +131,9 @@ public:
     // Stores and restores the progress, tracks and subtitle delay of the files `player` plays (T-026).
     [[nodiscard]] PlaybackSession &playback() const;
 
+    // Ends `player`'s file when its disk goes away (T-034; QML singleton `DiskLoss`).
+    [[nodiscard]] DiskLossWatch &diskLoss() const;
+
     // The instance the QML singletons use; nullptr until one is installed.
     [[nodiscard]] static AppContext *current();
     static void setCurrent(AppContext *context);
@@ -157,4 +161,5 @@ private:
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
     std::unique_ptr<PlaybackSession> m_playback;
+    std::unique_ptr<DiskLossWatch> m_diskLoss;
 };

@@ -74,6 +74,7 @@ qt_add_qml_module(makara_qml
         pages/settings/TmdbSection.qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
+        player/DiskLostDialog.qml
         player/Osd.qml
         player/PlaybackErrorView.qml
         player/PlayerBottomBar.qml
