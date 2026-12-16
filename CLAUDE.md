@@ -67,7 +67,7 @@ docs/          pipeline dokümanları
 | hwdec'i zorla | `./build/dev/makara --hwdec=nvdec <video>` ya da `MAKARA_HWDEC=vaapi ./build/dev/makara <video>` |
 | Teşhis ölçümü | `./build/dev/makara --diag-run=60 <video>` (JSON'u stdout'a yazar, çıkar) |
 | İzole profil ile çalıştır | `MAKARA_DATA_DIR=/tmp/mk/data MAKARA_CONFIG_DIR=/tmp/mk/conf ./build/dev/makara` |
-| Sahte TMDB/OpenSubtitles ile dene | `./build/dev/tests/fake_services --port 8099 &` sonra `MAKARA_TMDB_BASE_URL=http://127.0.0.1:8099/tmdb/3 MAKARA_TMDB_IMAGE_BASE_URL=http://127.0.0.1:8099/tmdb-img/ MAKARA_TMDB_API_KEY=test-key-0000 ./build/dev/makara` |
+| Sahte TMDB/OpenSubtitles ile dene | `./build/dev/tests/fake_services --port 8099 &` sonra `MAKARA_TMDB_BASE_URL=http://127.0.0.1:8099/tmdb/3 MAKARA_TMDB_IMAGE_BASE_URL=http://127.0.0.1:8099/tmdb-img/ MAKARA_OPENSUBTITLES_BASE_URL=http://127.0.0.1:8100/api/v1 MAKARA_TMDB_API_KEY=test-key-0000 ./build/dev/makara` |
 | **Test (varsayılan)** | `ctest --preset dev` (= `--output-on-failure -LE "gpu\|live"`) |
 | Tek etiket | `ctest --preset dev -L unit` · `-L integration` · `-L qml` · `-L perf` |
 | Tek test | `ctest --preset dev -R tst_media_name_parser` ya da `./build/dev/tests/tst_media_name_parser -v2` |

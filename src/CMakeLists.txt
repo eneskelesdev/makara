@@ -14,6 +14,8 @@ add_library(makara_core STATIC
     core/MediaNameParser.h
     core/MountInfoParser.cpp
     core/MountInfoParser.h
+    core/OsHash.cpp
+    core/OsHash.h
     core/ProgressPolicy.cpp
     core/ProgressPolicy.h
     core/Redact.cpp
@@ -101,6 +103,8 @@ add_library(makara_services STATIC
     net/ImageCache.h
     net/NetLog.cpp
     net/NetLog.h
+    net/OpenSubtitlesClient.cpp
+    net/OpenSubtitlesClient.h
     net/RateLimiter.cpp
     net/RateLimiter.h
     net/TmdbClient.cpp

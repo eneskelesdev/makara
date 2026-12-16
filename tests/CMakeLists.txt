@@ -57,16 +57,22 @@ target_compile_options(makara_test_fakes PRIVATE -Wno-missing-field-initializers
 # Qt HttpServer is linked by test targets only, never by the makara executable. Required: install qt6-httpserver-dev
 # and qt6-websockets-dev (Ubuntu's httpserver package does not pull in the WebSockets one its CMake package needs).
 set(MAKARA_TMDB_FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/tmdb")
+set(MAKARA_OPENSUBTITLES_FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/opensubtitles")
 find_package(Qt6 REQUIRED COMPONENTS HttpServer)
 add_library(makara_test_servers STATIC
+    support/FakeOpenSubtitlesServer.cpp
+    support/FakeOpenSubtitlesServer.h
     support/FakeTmdbServer.cpp
     support/FakeTmdbServer.h
 )
 target_include_directories(makara_test_servers PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/support")
 target_link_libraries(makara_test_servers PUBLIC Qt6::Core Qt6::Network Qt6::HttpServer)
-target_compile_definitions(makara_test_servers PRIVATE MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}")
+target_compile_definitions(makara_test_servers PRIVATE
+    MAKARA_TMDB_FIXTURES_DIR="${MAKARA_TMDB_FIXTURES_DIR}"
+    MAKARA_OPENSUBTITLES_FIXTURES_DIR="${MAKARA_OPENSUBTITLES_FIXTURES_DIR}"
+)
 
-# build/<preset>/tests/fake_services --port 8099: fake TMDB (and OpenSubtitles from T-037) for demos without a key.
+# build/<preset>/tests/fake_services --port 8099: fake TMDB and (on the next port) OpenSubtitles for demos without a key.
 qt_add_executable(fake_services support/fake_services_main.cpp)
 set_target_properties(fake_services PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 target_link_libraries(fake_services PRIVATE makara_test_servers)
@@ -884,6 +890,13 @@ makara_add_qml_test(NAME tst_DiskLostDialog QML_FILE qml/tst_DiskLostDialog.qml)
 makara_add_test(NAME tst_about_info SOURCES unit/tst_about_info.cpp LABELS unit LIBS makara_services)
 target_compile_definitions(tst_about_info PRIVATE MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 makara_add_qml_test(NAME tst_AboutSection QML_FILE qml/tst_AboutSection.qml)
+# T-037: OpenSubtitles file hash; API client against the fake server.
+makara_add_test(NAME tst_os_hash SOURCES unit/tst_os_hash.cpp LABELS unit LIBS makara_core Qt6::Concurrent)
+makara_add_test(NAME tst_opensubtitles_client
+    SOURCES integration/tst_opensubtitles_client.cpp
+    LABELS integration
+    LIBS makara_services makara_test_servers makara_test_fakes makara_app_info
+)
 # T-036: every screen, state and dialog in Turkish and English at 1024 x 640: nothing cut off, every text switches.
 makara_add_qml_test(NAME tst_LayoutAudit QML_FILE qml/tst_LayoutAudit.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.

@@ -23,6 +23,12 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class RateLimiter;
 
+// Which redirects (3xx) a request follows.
+enum class HttpRedirects {
+    Never,      // a 3xx answer is a ServerError
+    SameOrigin, // only to the same scheme, host and port: no header reaches another server
+};
+
 struct HttpRequest
 {
     QUrl url;
@@ -30,23 +36,30 @@ struct HttpRequest
     // Values that must never reach a log line or Error::detail (redactSecret() is shown instead). The value of an
     // `api_key` query item and of an Authorization header are added automatically.
     QStringList secrets;
+    // Set: POST with this body (as application/json); else GET.
+    std::optional<QByteArray> jsonBody = std::nullopt;
+    HttpRedirects redirects = HttpRedirects::Never; // GET only
+    // true: an answer with an error status is a HttpResponse too, for services that explain the error in the body.
+    // Still an Error: 429 after every retry, a redirect that is not followed, and no answer at all.
+    bool errorStatusIsResponse = false;
 };
 
 struct HttpResponse
 {
-    int status = 0; // HTTP status code (2xx for a successful response)
+    int status = 0; // HTTP status code (2xx, or any other one with HttpRequest::errorStatusIsResponse)
     QByteArray body;
     int attempts = 1; // 1 + the number of 429 retries it took
 };
 
-// Thin QNetworkAccessManager wrapper of the network layer (ADR-004). GET only (TMDB, OpenSubtitles downloads).
+// Thin QNetworkAccessManager wrapper of the network layer (ADR-004). GET, and POST of JSON (OpenSubtitles).
 //
-// - Every request carries `User-Agent: Makara/<version> (Linux; +GPL-3.0)` (no personal data) and a transfer timeout
+// - Every request carries `User-Agent: Makara/<version> (Linux; +GPL-3.0)` (no personal data; a User-Agent in
+//   HttpRequest::headers replaces it) and a transfer timeout
 //   (Options::timeout, 10 s by default).
 // - Failures are classified (ErrorCode): Offline (no connection), Timeout, Unauthorized (401/403), NotFound (404),
 //   RateLimited (429 after every retry), ServerError (5xx / other non-2xx), ParseError (getJson: not JSON).
-// - Redirects are never followed (no request, and no Authorization header, reaches another server): a 3xx answer is a
-//   ServerError whose detail says "redirect not followed".
+// - Redirects to another server are never followed (no request, and no Authorization header, reaches it): such a 3xx
+//   answer is a ServerError. Redirects within the same server only with HttpRequest::redirects.
 // - HTTP 429: waits for Retry-After (seconds or HTTP date; capped by Options::maxRetryDelay), or without that header
 //   backs off exponentially (backoffBase * 1, 2, 4, 8, 16), and retries at most Options::maxRetries times. The caller
 //   sees only the final result.
@@ -82,6 +95,8 @@ public:
     HttpClient(HttpClient &&) = delete;
     HttpClient &operator=(HttpClient &&) = delete;
 
+    // Sends the request (POST if it has a jsonBody).
+    [[nodiscard]] QFuture<Result> send(HttpRequest request, RateLimiter *limiter = nullptr);
     [[nodiscard]] QFuture<Result> get(HttpRequest request, RateLimiter *limiter = nullptr);
     // get() + JSON decoding; a body that is not a JSON object or array is ParseError.
     [[nodiscard]] QFuture<JsonResult> getJson(HttpRequest request, RateLimiter *limiter = nullptr);

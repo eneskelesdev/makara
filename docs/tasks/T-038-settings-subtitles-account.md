@@ -40,3 +40,5 @@ Kullanıcı OpenSubtitles API anahtarı, kullanıcı adı ve şifresini girip te
 
 - (T-035) OpenSubtitles özelliği gelince `AppInfo::kOpenSubtitles` `true` yapılır (Hakkında ekranındaki atıf);
   `tst_AboutSection` buna göre güncellenir.
+- (T-037) `OpenSubtitlesClient` henüz `AppContext`'te değil: `OpenSubtitlesClient(http, OpenSubtitlesClient::baseFromEnvironment())`.
+  Gerçek hesapla giriş, hatalı şifre ve hatalı API anahtarı denenmeli (API şeması resmi belgeden doğrulanamadı).
