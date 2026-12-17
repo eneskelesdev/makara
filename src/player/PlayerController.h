@@ -88,14 +88,15 @@ public:
     // Keeps the system awake while a file is playing (not paused); nullptr: nothing does. Must outlive the controller.
     void setSleepInhibitor(SleepInhibitor *inhibitor);
 
-    // Copies of the subtitles added to library files; nullptr (no profile): added files are used where they are, for
+    // Copies of the subtitles added to files; nullptr (no profile): added files are used where they are, for
     // this playback only. Set once, before the first file. Must outlive the controller.
     void setSubtitleService(ExternalSubtitleService *subtitles);
 
     Q_INVOKABLE void attachEngine(PlayerEngine *engine);
     // The page of `engine` goes away: stops it. Ignored if another page's engine is attached by now.
     Q_INVOKABLE void detachEngine(PlayerEngine *engine);
-    // `fileId`: the library file (media_files), 0 = not from the library.
+    // `fileId`: the library file (media_files), negative: another file that is remembered (ExternalPlaybackRepository),
+    // 0: nothing is.
     Q_INVOKABLE void open(const QString &filePath, double startSeconds = 0.0, qint64 fileId = 0);
 
     // For the file of the last open(), given before it is loaded (on fileChanged).
@@ -141,7 +142,7 @@ public:
 
     [[nodiscard]] PlayerEngine *engine() const;
     [[nodiscard]] QString filePath() const;
-    [[nodiscard]] qint64 fileId() const; // 0 = no library file
+    [[nodiscard]] qint64 fileId() const; // see open()
     [[nodiscard]] bool loaded() const;
     [[nodiscard]] bool paused() const;
     [[nodiscard]] double position() const;

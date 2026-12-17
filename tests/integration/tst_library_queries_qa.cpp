@@ -599,7 +599,7 @@ private slots:
     {
         QFETCH(QStringList, shipped);
         // Fresh DB of the class is the newest version.
-        QCOMPARE(m_database->schemaVersion(), 5);
+        QCOMPARE(m_database->schemaVersion(), 6);
         const QString migrations = m_dir->path() + u"/mig-"_s + QString::number(shipped.size());
         QVERIFY(QDir().mkpath(migrations));
         for (const QString &name : shipped) {
@@ -620,7 +620,7 @@ private slots:
         }
         auto db = Database::open(path);
         QVERIFY2(db, db ? "" : qPrintable(describe(db.error())));
-        QCOMPARE((*db)->schemaVersion(), 5);
+        QCOMPARE((*db)->schemaVersion(), 6);
         auto indexes = (*db)->execute(u"SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name IN "
                                       u"('idx_files_parsed_movie', 'idx_files_series_group')"_s);
         QVERIFY(indexes && indexes->next());

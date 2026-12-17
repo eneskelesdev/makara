@@ -10,7 +10,7 @@ class PlayerEngine;
 // What this run was started with, for QML (singleton `Launch`, qml/registration/UiRegistration.h): the video file from
 // the command line, and the hand-over of the player page's engine to C++ observers (--diag-run, DiagRun).
 //
-//     Main.qml:        initialItem: Launch.initialFile !== "" ? playerPage : openPage
+//     Main.qml:        FileOpener.openPath(Launch.initialFile)
 //     PlayerPage:      Component.onCompleted: Launch.attachPlayer(engine)   // before the file is loaded
 //
 // main.cpp installs the instance (setCurrent) before QML is loaded; without one (tests) the QML singleton is an
@@ -19,6 +19,8 @@ class LaunchContext : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString initialFile READ initialFile CONSTANT FINAL)
+    // --diag-run: the file is played from its beginning and nothing about it is stored.
+    Q_PROPERTY(bool measuring READ measuring CONSTANT FINAL)
 
 public:
     explicit LaunchContext(QString initialFile = {}, QObject *parent = nullptr);
@@ -26,6 +28,9 @@ public:
 
     // Absolute path of the file given on the command line; empty if none.
     [[nodiscard]] QString initialFile() const;
+
+    [[nodiscard]] bool measuring() const { return m_measuring; }
+    void setMeasuring(bool measuring) { m_measuring = measuring; } // before QML is loaded
 
     // FileDialog result (file:// URL) -> local path; empty for non-local URLs.
     Q_INVOKABLE static QString localFile(const QUrl &url);
@@ -43,4 +48,5 @@ signals:
 
 private:
     QString m_initialFile;
+    bool m_measuring = false;
 };

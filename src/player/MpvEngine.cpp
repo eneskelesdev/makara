@@ -57,6 +57,9 @@ MpvEngine::MpvEngine(MpvController *controller, QObject *parent)
     connect(
         controller, &MpvController::fileLoaded, this,
         [this] {
+            if (m_rejected) {
+                return;
+            }
             m_fileLoaded = true;
             emit fileLoaded();
         },
@@ -192,6 +195,7 @@ void MpvEngine::load(const QString &path, double startSeconds)
     m_containerFps = 0.0;
     m_estimatedFps = 0.0;
     m_fileLoaded = false;
+    m_rejected = false;
     m_sinceLoad.start();
     updateDiagnostics(next);
 
@@ -471,8 +475,11 @@ void MpvEngine::drainEndFileEvents()
             break;
         }
         case MPV_END_FILE_REASON_REDIRECT:
-            // Playlist redirect (directory, .m3u, ...): another file follows. Makara plays no playlists; T-044
-            // rejects non-file inputs at the entry points.
+            // A directory or a playlist (.m3u, ...): mpv would go on with its entries. Makara plays single files.
+            qCWarning(lcPlayer) << "playback failed: not a video file but a list of files";
+            m_rejected = true;
+            stop();
+            emit endOfFile(EndReason::Error, QStringLiteral("not a single video file"));
             break;
         }
     }

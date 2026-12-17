@@ -119,5 +119,6 @@ private:
     bool m_renderReady = true;
     std::optional<PendingLoad> m_pendingLoad;
     bool m_fileLoaded = false; // since the last load()
+    bool m_rejected = false;   // the last load() was a list of files: nothing of its entries is reported
     QElapsedTimer m_sinceLoad; // firstFrameMs: started by load(), read at the first video-reconfig after it
 };

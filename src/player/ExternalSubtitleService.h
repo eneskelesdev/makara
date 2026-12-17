@@ -16,9 +16,11 @@ class Clock;
 class Database;
 struct OpenSubtitlesResult;
 
-// The subtitles a user added to library files (US-015): UTF-8 copies in <subtitlesDir>/<file_id>/ plus their
-// external_subtitles rows. The source files and the archive are only read (NFR-08); a copy belongs to the file's id, so
-// it is found again when the source is gone or the disk is mounted elsewhere. Main thread only.
+// The subtitles a user added to a video (US-015): UTF-8 copies in <subtitlesDir>/<file_id>/ plus their
+// external_subtitles rows; for files that are not in the library <subtitlesDir>/external-<id>/ and
+// external_playback_subtitles (US-032). `fileId` is the player's number (ExternalPlaybackRepository), never 0. The
+// source files and the archive are only read (NFR-08); a copy belongs to the file's id, so it is found again when the
+// source is gone or the disk is mounted elsewhere. Main thread only.
 class ExternalSubtitleService
 {
 public:
@@ -50,6 +52,10 @@ private:
     [[nodiscard]] QList<ExternalSubtitle> rowsOf(qint64 fileId) const;
     [[nodiscard]] QString absolutePath(const ExternalSubtitle &subtitle) const;
 
-    SubtitleRepository m_repository;
+    [[nodiscard]] const SubtitleRepository &rows(qint64 fileId) const;
+    [[nodiscard]] SubtitleRepository &rows(qint64 fileId);
+
+    SubtitleRepository m_library;
+    SubtitleRepository m_external;
     QString m_dir;
 };

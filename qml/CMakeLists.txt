@@ -34,6 +34,7 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/EpisodeRow.qml
+        components/FileDropArea.qml
         components/FileNotFoundDialog.qml
         components/FixMatchDialog.qml
         components/FocusRing.qml
@@ -44,6 +45,7 @@ qt_add_qml_module(makara_qml
         components/MetaRow.qml
         components/NavTab.qml
         components/OfflineBadge.qml
+        components/OpenVideoDialog.qml
         components/Poster.qml
         components/PosterMask.qml
         components/ProfileErrorDetails.qml
@@ -62,6 +64,7 @@ qt_add_qml_module(makara_qml
         components/Spinner.qml
         components/TemporaryLocationDialog.qml
         components/Toast.qml
+        components/ToggleRow.qml
         components/TopBar.qml
         components/UnmatchedRow.qml
         components/Wordmark.qml
@@ -81,6 +84,7 @@ qt_add_qml_module(makara_qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/DiskLostDialog.qml
+        player/NextEpisodeCard.qml
         player/OnlineSubtitlePanel.qml
         player/Osd.qml
         player/PlaybackErrorView.qml

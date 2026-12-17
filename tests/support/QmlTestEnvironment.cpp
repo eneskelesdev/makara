@@ -22,12 +22,15 @@
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QDropEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
-#include <QUrl>
+#include <QMimeData>
+#include <QQuickWindow>
 
 #include <unistd.h>
 
@@ -62,6 +65,23 @@ QString QmlTestEnvironment::makeFile(const QString &relative, qint64 size) const
         out.write(QByteArray(size, 'x'));
     }
     return file;
+}
+
+bool QmlTestEnvironment::drop(QQuickItem *item, const QList<QUrl> &files) const
+{
+    QMimeData data;
+    data.setUrls(files);
+    const QPointF at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(item->window(), &enter);
+    if (!enter.isAccepted()) {
+        QDragLeaveEvent leave;
+        QCoreApplication::sendEvent(item->window(), &leave);
+        return false;
+    }
+    QDropEvent dropped(at, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(item->window(), &dropped);
+    return dropped.isAccepted();
 }
 
 QStringList QmlTestEnvironment::listTree(const QString &absPath) const

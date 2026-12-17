@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Error.h"
+#include "repositories/ExternalPlaybackRepository.h"
 #include "repositories/PlaybackStateRepository.h"
 
 #include <QObject>
@@ -15,13 +16,15 @@ class Database;
 class ExternalSubtitleService;
 class PlayerController;
 
-// The memory of the playing library file (US-013 - US-017): follows PlayerController and keeps playback_state up to
-// date. On open() it hands the file's stored tracks and subtitle delay to the player; while the file plays it stores
-// the position every saveIntervalMs and once more when the file is left (page closed, another file, application quits,
-// end of file). ProgressPolicy decides what a position means. A playback that fails stores nothing more (US-010).
+// The memory of the playing file (US-013 - US-017): follows PlayerController and keeps playback_state, or
+// external_playback_state for a file that is not in the library (US-032), up to date. On open() it hands the file's
+// stored tracks and subtitle delay to the player; while the file plays it stores the position every saveIntervalMs and
+// once more when the file is left (page closed, another file, application quits, end of file). ProgressPolicy decides
+// what a position means. A playback that fails stores nothing more (US-010).
 //
-// Files are known by their id (media_files), so progress survives a disk that is mounted elsewhere (US-033); files
-// that are not from the library (id 0) are not remembered. The start position is the caller's (Router::play).
+// Library files are known by their id (media_files), so progress survives a disk that is mounted elsewhere (US-033);
+// other files by their path (ExternalPlaybackRepository); nothing is remembered about a file with id 0. The start
+// position is the caller's (Router::play).
 // Main thread only.
 class PlaybackSession : public QObject
 {
@@ -57,7 +60,11 @@ private:
     void onSubDelayChosen(double seconds);
     void store(std::expected<void, Error> result, const char *what);
 
+    [[nodiscard]] bool external() const { return ExternalPlaybackRepository::isExternal(m_state.fileId); }
+    void storeTracks(const char *what);
+
     PlaybackStateRepository m_states;
+    ExternalPlaybackRepository m_externalStates;
     PlayerController &m_player;
     ExternalSubtitleService &m_subtitles;
     QTimer m_saveTimer;

@@ -1,6 +1,6 @@
 # T-044: Kütüphane dışı dosyayı açma: Ctrl+O, sürükle-bırak, komut satırı (Could)
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 11
 - **Story:** US-032 (Could; zaman yoksa "Sonra"ya kayar)
 - **Bağımlılık:** T-026
@@ -10,12 +10,12 @@ Uygulama genel amaçlı oynatıcı olarak da kullanılabilsin: kütüphanede olm
 araçlarıyla oynatılsın; kalınan yer dosya yoluna göre hatırlansın ama dosya kütüphaneye eklenmesin.
 
 ## Kabul kriterleri
-- [ ] Ana pencerede `Ctrl+O` dosya seçiciyi açar (video uzantı filtresi); seçilen video oynatıcıda açılır.
-- [ ] Ana pencereye video dosyası sürüklenip bırakılınca oynatılır (altyazı dosyası değilse).
-- [ ] `makara <yol>` ile başlatılınca dosya doğrudan oynatılır (T-005 davranışı, bu görevde kalıcılıkla birlikte).
-- [ ] Kütüphane dışı dosyada izleme araçlarının hepsi (US-011–US-015) çalışır; kalınan yer, iz ve gecikme dosyanın mutlak yoluna göre ayrı bir tabloda (`external_playback_state`, göç `0004`) hatırlanır; dosya kütüphaneye eklenmez, raflarda görünmez (test).
-- [ ] Kütüphanedeki bir dosya bu yollarla açılırsa kütüphane kaydı kullanılır (ilerleme kütüphane öğesine yazılır).
-- [ ] Yüklenen harici altyazılar bu dosya için de veri dizininde saklanır; arşive yazılmaz.
+- [x] Ana pencerede `Ctrl+O` dosya seçiciyi açar (video uzantı filtresi); seçilen video oynatıcıda açılır.
+- [x] Ana pencereye video dosyası sürüklenip bırakılınca oynatılır (altyazı dosyası değilse).
+- [x] `makara <yol>` ile başlatılınca dosya doğrudan oynatılır (T-005 davranışı, bu görevde kalıcılıkla birlikte).
+- [x] Kütüphane dışı dosyada izleme araçlarının hepsi (US-011–US-015) çalışır; kalınan yer, iz ve gecikme dosyanın mutlak yoluna göre ayrı bir tabloda (`external_playback_state`, göç `0004`) hatırlanır; dosya kütüphaneye eklenmez, raflarda görünmez (test).
+- [x] Kütüphanedeki bir dosya bu yollarla açılırsa kütüphane kaydı kullanılır (ilerleme kütüphane öğesine yazılır).
+- [x] Yüklenen harici altyazılar bu dosya için de veri dizininde saklanır; arşive yazılmaz.
 
 ## Teknik notlar
 
@@ -33,7 +33,15 @@ araçlarıyla oynatılsın; kalınan yer dosya yoluna göre hatırlansın ama do
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- `src/ui/FileOpener`: yol iş parçacığında çözülür (disk uykuda olabilir); Online bir kütüphane klasöründe kaydı varsa o öğe
+  olarak, yoksa dış dosya olarak oynatılır. İkisi de kaldığı yerden başlar.
+- Göç numarası `0004` yerine `0006` (`0004` ve `0005` kullanılmıştı). Altyazılar için ikinci tablo eklendi; dosya numarası
+  kuralı `ExternalPlaybackRepository.h` içinde (dış dosya = negatif).
+- Motor: mpv klasörü ya da listeyi (`.m3u`) açmaya kalkarsa `Error` + `stop`; `directoryPathIsNotPlayedAsAPlaylist` geçiyor.
+- `FileDropArea.qml` (altyazı bırakma alanı bundan türedi), `OpenVideoDialog.qml` (kurulum ekranı da bunu kullanır).
+- Video oynatıcı açıkken bırakılırsa aynı sayfada onun yerine oynar. OpenSubtitles araması dış dosyalarda da açık.
+- `--diag-run` ölçümünde hiçbir şey kaydedilmez, dosya baştan oynar.
+- **Elle doğrulama:** Dosyalar'dan pencereye video ve altyazı sürüklemek (Wayland), Ctrl+O'daki sistem seçicisi.
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

@@ -76,6 +76,15 @@ target_link_libraries(makara PRIVATE
     Qt6::Qml
 )
 
+# ---------------------------------------------------------------------------------------------------- Install
+# For this machine's user: cmake --install build/release --prefix ~/.local (T-045). Everything else is in the binary.
+include(GNUInstallDirs)
+install(TARGETS makara RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES packaging/makara.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+install(FILES packaging/makara.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+# Settings > About says that the license texts come with the app.
+install(FILES LICENSE THIRD_PARTY.md assets/icons/LICENSE-lucide.txt DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
 # ---------------------------------------------------------------------------------------------------- Translations
 # ID-based translations (ADR-008): i18n/makara_<lang>.ts -> :/i18n/makara_<lang>.qm, embedded in makara_qml.
 # `cmake --build --preset dev --target update_translations` runs lupdate over the application targets. lupdate would

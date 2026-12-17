@@ -93,3 +93,7 @@ Karar değişmedi. Yukarıdaki `PlayerEngine` taslağına göre gerçek arayüzd
 - Seçenekler `mpv_initialize` sonrası uygulanır (MpvQt araya girme izni vermez); bu yüzden `load-scripts=no` yerleşik
   Lua betiklerini (stats/console) engellemez. Gerekirse geri dönüş planı (kendi controller'ımız) değerlendirilir.
 - hwdec önceliği `HwdecConfig` ile uygulanır: `--hwdec` > `MAKARA_HWDEC` > `auto-safe` (boş değerler yok sayılır).
+
+## Güncelleme (2026-12-17, T-045)
+`packaging/makara.desktop` içinde `PrefersNonDefaultGPU` **yok**: spike'ta (T-005) varsayılan Intel render + `vaapi` düşen
+kare vermedi, NVIDIA render ise kararsızdı ve dGPU'yu uyandırıyor. NVIDIA yalnızca `tools/run-nvidia.sh` ile, teşhis için.

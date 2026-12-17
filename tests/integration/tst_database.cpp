@@ -46,8 +46,8 @@ QVariant scalar(Database &db, const QString &sql)
     return query->value(0);
 }
 
-// Newest built-in schema version (0005_rematch_unmatched.sql since T-053).
-constexpr int kLatestVersion = 5;
+// Newest built-in schema version (0006_external_playback.sql since T-044).
+constexpr int kLatestVersion = 6;
 
 // Copies the built-in v1 migration into `dir` (tests then add 0002_test.sql / 0002_broken.sql from the fixtures, which
 // exercise the migration mechanism on top of schema v1).
@@ -151,6 +151,9 @@ private slots:
             u"playback_state"_s,
             u"series_continue_hidden"_s,
             u"external_subtitles"_s,
+            // v6 (T-044)
+            u"external_playback_state"_s,
+            u"external_playback_subtitles"_s,
         };
         const QSet<QString> expectedIndexes{
             u"idx_files_added"_s,
@@ -161,6 +164,7 @@ private slots:
             // v4 (T-017): pending files joining a matched item (LibraryQueries).
             u"idx_files_parsed_movie"_s,
             u"idx_files_series_group"_s,
+            u"idx_external_playback_subtitles_file"_s,
         };
         QCOMPARE(tables, expectedTables);
         QCOMPARE(indexes, expectedIndexes);

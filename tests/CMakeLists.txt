@@ -910,6 +910,26 @@ makara_add_test(NAME tst_disk_loss
     LIBS makara_test_fakes makara_app
 )
 makara_add_qml_test(NAME tst_DiskLostDialog QML_FILE qml/tst_DiskLostDialog.qml)
+# T-043: the next episode after a countdown; the "Up next" card and the setting.
+makara_add_test(NAME tst_next_episode
+    SOURCES integration/tst_next_episode.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_NextEpisodeCard QML_FILE qml/tst_NextEpisodeCard.qml)
+# T-044: videos from outside the library: what is remembered, library files, Ctrl+O and dropped files.
+makara_add_test(NAME tst_external_file
+    SOURCES integration/tst_external_file.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_OpenFile QML_FILE qml/tst_OpenFile.qml)
+# T-045: cmake --install into an empty prefix, desktop-file-validate.
+makara_add_test(NAME tst_install
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/integration/tst_install.sh" "${CMAKE_BINARY_DIR}" "${CMAKE_COMMAND}"
+    LABELS integration
+)
+set_tests_properties(tst_install PROPERTIES SKIP_RETURN_CODE 77)
 # T-035: Settings > About: the component list of THIRD_PARTY.md, TMDB's logo and sentence, version, licence, fit.
 makara_add_test(NAME tst_about_info SOURCES unit/tst_about_info.cpp LABELS unit LIBS makara_services)
 target_compile_definitions(tst_about_info PRIVATE MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

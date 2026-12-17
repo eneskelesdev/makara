@@ -1,8 +1,8 @@
 # Proje Durumu: Masaüstü Video Player
 
 ```yaml
-phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+phase: done              # idea | research | product | design | architecture | build | done
+status: approved         # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 11        # build aşamasında: 1, 2, ...
 ```
@@ -30,7 +30,7 @@ current_batch: 11        # build aşamasında: 1, 2, ...
 | 8 | T-032, T-033, T-034, T-035, T-036, T-050 | approved (6/6 done), main'e merge edildi | batch-08 | — |
 | 9 | T-037, T-038, T-039 | approved (3/3 done), main'e merge edildi | batch-09 | — |
 | 10 | T-040, T-041, T-042 | approved (3/3 done), main'e merge edildi | batch-10 | — |
-| 11 | T-043, T-044, T-045 | in_progress (0/3 done) | batch-11 | — |
+| 11 | T-043, T-044, T-045 | approved (3/3 done), main'e merge edildi | batch-11 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -81,8 +81,13 @@ Son güncelleme: 2026-12-17. `batch-09` dalı (main'den, batch-08 merge'ünden s
   API şeması resmi belgeden doğrulanamadı (site kapalıydı), gerçek hesapla denenecek.
 - **T-038 done** (2026-12-16; 147 test, lint temiz; Ayarlar > Altyazılar: OpenSubtitles hesabı ve altyazı dil sırası). Kullanıcının elle
   bakacağı: gerçek hesapla giriş, yanlış şifre, yanlış API anahtarı, yeniden açılışta hesabın durması. Sıradaki: T-039.
+- **T-045 done** (2026-12-17; 161 test geçti, lint temiz; `.desktop`, ikon, `cmake --install`). **Batch 11 onaylandı,
+  main'e merge edildi**; planlanan son batch'ti, açık görev yok. Kullanıcının elle bakacakları: menüden açılış ve "Birlikte aç",
+  gerçek dizide sonraki bölüme geçiş, pencereye video/altyazı sürüklemek.
+- **T-044 done** (2026-12-17; 160 test, lint temiz; kütüphane dışı dosya açma, şema v6).
+- **T-043 done** (2026-12-17; 158 test geçti, lint temiz; sonraki bölümü otomatik oynatma).
 - **T-042 done** (2026-12-17; 156 test geçti, lint temiz; kaybolan dosyalar işaretlenir, Ayarlar > Kütüphane'den temizlenir).
-  **Batch 10 onaylandı, main'e merge edildi**; kullanıcı Batch 11'i de istedi (`batch-11`). Sıradaki: T-043.
+  **Batch 10 onaylandı, main'e merge edildi**; kullanıcı Batch 11'i de istedi (`batch-11`).
 - **T-041 done** (2026-12-17; 154 test geçti, lint temiz; üst çubukta kütüphane araması).
 - **T-040 done** (2026-12-17; 152 test geçti, lint temiz; ana sayfada tür rafları ve tür ızgarası).
 - **T-039 done** (2026-12-17; 150 test geçti, lint temiz; oynatıcıda internetten altyazı arama ve indirme). **Batch 9

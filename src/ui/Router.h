@@ -74,7 +74,8 @@ public:
     // Unknown or empty section = "general". With the settings page on top only its section changes (no new page):
     // settingsSectionChanged(section) tells the page to switch.
     Q_INVOKABLE void openSettings(const QString &section = {});
-    // Opens a file in the player at the request's start position; a player on top is replaced.
+    // Opens a file in the player at the request's start position. A player on top stays and gets the file
+    // (playerFileChanged), so it keeps its full screen.
     void play(const PlayRequest &request);
     // Plays a file that is not from the library ("Open file"), from the beginning.
     Q_INVOKABLE void playFile(const QString &filePath);
@@ -102,6 +103,8 @@ signals:
     void popRequested(int depth);
     void pushRequested(const QUrl &url, const QVariantMap &properties);
     void currentChanged();
+    // The open player page goes on with another file (play() while Player is the current page).
+    void playerFileChanged(const QVariantMap &properties);
     // The open settings page switches to `section` (openSettings while Settings is the current page).
     void settingsSectionChanged(const QString &section);
 

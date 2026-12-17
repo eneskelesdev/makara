@@ -42,4 +42,9 @@ struct Target
 // half-way. `preferredFolders`: of several files of the next episode, one in such a folder is taken.
 [[nodiscard]] std::optional<Target> target(const QList<Episode> &episodes, const QList<qint64> &preferredFolders = {});
 
+// The episode that follows the one just finished (US-031): the next unwatched one on disk by the rule above, whatever
+// was watched last. nullopt after a special or the last one, and for an unknown file.
+[[nodiscard]] std::optional<qsizetype> after(const QList<Episode> &episodes, qint64 fileId,
+                                             const QList<qint64> &preferredFolders = {});
+
 } // namespace ContinueWatching

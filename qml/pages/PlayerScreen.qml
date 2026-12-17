@@ -16,7 +16,7 @@ FocusScope {
     property real startPosition: 0
     // Title line; empty: the file name.
     property string title: ""
-    // The library file's id, 0 = not from the library.
+    // The file's number (Player.open): a library file's id, negative for another one.
     property int fileId: 0
     readonly property bool fullScreen: screen.Window.window !== null && screen.Window.window.visibility
                                        === Window.FullScreen
@@ -48,6 +48,19 @@ FocusScope {
     Window.onWindowChanged: {
         if (screen.Window.window)
             d.window = screen.Window.window;
+    }
+
+    // The next episode, or another file, in the open player: full screen stays.
+    Connections {
+        function onPlayerFileChanged(properties: var) {
+            screen.filePath = properties.filePath;
+            screen.startPosition = properties.startPosition;
+            screen.title = properties.title;
+            screen.fileId = properties.fileId;
+            player.openFile();
+        }
+
+        target: Router
     }
 
     QtObject {

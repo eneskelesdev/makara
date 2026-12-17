@@ -660,6 +660,10 @@
         <source>Drop to load subtitles</source>
         <translation>Drop to load subtitles</translation>
     </message>
+    <message id="drop_video">
+        <source>Drop to play</source>
+        <translation>Drop to play</translation>
+    </message>
     <message id="sub_load_failed">
         <source>Couldn’t load subtitles</source>
         <translation>Couldn’t load subtitles</translation>
@@ -683,6 +687,14 @@
     <message id="next_ep">
         <source>Up next: S%1 E%2</source>
         <translation>Up next: S%1 E%2</translation>
+    </message>
+    <message id="autoplay_next">
+        <source>Play the next episode automatically</source>
+        <translation>Play the next episode automatically</translation>
+    </message>
+    <message id="autoplay_next_sub">
+        <source>When an episode ends, the next one starts after a 10-second countdown.</source>
+        <translation>When an episode ends, the next one starts after a 10-second countdown.</translation>
     </message>
     <message id="play_now">
         <source>Play now</source>

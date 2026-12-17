@@ -39,6 +39,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationDomain(AppInfo::kOrganizationDomain.toString());
     QGuiApplication::setApplicationName(AppInfo::kExecutableName.toString());
     QGuiApplication::setApplicationDisplayName(AppInfo::kName.toString());
+    // The Wayland app id: GNOME finds the icon and the name through packaging/makara.desktop.
+    QGuiApplication::setDesktopFileName(AppInfo::kExecutableName.toString());
     QGuiApplication::setApplicationVersion(AppInfo::kVersion.toString());
 
     const auto options = parseCommandLine(QGuiApplication::arguments());
@@ -66,6 +68,7 @@ int main(int argc, char *argv[])
     const QString initialFile =
         options->positional.isEmpty() ? QString() : QFileInfo(options->positional.constFirst()).absoluteFilePath();
     LaunchContext launch(initialFile);
+    launch.setMeasuring(options->diagRunSeconds > 0);
     LaunchContext::setCurrent(&launch);
 
     // The system's reduce-motion choice (QML singleton `Motion`), read through the XDG Settings portal.

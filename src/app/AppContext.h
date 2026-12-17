@@ -20,6 +20,7 @@ class Database;
 class ExternalSubtitleService;
 class DetailsViewModel;
 class FileSystemProbe;
+class FileOpener;
 class FolderService;
 class HomeViewModel;
 class DiskLossWatch;
@@ -27,6 +28,7 @@ class PlayGate;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class NextEpisodeController;
 class OnlineSubtitleService;
 class OpenSubtitlesAccountService;
 class OpenSubtitlesClient;
@@ -131,6 +133,8 @@ public:
     [[nodiscard]] HomeViewModel &home() const;
     // What every "Play" of a library file goes through (T-033; QML singleton `PlayGate`).
     [[nodiscard]] PlayGate &playGate() const;
+    // Files opened from outside the library pages (T-044; QML singleton `FileOpener`).
+    [[nodiscard]] FileOpener &fileOpener() const;
     // The Movies / TV Shows grids (T-019; QML singleton `Browse`).
     [[nodiscard]] BrowseViewModel &browse() const;
     // The "Fix match" dialog (T-030; QML singleton `FixMatch`).
@@ -146,6 +150,9 @@ public:
 
     // The player's online subtitle search (T-039; QML singleton `SubtitleSearch`).
     [[nodiscard]] SubtitleSearchModel &subtitleSearch() const;
+
+    // The episode after the one `player` has finished (T-043; QML singleton `NextEpisode`).
+    [[nodiscard]] NextEpisodeController &nextEpisode() const;
 
     // Ends `player`'s file when its disk goes away (T-034; QML singleton `DiskLoss`).
     [[nodiscard]] DiskLossWatch &diskLoss() const;
@@ -172,6 +179,7 @@ private:
     std::unique_ptr<MatchService> m_matches;
     std::unique_ptr<WatchStateService> m_watchState;
     std::unique_ptr<PlayGate> m_playGate;
+    std::unique_ptr<FileOpener> m_fileOpener;
     std::unique_ptr<HomeViewModel> m_home;
     std::unique_ptr<BrowseViewModel> m_browse;
     std::unique_ptr<UnmatchedModel> m_unmatched;
@@ -182,5 +190,6 @@ private:
     std::unique_ptr<PlaybackSession> m_playback;
     std::unique_ptr<OnlineSubtitleService> m_onlineSubtitles;
     std::unique_ptr<SubtitleSearchModel> m_subtitleSearch;
+    std::unique_ptr<NextEpisodeController> m_nextEpisode;
     std::unique_ptr<DiskLossWatch> m_diskLoss;
 };

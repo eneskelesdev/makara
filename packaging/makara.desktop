@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Makara
+Name[tr]=Makara
+GenericName=Video Player
+GenericName[tr]=Video Oynatıcı
+Comment=Browse and play your film and series archive
+Comment[tr]=Film ve dizi arşivinize göz atın ve oynatın
+Exec=makara %f
+Icon=makara
+Terminal=false
+StartupNotify=true
+StartupWMClass=makara
+Categories=AudioVideo;Video;Player;
+Keywords=movie;film;series;video;player;
+Keywords[tr]=film;dizi;video;oynatıcı;
+MimeType=video/x-matroska;video/mp4;video/webm;video/x-msvideo;video/quicktime;video/mp2t;

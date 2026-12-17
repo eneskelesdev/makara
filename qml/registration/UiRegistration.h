@@ -9,12 +9,14 @@
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
+#include "ui/FileOpener.h"
 #include "ui/FixMatchViewModel.h"
 #include "ui/GenreShelvesModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/MovieDetailModel.h"
+#include "ui/NextEpisodeController.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
@@ -331,6 +333,47 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->playGate(), QJSEngine::CppOwnership);
         return &context->playGate();
+    }
+};
+
+// Singleton `FileOpener`: opens a video file from anywhere (Ctrl+O, drop, command line). There is none without an
+// AppContext.
+struct FileOpenerRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(FileOpener)
+    QML_NAMED_ELEMENT(FileOpener)
+    QML_SINGLETON
+
+public:
+    static FileOpener *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->fileOpener(), QJSEngine::CppOwnership);
+        return &context->fileOpener();
+    }
+};
+
+// Singleton `NextEpisode`: the "Up next" card of the player and its setting. There is none without an AppContext.
+struct NextEpisodeRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(NextEpisodeController)
+    QML_NAMED_ELEMENT(NextEpisode)
+    QML_SINGLETON
+
+public:
+    static NextEpisodeController *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->nextEpisode(), QJSEngine::CppOwnership);
+        return &context->nextEpisode();
     }
 };
 

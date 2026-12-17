@@ -644,6 +644,27 @@ Item {
             Player.detachEngine(engine);
         }
 
+        function test_nextEpisode() {
+            fillLibrary();
+            verify(TestEnv.addEpisodeFile(testCase.archive, testCase.series, 8, 1) > 0);
+            const last = TestEnv.addEpisodeFile(testCase.archive, testCase.series, 8, 2);
+            verify(TestEnv.sql("UPDATE episodes SET title = '" + root.longTitle + "' WHERE season = 8"));
+            TestEnv.refreshLibrary();
+            Router.openSeries(testCase.series);
+            current();
+            verify(Details.playNextEpisode());
+            const screen = current();
+            Player.attachEngine(engine);
+            Player.open(screen.filePath, 0, last - 1);
+            tryVerify(() => engine.callNames().indexOf("load") >= 0);
+            engine.emitDuration(6000);
+            engine.emitFileLoaded();
+            engine.emitEof();
+            tryCompare(NextEpisode, "waiting", true);
+            audit("next episode");
+            Player.detachEngine(engine);
+        }
+
         // ------------------------------------------------------------------ player
         function openPlayer(fileId) {
             testCase.player = playerComponent.createObject(root, {

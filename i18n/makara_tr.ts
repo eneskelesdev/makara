@@ -653,6 +653,10 @@
         <source>Drop to load subtitles</source>
         <translation>Altyazıyı yüklemek için bırakın</translation>
     </message>
+    <message id="drop_video">
+        <source>Drop to play</source>
+        <translation>Oynatmak için bırakın</translation>
+    </message>
     <message id="sub_load_failed">
         <source>Couldn’t load subtitles</source>
         <translation>Altyazı yüklenemedi</translation>
@@ -676,6 +680,14 @@
     <message id="next_ep">
         <source>Up next: S%1 E%2</source>
         <translation>Sıradaki: S%1 B%2</translation>
+    </message>
+    <message id="autoplay_next">
+        <source>Play the next episode automatically</source>
+        <translation>Sonraki bölümü otomatik oynat</translation>
+    </message>
+    <message id="autoplay_next_sub">
+        <source>When an episode ends, the next one starts after a 10-second countdown.</source>
+        <translation>Bölüm bitince sıradaki bölüm 10 saniyelik geri sayımla başlar.</translation>
     </message>
     <message id="play_now">
         <source>Play now</source>
