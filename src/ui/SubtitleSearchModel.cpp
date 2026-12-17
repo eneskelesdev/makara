@@ -77,7 +77,7 @@ void SubtitleSearchModel::search()
     const quint64 number = ++m_searchNumber;
     m_fileId = m_player.fileId();
     setResults({});
-    if (m_fileId <= 0) {
+    if (m_fileId == 0) {
         setState(u"idle"_s);
         return;
     }
@@ -133,7 +133,7 @@ void SubtitleSearchModel::retryDownload()
 
 void SubtitleSearchModel::start(const OpenSubtitlesResult &result)
 {
-    if (downloading() || m_fileId <= 0) {
+    if (downloading() || m_fileId == 0) {
         return;
     }
     m_failed = {};

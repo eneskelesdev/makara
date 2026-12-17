@@ -364,17 +364,14 @@ private slots:
         qInfo() << QTest::currentDataTag() << "->" << message;
     }
 
-    // Finding (outside T-004's criteria, relevant to T-044 drag & drop / command line): mpv expands a directory into a
-    // playlist and plays the files in it, so the engine reports no Error for a directory path.
+    // mpv expands a directory into a playlist and would play the files in it: an Error instead (T-044).
     void directoryPathIsNotPlayedAsAPlaylist()
     {
         HeadlessMpv mpv;
         QSignalSpy ended(&mpv.engine(), &PlayerEngine::endOfFile);
         QSignalSpy loaded(&mpv.engine(), &PlayerEngine::fileLoaded);
         mpv.engine().load(MediaFixtures::directory(), 0);
-        // Either an Error (wanted) or the first fileLoaded of a playlist entry (the finding) settles it.
         (void)QTest::qWaitFor([&] { return !loaded.isEmpty() || !ended.isEmpty(); }, 5000);
-        QEXPECT_FAIL("", "mpv plays the directory's files as a playlist (QA finding, T-004)", Continue);
         QVERIFY2(loaded.isEmpty() && !ended.isEmpty() && ended.first().at(0).value<EndReason>() == EndReason::Error,
                  qPrintable(QStringLiteral("fileLoaded x%1, ended: %2").arg(loaded.count()).arg(describe(ended))));
         mpv.engine().stop();

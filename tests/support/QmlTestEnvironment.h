@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QList>
 #include <QObject>
+#include <QQuickItem>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantMap>
 
 class TestAppContext;
@@ -24,6 +27,8 @@ public:
     Q_INVOKABLE QString makeDir(const QString &relative) const;
     // Creates a file of `size` bytes (and parents) below the scratch root; returns its absolute path.
     Q_INVOKABLE QString makeFile(const QString &relative, qint64 size = 1) const;
+    // Drags files from another program onto the middle of the item and drops them; false if nothing takes them.
+    Q_INVOKABLE bool drop(QQuickItem *item, const QList<QUrl> &files) const;
     // Every file and directory below `absPath`, relative and sorted (NFR-08 before/after comparisons).
     Q_INVOKABLE QStringList listTree(const QString &absPath) const;
     // chmod 0000 / 0755 of a directory below the scratch root.

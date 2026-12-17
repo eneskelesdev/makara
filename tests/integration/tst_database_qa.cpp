@@ -86,8 +86,8 @@ bool writeFile(const QString &path, const QByteArray &content)
     return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(content) == content.size();
 }
 
-// Newest built-in schema version (0005_rematch_unmatched.sql since T-053).
-constexpr int kLatest = 5;
+// Newest built-in schema version (0006_external_playback.sql since T-044).
+constexpr int kLatest = 6;
 
 // Copies the built-in v1 migration (the fixtures' 0002_test.sql builds on schema v1; the shipped 0002 is T-012's).
 bool copyBuiltInMigrations(const QString &dir)

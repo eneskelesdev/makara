@@ -4,7 +4,7 @@ import Makara
 
 // Main window: the application shell (top bar + page stack, AppShell.qml). Size, position and maximized state are
 // restored before the window is shown and saved when it closes (WindowGeometry, NFR-14). A video file given on the
-// command line opens directly in the player (Router.start).
+// command line opens directly in the player (FileOpener).
 Window {
     id: root
 
@@ -16,7 +16,10 @@ Window {
     Component.onCompleted: {
         WindowGeometry.restore(root);
         root.visible = true;
-        Router.start(Launch.initialFile);
+        const direct = Launch.measuring || !FileOpener;
+        Router.start(direct ? Launch.initialFile : "");
+        if (!direct)
+            FileOpener.openPath(Launch.initialFile);
     }
 
     AppShell {

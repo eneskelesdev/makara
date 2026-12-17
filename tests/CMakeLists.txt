@@ -917,6 +917,13 @@ makara_add_test(NAME tst_next_episode
     LIBS makara_test_fakes makara_app
 )
 makara_add_qml_test(NAME tst_NextEpisodeCard QML_FILE qml/tst_NextEpisodeCard.qml)
+# T-044: videos from outside the library: what is remembered, library files, Ctrl+O and dropped files.
+makara_add_test(NAME tst_external_file
+    SOURCES integration/tst_external_file.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+makara_add_qml_test(NAME tst_OpenFile QML_FILE qml/tst_OpenFile.qml)
 # T-035: Settings > About: the component list of THIRD_PARTY.md, TMDB's logo and sentence, version, licence, fit.
 makara_add_test(NAME tst_about_info SOURCES unit/tst_about_info.cpp LABELS unit LIBS makara_services)
 target_compile_definitions(tst_about_info PRIVATE MAKARA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

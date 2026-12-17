@@ -653,6 +653,10 @@
         <source>Drop to load subtitles</source>
         <translation>Altyazıyı yüklemek için bırakın</translation>
     </message>
+    <message id="drop_video">
+        <source>Drop to play</source>
+        <translation>Oynatmak için bırakın</translation>
+    </message>
     <message id="sub_load_failed">
         <source>Couldn’t load subtitles</source>
         <translation>Altyazı yüklenemedi</translation>

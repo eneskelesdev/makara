@@ -247,7 +247,7 @@ void PlayerController::onFileLoaded()
         return;
     }
     m_loaded = true;
-    m_storedSubtitles = m_subtitleFiles && m_fileId > 0 ? m_subtitleFiles->pathsFor(m_fileId) : QStringList();
+    m_storedSubtitles = m_subtitleFiles && m_fileId != 0 ? m_subtitleFiles->pathsFor(m_fileId) : QStringList();
     for (const QString &path : std::as_const(m_storedSubtitles)) {
         m_engine->addExternalSubtitle(path, path == m_preferences.subtitlePath);
     }
@@ -589,7 +589,7 @@ void PlayerController::loadSubtitle(const QUrl &file)
         return;
     }
     QString path = source;
-    if (m_subtitleFiles && m_fileId > 0) {
+    if (m_subtitleFiles && m_fileId != 0) {
         const auto copy = m_subtitleFiles->import(m_fileId, source);
         if (!copy) {
             qCWarning(lcPlayer) << "subtitle" << source << "not added:" << copy.error().detail;
@@ -619,7 +619,7 @@ void PlayerController::showSubtitleCopy(const QString &path, const QString &mess
 
 bool PlayerController::isDownloadedSubtitle(const QString &path) const
 {
-    return m_subtitleFiles && m_fileId > 0 && m_subtitleFiles->isDownloaded(m_fileId, path);
+    return m_subtitleFiles && m_fileId != 0 && m_subtitleFiles->isDownloaded(m_fileId, path);
 }
 
 void PlayerController::addSubtitle(const QString &path, const QString &message)
@@ -638,7 +638,7 @@ void PlayerController::onSubtitleFailed(const QString &path)
     }
     m_addedSubtitle.clear();
     m_addedMessage.clear();
-    if (m_subtitleFiles && m_fileId > 0) {
+    if (m_subtitleFiles && m_fileId != 0) {
         m_subtitleFiles->discard(m_fileId, path);
     }
     emit subtitleLoadFailed(QFileInfo(path).fileName());

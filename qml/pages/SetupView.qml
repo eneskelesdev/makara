@@ -357,16 +357,7 @@ Column {
         onAccepted: setup.addNow(temporaryDialog.folderUrl)
     }
 
-    // System file chooser (native dialog through the platform theme / xdg-desktop-portal).
-    FileDialog {
+    OpenVideoDialog {
         id: fileDialog
-
-        //% "Choose a video file"
-        title: qsTrId("open_file_title")
-        //% "Video files (*.mkv *.mp4 *.avi *.mov *.m4v *.webm *.ts *.wmv)"
-        nameFilters: [qsTrId("video_files_filter"), allFilesFilter]
-        //% "All files (*)"
-        readonly property string allFilesFilter: qsTrId("all_files_filter")
-        onAccepted: Router.playFile(Launch.localFile(fileDialog.selectedFile))
     }
 }

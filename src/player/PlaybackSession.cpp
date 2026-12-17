@@ -33,6 +33,7 @@ PlaybackSession::PlaybackSession(Database &database, const Clock &clock, PlayerC
                                  ExternalSubtitleService &subtitles, Options options, QObject *parent)
     : QObject(parent)
     , m_states(database, clock)
+    , m_externalStates(database, clock)
     , m_player(player)
     , m_subtitles(subtitles)
 {
@@ -68,10 +69,11 @@ void PlaybackSession::begin()
     m_markedWatched = false;
     m_changed = false;
     const qint64 fileId = m_player.fileId();
-    if (fileId <= 0) {
+    if (fileId == 0) {
         return;
     }
-    const auto stored = m_states.get(fileId);
+    const auto stored =
+        ExternalPlaybackRepository::isExternal(fileId) ? m_externalStates.get(-fileId) : m_states.get(fileId);
     if (!stored) {
         qCWarning(lcPlayer) << "cannot read the progress of file" << fileId << ":" << stored.error().detail;
     } else if (*stored) {
@@ -95,7 +97,7 @@ void PlaybackSession::begin()
 
 void PlaybackSession::end()
 {
-    if (m_state.fileId <= 0) {
+    if (m_state.fileId == 0) {
         return;
     }
     save();
@@ -118,7 +120,7 @@ void PlaybackSession::onPosition()
 
 void PlaybackSession::save()
 {
-    if (m_state.fileId <= 0 || !m_player.loaded()) {
+    if (m_state.fileId == 0 || !m_player.loaded()) {
         return;
     }
     double position = m_player.position();
@@ -136,17 +138,21 @@ void PlaybackSession::save()
     switch (action) {
     case ProgressPolicy::Action::Keep:
         return;
-    case ProgressPolicy::Action::Save:
-        store(m_states.savePosition(m_state.fileId, position,
-                                    duration > 0.0 ? std::optional<double>(duration) : std::nullopt),
+    case ProgressPolicy::Action::Save: {
+        const std::optional<double> known = duration > 0.0 ? std::optional<double>(duration) : std::nullopt;
+        store(external() ? m_externalStates.savePosition(-m_state.fileId, position, known)
+                         : m_states.savePosition(m_state.fileId, position, known),
               "position");
         m_markedWatched = false;
         break;
+    }
     case ProgressPolicy::Action::MarkWatched:
         if (m_markedWatched) {
             return;
         }
-        store(m_states.finish(m_state.fileId, duration), "watched mark");
+        store(external() ? m_externalStates.finish(-m_state.fileId, duration)
+                         : m_states.finish(m_state.fileId, duration),
+              "watched mark");
         m_markedWatched = true;
         break;
     }
@@ -159,15 +165,15 @@ void PlaybackSession::save()
 
 void PlaybackSession::onAudioChosen(int id)
 {
-    if (m_state.fileId > 0) {
+    if (m_state.fileId != 0) {
         m_state.audioTrack = kAudioPrefix + QString::number(id);
-        store(m_states.setTracks(m_state.fileId, m_state.audioTrack, m_state.subtitleTrack), "audio track");
+        storeTracks("audio track");
     }
 }
 
 void PlaybackSession::onSubtitleChosen(int id, const QString &externalPath)
 {
-    if (m_state.fileId <= 0) {
+    if (m_state.fileId == 0) {
         return;
     }
     // Track numbers of added files depend on how many there are: those are known by their row. A file next to the
@@ -180,15 +186,24 @@ void PlaybackSession::onSubtitleChosen(int id, const QString &externalPath)
     } else {
         m_state.subtitleTrack = kSubtitlePrefix + QString::number(id);
     }
-    store(m_states.setTracks(m_state.fileId, m_state.audioTrack, m_state.subtitleTrack), "subtitle track");
+    storeTracks("subtitle track");
 }
 
 void PlaybackSession::onSubDelayChosen(double seconds)
 {
-    if (m_state.fileId > 0) {
+    if (m_state.fileId != 0) {
         m_state.subDelayMs = static_cast<int>(std::lround(seconds * 1000.0));
-        store(m_states.setSubDelay(m_state.fileId, m_state.subDelayMs), "subtitle delay");
+        store(external() ? m_externalStates.setSubDelay(-m_state.fileId, m_state.subDelayMs)
+                         : m_states.setSubDelay(m_state.fileId, m_state.subDelayMs),
+              "subtitle delay");
     }
+}
+
+void PlaybackSession::storeTracks(const char *what)
+{
+    store(external() ? m_externalStates.setTracks(-m_state.fileId, m_state.audioTrack, m_state.subtitleTrack)
+                     : m_states.setTracks(m_state.fileId, m_state.audioTrack, m_state.subtitleTrack),
+          what);
 }
 
 void PlaybackSession::store(std::expected<void, Error> result, const char *what)

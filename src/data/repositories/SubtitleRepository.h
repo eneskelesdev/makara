@@ -36,13 +36,16 @@ struct NewSubtitle
     QString providerFileId;
 };
 
-// external_subtitles (rows only; the copied files are managed by the subtitle service). Main thread only.
+// external_subtitles, or external_playback_subtitles for files that are not in the library (rows only; the copied files
+// are managed by the subtitle service). `fileId` is the id in media_files / external_playback_state. Main thread only.
 class SubtitleRepository
 {
 public:
-    SubtitleRepository(Database &database, const Clock &clock);
+    enum class Files : quint8 { Library, External };
 
-    // added_at = now. ConstraintViolation if the media file does not exist.
+    SubtitleRepository(Database &database, const Clock &clock, Files files = Files::Library);
+
+    // added_at = now. ConstraintViolation if the file does not exist.
     [[nodiscard]] std::expected<ExternalSubtitle, Error> add(const NewSubtitle &subtitle);
     [[nodiscard]] std::expected<QList<ExternalSubtitle>, Error> listForFile(qint64 fileId) const; // by added_at, id
     [[nodiscard]] std::expected<std::optional<ExternalSubtitle>, Error> find(qint64 id) const;
@@ -52,4 +55,5 @@ public:
 private:
     Database &m_database;
     const Clock &m_clock;
+    QString m_table;
 };

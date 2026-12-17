@@ -28,6 +28,7 @@
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
+#include "ui/FileOpener.h"
 #include "ui/FixMatchViewModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/NextEpisodeController.h"
@@ -98,6 +99,7 @@ AppContext::AppContext(Parts parts)
     m_watchState = std::make_unique<WatchStateService>(*m_parts.database, *m_parts.clock);
     m_playGate = std::make_unique<PlayGate>(*m_parts.database, *m_folders, *m_scans, *m_router, *m_parts.probe,
                                             PlayGate::Options{});
+    m_fileOpener = std::make_unique<FileOpener>(*m_parts.database, *m_parts.clock, *m_folders, *m_router);
     m_home = std::make_unique<HomeViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_watchState,
                                              *m_router, *m_playGate, m_images->imagesDir(), HomeViewModel::Options{});
     m_browse = std::make_unique<BrowseViewModel>(*m_parts.database, *m_folders, *m_scans, *m_matches, *m_router,
@@ -152,6 +154,7 @@ AppContext::~AppContext()
     m_unmatched.reset();
     m_browse.reset();
     m_home.reset();
+    m_fileOpener.reset();
     m_playGate.reset();
     m_watchState.reset();
     // Matching before everything it uses (its pending continuations are dropped with it); the image cache waits for
@@ -303,6 +306,11 @@ NextEpisodeController &AppContext::nextEpisode() const
 PlayGate &AppContext::playGate() const
 {
     return *m_playGate;
+}
+
+FileOpener &AppContext::fileOpener() const
+{
+    return *m_fileOpener;
 }
 
 HomeViewModel &AppContext::home() const

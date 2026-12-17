@@ -17,7 +17,7 @@ FocusScope {
     property real startPosition: 0
     // Title line; empty: the file name.
     property string title: ""
-    // The library file's id, 0 = not from the library (added subtitles are then not kept).
+    // The file's number (Player.open), 0 = nothing about it is kept (added subtitles neither).
     property int fileId: 0
     // false: no VideoSurface (QML tests set `engine` to a FakePlayerEngine instead).
     property bool useVideoSurface: true
@@ -36,8 +36,8 @@ FocusScope {
     readonly property SpeedMenu speedMenu: bottomBar.speedMenu
     readonly property bool menuOpen: page.speedMenu.visible
     readonly property bool panelOpen: trackPanel.open || onlineLoader.active
-    // Subtitles from OpenSubtitles: kept with the library file, so only for one (US-027).
-    readonly property bool onlineSearchAvailable: Player.persistent && page.fileId > 0
+    // Subtitles from OpenSubtitles are kept with the file, so only for one that is remembered (US-027).
+    readonly property bool onlineSearchAvailable: Player.persistent && page.fileId !== 0
     readonly property bool controlsVisible: !Player.failed && !d.ended && (d.recentlyMoved || d.pinned)
 
     signal closeRequested

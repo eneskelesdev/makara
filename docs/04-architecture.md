@@ -411,6 +411,13 @@ CREATE INDEX idx_subtitles_file ON external_subtitles(file_id);
 Klasörün son tamamlanmış taramasındaki ayrıştırıcı sürümü (`kMediaNameParserVersion`); küçükse sonraki Online taramada
 değişmemiş dosyalar da yeniden ayrıştırılır. Çevrimdışı klasörün sürümü ve satırları değişmez.
 
+**v4 (T-017)** tarama indeksleri, **v5 (T-053)** yalnız veri.
+
+**v6 (T-044, `0006_external_playback.sql`):** kütüphane dışı dosyalar için iki yeni tablo; kütüphane tablolarına bağlı değildir.
+- `external_playback_state`: `path` (UNIQUE, sembolik bağları çözülmüş mutlak yol), konum, süre, iz, altyazı gecikmesi.
+- `external_playback_subtitles`: `external_subtitles` ile aynı sütunlar; kopyalar `subtitles/external-<id>/` altında.
+- Oynatıcıdaki dosya numarası: kütüphane dosyası `media_files.id`, dış dosya `-external_playback_state.id`, 0 = hatırlanmaz.
+
 G4 sürümüne göre T-006'da eklenen üç madde (gerekçeli, review onaylı):
 - `CHECK ((identity_mode = 'uuid') = (volume_uuid IS NOT NULL))`: uuid modunda UUID zorunlu, path modunda yasak
   (repository doğrulamasının DB karşılığı).
@@ -747,6 +754,7 @@ Eşleştirme logları ayrı kategori yerine `makara.scan`'de, `match:` önekiyle
 | `SubtitleSettings` | singleton (AppContext `SubtitleSettingsViewModel`) | mevcut (T-038) | `languages`, `languageName(code)`, `addableLanguages()`, `addLanguage`, `removeLanguage`, `moveLanguage`; `hasAccount`, `hasStoredDetails`, `maskedKey`, `username`, `hasPassword`, `keychainAvailable`, `state` (idle/testing/signedIn/badCredentials/badKey/offline/serviceError/failed), `remainingDownloads`, `busy`, `removing`, `removeFailed`, `saveAndTest(key, user, password)`, `removeAccount()`, `resetState()`; sinyal `accountSaved` |
 | `SubtitleSearch` | singleton (AppContext `SubtitleSearchModel`) | mevcut (T-039) | sonuç modeli (`name`, `language`, `downloads`, `hashMatch`, `downloaded`, `busy`); `state` (idle/searching/results/empty/error/auth/noAccount), `filter`, `preferredLanguages`, `quotaFull`, `quotaResetAt`, `allowedDownloads`, `remainingDownloads`, `downloading`, `downloadFailed`; `begin()`, `search()`, `end()`, `download(row)`, `retryDownload()`; sinyal `downloaded` |
 | `NextEpisode` | singleton (AppContext `NextEpisodeController`) | mevcut (T-043) | `autoplay`, `waiting`, `secondsLeft`, `season`, `episode`, `title`, `stillUrl`, `playNow()`, `cancel()`; sinyal `closeRequested` |
+| `FileOpener` | singleton (AppContext) | mevcut (T-044) | `open(url)`, `openPath(path)`, `isVideo(url)`: Ctrl+O, sürükle-bırak, komut satırı; kütüphane dosyası kendi kaydıyla açılır |
 | `Player` | singleton | planlı (T-022) | `PlayerController` örneği: `position`, `duration`, `paused`, `speed`, `volume`, `muted`, `abState`, `subDelay`, `audioTracks`, `subtitleTracks`, `osd(signal)`, `diagnostics`. T-052: AppContext yokken de elde edilir (DB'siz oynatıcı; `LanguageManager::current()` deseni) ve DB'ye bağlı özellikleri kapatan bir bayrak taşır |
 | `Theme` | QML singleton (`qml/Theme.qml`) | mevcut | tokens.css karşılıkları (`Theme.colorBgBase`, `Theme.space4`, …); "QML-only" bölümü tokens.css'te karşılığı olmayan oynatıcı/ayarlar ölçülerini tutar (designer tokenlaştırması ertelendi, G5 Batch 2) |
 

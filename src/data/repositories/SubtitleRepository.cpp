@@ -13,7 +13,7 @@ using namespace Qt::StringLiterals;
 namespace {
 
 const QString kSelectColumns = u"SELECT id, file_id, stored_path, display_name, language, source, provider_file_id, "
-                               u"added_at FROM external_subtitles "_s;
+                               u"added_at FROM %1 "_s;
 
 ExternalSubtitle readSubtitle(const QSqlQuery &query)
 {
@@ -32,9 +32,10 @@ ExternalSubtitle readSubtitle(const QSqlQuery &query)
 
 } // namespace
 
-SubtitleRepository::SubtitleRepository(Database &database, const Clock &clock)
+SubtitleRepository::SubtitleRepository(Database &database, const Clock &clock, Files files)
     : m_database(database)
     , m_clock(clock)
+    , m_table(files == Files::Library ? u"external_subtitles"_s : u"external_playback_subtitles"_s)
 {}
 
 std::expected<ExternalSubtitle, Error> SubtitleRepository::add(const NewSubtitle &subtitle)
@@ -42,8 +43,8 @@ std::expected<ExternalSubtitle, Error> SubtitleRepository::add(const NewSubtitle
     if (subtitle.storedPath.isEmpty()) {
         return std::unexpected(Error{.code = ErrorCode::InvalidArgument, .detail = u"empty subtitle path"_s});
     }
-    auto query = m_database.prepare(u"INSERT INTO external_subtitles (file_id, stored_path, display_name, language, "
-                                    u"source, provider_file_id, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)"_s);
+    auto query = m_database.prepare(u"INSERT INTO %1 (file_id, stored_path, display_name, language, "
+                                    u"source, provider_file_id, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)"_s.arg(m_table));
     if (!query) {
         return std::unexpected(query.error());
     }
@@ -72,7 +73,7 @@ std::expected<ExternalSubtitle, Error> SubtitleRepository::add(const NewSubtitle
 
 std::expected<QList<ExternalSubtitle>, Error> SubtitleRepository::listForFile(qint64 fileId) const
 {
-    auto query = m_database.prepare(kSelectColumns + u"WHERE file_id = ? ORDER BY added_at, id"_s);
+    auto query = m_database.prepare(kSelectColumns.arg(m_table) + u"WHERE file_id = ? ORDER BY added_at, id"_s);
     if (!query) {
         return std::unexpected(query.error());
     }
@@ -89,7 +90,7 @@ std::expected<QList<ExternalSubtitle>, Error> SubtitleRepository::listForFile(qi
 
 std::expected<std::optional<ExternalSubtitle>, Error> SubtitleRepository::find(qint64 id) const
 {
-    auto query = m_database.prepare(kSelectColumns + u"WHERE id = ?"_s);
+    auto query = m_database.prepare(kSelectColumns.arg(m_table) + u"WHERE id = ?"_s);
     if (!query) {
         return std::unexpected(query.error());
     }
@@ -105,7 +106,7 @@ std::expected<std::optional<ExternalSubtitle>, Error> SubtitleRepository::find(q
 
 std::expected<void, Error> SubtitleRepository::remove(qint64 id)
 {
-    auto query = m_database.prepare(u"DELETE FROM external_subtitles WHERE id = ?"_s);
+    auto query = m_database.prepare(u"DELETE FROM %1 WHERE id = ?"_s.arg(m_table));
     if (!query) {
         return std::unexpected(query.error());
     }

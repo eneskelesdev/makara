@@ -5,6 +5,7 @@
 #include "SubtitleEncoding.h"
 #include "TrackNames.h"
 #include "net/OpenSubtitlesClient.h"
+#include "repositories/ExternalPlaybackRepository.h"
 
 #include <QDir>
 #include <QFile>
@@ -12,6 +13,7 @@
 #include <QSaveFile>
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 namespace {
@@ -68,6 +70,12 @@ QString downloadName(const OpenSubtitlesResult &result, const QString &language)
     return name + (language.isEmpty() ? QString() : tail) + QLatin1Char('.') + suffix;
 }
 
+// Id of the file's row in its own table.
+qint64 rowId(qint64 fileId)
+{
+    return std::abs(fileId);
+}
+
 QByteArray contentOf(const QString &path)
 {
     QFile file(path);
@@ -77,7 +85,8 @@ QByteArray contentOf(const QString &path)
 } // namespace
 
 ExternalSubtitleService::ExternalSubtitleService(Database &database, const Clock &clock, QString subtitlesDir)
-    : m_repository(database, clock)
+    : m_library(database, clock)
+    , m_external(database, clock, SubtitleRepository::Files::External)
     , m_dir(std::move(subtitlesDir))
 {}
 
@@ -128,7 +137,9 @@ std::expected<QString, Error> ExternalSubtitleService::add(NewSubtitle subtitle,
         }
     }
 
-    const QString id = QString::number(fileId);
+    const QString id = ExternalPlaybackRepository::isExternal(fileId)
+                           ? QStringLiteral("external-") + QString::number(rowId(fileId))
+                           : QString::number(fileId);
     const QDir dir(QDir(m_dir).filePath(id));
     if (!dir.mkpath(QStringLiteral("."))) {
         return std::unexpected(Error{ErrorCode::IoError, QStringLiteral("cannot create ") + dir.path()});
@@ -143,7 +154,8 @@ std::expected<QString, Error> ExternalSubtitleService::add(NewSubtitle subtitle,
         return std::unexpected(Error{ErrorCode::IoError, out.errorString()});
     }
     subtitle.storedPath = kStoredPrefix + id + QLatin1Char('/') + name;
-    if (const auto row = m_repository.add(subtitle); !row) {
+    subtitle.fileId = rowId(fileId);
+    if (const auto row = rows(fileId).add(subtitle); !row) {
         QFile::remove(copy);
         return std::unexpected(row.error());
     }
@@ -151,14 +163,24 @@ std::expected<QString, Error> ExternalSubtitleService::add(NewSubtitle subtitle,
     return copy;
 }
 
+const SubtitleRepository &ExternalSubtitleService::rows(qint64 fileId) const
+{
+    return ExternalPlaybackRepository::isExternal(fileId) ? m_external : m_library;
+}
+
+SubtitleRepository &ExternalSubtitleService::rows(qint64 fileId)
+{
+    return ExternalPlaybackRepository::isExternal(fileId) ? m_external : m_library;
+}
+
 QList<ExternalSubtitle> ExternalSubtitleService::rowsOf(qint64 fileId) const
 {
-    const auto rows = m_repository.listForFile(fileId);
-    if (!rows) {
-        qCWarning(lcPlayer) << "cannot list the subtitles of file" << fileId << ":" << rows.error().detail;
+    const auto list = rows(fileId).listForFile(rowId(fileId));
+    if (!list) {
+        qCWarning(lcPlayer) << "cannot list the subtitles of file" << fileId << ":" << list.error().detail;
         return {};
     }
-    return *rows;
+    return *list;
 }
 
 QString ExternalSubtitleService::downloadedCopy(qint64 fileId, qint64 providerFileId) const
@@ -176,8 +198,8 @@ QString ExternalSubtitleService::downloadedCopy(qint64 fileId, qint64 providerFi
 
 bool ExternalSubtitleService::isDownloaded(qint64 fileId, const QString &copyPath) const
 {
-    const QList<ExternalSubtitle> rows = rowsOf(fileId);
-    return std::ranges::any_of(rows, [&](const ExternalSubtitle &row) {
+    const QList<ExternalSubtitle> list = rowsOf(fileId);
+    return std::ranges::any_of(list, [&](const ExternalSubtitle &row) {
         return row.source == SubtitleSource::OpenSubtitles && absolutePath(row) == copyPath;
     });
 }
@@ -196,8 +218,8 @@ QStringList ExternalSubtitleService::pathsFor(qint64 fileId) const
 
 std::optional<qint64> ExternalSubtitleService::idOf(qint64 fileId, const QString &copyPath) const
 {
-    if (const auto rows = m_repository.listForFile(fileId)) {
-        for (const ExternalSubtitle &row : *rows) {
+    if (const auto list = rows(fileId).listForFile(rowId(fileId))) {
+        for (const ExternalSubtitle &row : *list) {
             if (absolutePath(row) == copyPath) {
                 return row.id;
             }
@@ -208,8 +230,8 @@ std::optional<qint64> ExternalSubtitleService::idOf(qint64 fileId, const QString
 
 QString ExternalSubtitleService::pathOf(qint64 fileId, qint64 id) const
 {
-    const auto row = m_repository.find(id);
-    if (!row || !*row || (*row)->fileId != fileId) {
+    const auto row = rows(fileId).find(id);
+    if (!row || !*row || (*row)->fileId != rowId(fileId)) {
         return {};
     }
     const QString path = absolutePath(**row);
@@ -218,12 +240,12 @@ QString ExternalSubtitleService::pathOf(qint64 fileId, qint64 id) const
 
 void ExternalSubtitleService::discard(qint64 fileId, const QString &copyPath)
 {
-    const auto rows = m_repository.listForFile(fileId);
-    if (!rows) {
+    const auto list = rows(fileId).listForFile(rowId(fileId));
+    if (!list) {
         return;
     }
-    for (const ExternalSubtitle &row : *rows) {
-        if (absolutePath(row) == copyPath && m_repository.remove(row.id)) {
+    for (const ExternalSubtitle &row : *list) {
+        if (absolutePath(row) == copyPath && rows(fileId).remove(row.id)) {
             QFile::remove(copyPath);
         }
     }

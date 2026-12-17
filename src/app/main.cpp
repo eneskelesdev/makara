@@ -66,6 +66,7 @@ int main(int argc, char *argv[])
     const QString initialFile =
         options->positional.isEmpty() ? QString() : QFileInfo(options->positional.constFirst()).absoluteFilePath();
     LaunchContext launch(initialFile);
+    launch.setMeasuring(options->diagRunSeconds > 0);
     LaunchContext::setCurrent(&launch);
 
     // The system's reduce-motion choice (QML singleton `Motion`), read through the XDG Settings portal.

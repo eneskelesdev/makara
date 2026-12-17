@@ -660,6 +660,10 @@
         <source>Drop to load subtitles</source>
         <translation>Drop to load subtitles</translation>
     </message>
+    <message id="drop_video">
+        <source>Drop to play</source>
+        <translation>Drop to play</translation>
+    </message>
     <message id="sub_load_failed">
         <source>Couldn’t load subtitles</source>
         <translation>Couldn’t load subtitles</translation>

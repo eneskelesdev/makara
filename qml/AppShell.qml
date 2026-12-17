@@ -7,7 +7,8 @@ import Makara
 
 // Application shell (architecture: Main.qml + TopBar + StackView): the Router's page stack mirrored in a StackView,
 // the top bar above the pages (hidden while the player covers the shell), back navigation by Esc, Alt+Left and the
-// mouse back button, Ctrl+F for the search field, and the toast host. Main.qml calls Router.start() once the window exists.
+// mouse back button, Ctrl+F for the search field, Ctrl+O and dropped files for a video from anywhere (US-032), and the
+// toast host. Main.qml calls Router.start() once the window exists.
 FocusScope {
     id: shell
 
@@ -17,6 +18,7 @@ FocusScope {
     readonly property alias fixMatchDialog: fixMatchDialog
     readonly property alias insertDiskDialog: insertDiskDialog
     readonly property alias fileNotFoundDialog: fileNotFoundDialog
+    readonly property alias openVideoDialog: openVideoDialog
     readonly property AppPage currentPage: stack.currentItem as AppPage
     readonly property bool compact: shell.width < Theme.compactBreakpoint
 
@@ -36,6 +38,9 @@ FocusScope {
         if (event.matches(StandardKey.Find) && Router.topBarVisible) {
             topBar.searchField.forceActiveFocus(Qt.ShortcutFocusReason);
             topBar.searchField.selectAll();
+            event.accepted = true;
+        } else if (event.matches(StandardKey.Open)) {
+            openVideoDialog.open();
             event.accepted = true;
         } else if (event.key === Qt.Key_Back || (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier)))
         event.accepted = Router.back();
@@ -136,6 +141,25 @@ FocusScope {
         popExit: null
         replaceEnter: null
         replaceExit: null
+    }
+
+    // Above the pages; a subtitle goes to the player's own area.
+    FileDropArea {
+        function accepts(file: url): bool {
+            return FileOpener.isVideo(file);
+        }
+
+        objectName: "videoDrop"
+        anchors.fill: parent
+        enabled: !!FileOpener
+        //% "Drop to play"
+        text: qsTrId("drop_video")
+        hint: ".mkv · .mp4 · .avi · .mov · .webm" // i18n-allow: file suffixes
+        onFileDropped: file => FileOpener.open(file)
+    }
+
+    OpenVideoDialog {
+        id: openVideoDialog
     }
 
     FixMatchDialog {

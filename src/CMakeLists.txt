@@ -41,6 +41,8 @@ add_library(makara_data STATIC
     data/DbLog.h
     data/SqlScript.cpp
     data/SqlScript.h
+    data/repositories/ExternalPlaybackRepository.cpp
+    data/repositories/ExternalPlaybackRepository.h
     data/repositories/FolderRepository.cpp
     data/repositories/FolderRepository.h
     data/repositories/MediaFileRepository.cpp
@@ -65,6 +67,7 @@ qt_add_resources(makara_data "makara_migrations"
         data/migrations/0003_parser_version.sql
         data/migrations/0004_browse_indexes.sql
         data/migrations/0005_rematch_unmatched.sql
+        data/migrations/0006_external_playback.sql
 )
 
 # libudev: file system UUID and label of block devices (ADR-006).
@@ -215,6 +218,8 @@ add_library(makara_services STATIC
     ui/TrackListModel.h
     ui/UiLog.cpp
     ui/UiLog.h
+    ui/FileOpener.cpp
+    ui/FileOpener.h
     ui/FixMatchViewModel.cpp
     ui/FixMatchViewModel.h
     ui/UnmatchedModel.cpp

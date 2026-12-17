@@ -34,6 +34,7 @@ qt_add_qml_module(makara_qml
         components/ElevationShadow.qml
         components/EmptyState.qml
         components/EpisodeRow.qml
+        components/FileDropArea.qml
         components/FileNotFoundDialog.qml
         components/FixMatchDialog.qml
         components/FocusRing.qml
@@ -44,6 +45,7 @@ qt_add_qml_module(makara_qml
         components/MetaRow.qml
         components/NavTab.qml
         components/OfflineBadge.qml
+        components/OpenVideoDialog.qml
         components/Poster.qml
         components/PosterMask.qml
         components/ProfileErrorDetails.qml
