@@ -852,6 +852,14 @@ makara_add_test(NAME tst_library_search
 )
 target_compile_options(tst_library_search PRIVATE -Wno-missing-field-initializers)
 makara_add_qml_test(NAME tst_Search QML_FILE qml/tst_Search.qml)
+# T-042: files gone from a connected disk are marked missing, come back, and are cleaned from Settings > Library.
+makara_add_test(NAME tst_missing_files
+    SOURCES integration/tst_missing_files.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_services
+)
+target_compile_options(tst_missing_files PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_MissingCleanup QML_FILE qml/tst_MissingCleanup.qml)
 # T-020: movie details in the shell: facts, resume / start over / play, menu, offline, long titles, Back.
 makara_add_qml_test(NAME tst_MovieDetailPage QML_FILE qml/tst_MovieDetailPage.qml)
 # T-021: series details: next episode, rows, season selector, resume choice, menus, keyboard, offline, long texts.

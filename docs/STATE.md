@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 10        # build aşamasında: 1, 2, ...
 ```
@@ -29,7 +29,7 @@ current_batch: 10        # build aşamasında: 1, 2, ...
 | 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
 | 8 | T-032, T-033, T-034, T-035, T-036, T-050 | approved (6/6 done), main'e merge edildi | batch-08 | — |
 | 9 | T-037, T-038, T-039 | approved (3/3 done), main'e merge edildi | batch-09 | — |
-| 10 | T-040, T-041, T-042 | in_progress (2/3 done) | batch-10 | — |
+| 10 | T-040, T-041, T-042 | awaiting_approval (3/3 done) | batch-10 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -80,7 +80,9 @@ Son güncelleme: 2026-12-17. `batch-09` dalı (main'den, batch-08 merge'ünden s
   API şeması resmi belgeden doğrulanamadı (site kapalıydı), gerçek hesapla denenecek.
 - **T-038 done** (2026-12-16; 147 test, lint temiz; Ayarlar > Altyazılar: OpenSubtitles hesabı ve altyazı dil sırası). Kullanıcının elle
   bakacağı: gerçek hesapla giriş, yanlış şifre, yanlış API anahtarı, yeniden açılışta hesabın durması. Sıradaki: T-039.
-- **T-041 done** (2026-12-17; 154 test geçti, lint temiz; üst çubukta kütüphane araması). Sıradaki: T-042.
+- **T-042 done** (2026-12-17; 156 test geçti, lint temiz; kaybolan dosyalar işaretlenir, Ayarlar > Kütüphane'den temizlenir).
+  **Batch 10 bitti, kullanıcı onayı bekleniyor** (onaydan sonra main'e merge; batch 11 isteğe bağlı, kullanıcıya sor).
+- **T-041 done** (2026-12-17; 154 test geçti, lint temiz; üst çubukta kütüphane araması).
 - **T-040 done** (2026-12-17; 152 test geçti, lint temiz; ana sayfada tür rafları ve tür ızgarası).
 - **T-039 done** (2026-12-17; 150 test geçti, lint temiz; oynatıcıda internetten altyazı arama ve indirme). **Batch 9
   onaylandı, main'e merge edildi**; sıradaki: `batch-10` dalı (main'den), T-040. Kullanıcının elle bakacağı: gerçek hesapla altyazısız

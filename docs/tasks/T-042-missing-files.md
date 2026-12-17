@@ -1,6 +1,6 @@
 # T-042: Kaybolan dosyaların "Bulunamadı" işaretlenmesi ve temizlenmesi
 
-- **Durum:** todo   <!-- todo | in_progress | done | blocked -->
+- **Durum:** done   <!-- todo | in_progress | done | blocked -->
 - **Batch:** 10
 - **Story:** US-030 (Should), US-021, US-033
 - **Bağımlılık:** T-034
@@ -10,11 +10,11 @@ Disk bağlıyken diskten silinen ya da taşınan dosyalar kütüphanede "Bulunam
 Ayarlar'dan temizlenebilsin; çevrimdışı durumlarda asla işaretlenmesin.
 
 ## Kabul kriterleri
-- [ ] Klasör `Online` iken taramada kayıtlı bir dosya göreli yolunda yoksa `presence='missing'` yapılır; öğe raflarda/ızgaralarda gösterilmez; ilerleme kaydı silinmez (test).
-- [ ] Klasör `Offline`, `MissingOnDisk` veya `DuplicateUuid` iken ya da eski yola farklı UUID'li disk bağlıyken taramada hiçbir öğe `missing` yapılmaz (FakeVolumeSource ile tüm durumlar için test).
-- [ ] Ayarlar > Kütüphane'de bulunamayan öğe sayısı ve "Bulunamayanları temizle" butonu görünür; yıkıcı onay sonrası bu kayıtlar (ve ilerleme/altyazı kayıtları) silinir; İptal'de değişiklik yok.
-- [ ] "Bulunamadı" öğenin dosyası aynı göreli yola geri gelince taramada öğe eski ilerleme ve eşleşmesiyle (`present`) geri gelir (test).
-- [ ] Dizinin tüm bölümleri bulunamaz olursa dizi raflardan ve ızgaradan kalkar; bölümlerin bir kısmı bulunamadıysa yalnız o bölümler listeden çıkar.
+- [x] Klasör `Online` iken taramada kayıtlı bir dosya göreli yolunda yoksa `presence='missing'` yapılır; öğe raflarda/ızgaralarda gösterilmez; ilerleme kaydı silinmez (test).
+- [x] Klasör `Offline`, `MissingOnDisk` veya `DuplicateUuid` iken ya da eski yola farklı UUID'li disk bağlıyken taramada hiçbir öğe `missing` yapılmaz (FakeVolumeSource ile tüm durumlar için test).
+- [x] Ayarlar > Kütüphane'de bulunamayan öğe sayısı ve "Bulunamayanları temizle" butonu görünür; yıkıcı onay sonrası bu kayıtlar (ve ilerleme/altyazı kayıtları) silinir; İptal'de değişiklik yok.
+- [x] "Bulunamadı" öğenin dosyası aynı göreli yola geri gelince taramada öğe eski ilerleme ve eşleşmesiyle (`present`) geri gelir (test).
+- [x] Dizinin tüm bölümleri bulunamaz olursa dizi raflardan ve ızgaradan kalkar; bölümlerin bir kısmı bulunamadıysa yalnız o bölümler listeden çıkar.
 
 ## Teknik notlar
 - ScanService'e (T-012) eklenir; karar yalnızca `FolderStatus::Online` için verilir (CLAUDE.md ürün kuralı).
@@ -29,7 +29,20 @@ Ayarlar'dan temizlenebilsin; çevrimdışı durumlarda asla işaretlenmesin.
 
 ---
 ## Developer notları
-<!-- developer doldurur: ne yapıldı, sapmalar, eklenen bağımlılıklar -->
+- `src/library/MissingFiles`: listede olmayan kayıt tek tek denetlenir; yalnız sistem "böyle bir dosya yok" derse (ya da yalnız
+  harf büyüklüğü değiştiyse, exFAT/NTFS) kayıp sayılır. Okunamayan klasör, okuma hatası ve hedefi bulunmayan bağlantı sayılmaz.
+  Bu yüzden `walkVideoFiles`'a "eksiksiz mi" bilgisi eklenmedi: tek okunamayan klasör (`lost+found`) işaretlemeyi tümden kapatmaz.
+- İşaretleme tarama sonunda, klasör yeniden çözüldükten sonra ve hâlâ aynı yolda `Online` ise yapılır; ayrıca taranan kök dizinin
+  aygıt/inode'u baştakiyle aynı olmalı (disk tarama sırasında çıkarsa hiçbir şey işaretlenmez).
+- `Folders.missingCount` ve `cleanMissing()` yalnız `Online` klasörleri kapsar (çevrimdışı klasörün kaydı silinmez). Temizlik
+  anında yerine dönmüş dosyanın kaydı silinmez, klasörü yeniden taranır.
+- T-017 notu: bekleyen dosya artık yalnız diskte duran eşleşmiş dosyaya katılır; taşınan dosya eşleşene kadar ayrı ve oynatılabilir öğedir.
+- Taşınan/yeniden adlandırılan dosya yeni kayıttır; eski ilerleme yeni dosyaya geçmez (kayıt anahtarı göreli yol).
+- Bilinen sınır: klasörün içine bağlanan ikinci bir disk ayrılınca boş bağlama noktasındaki dosyalar kayıp işaretlenir (disk
+  dönünce geri gelir).
+- `missing_items_text` ve `dlg_clean_text` çoğul biçimli yapıldı.
+- **Elle doğrulama:** gerçek diskte bir deneme dosyasını taşı, yeniden tara, kartı gör; geri koy, yeniden tara; tarama sırasında
+  diski çıkar ve hiçbir öğenin kaybolmadığını gör.
 
 ## QA sonucu
 <!-- qa doldurur: PASS/FAIL, çalıştırılan komut, kriter bazında sonuç -->

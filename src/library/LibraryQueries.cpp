@@ -37,7 +37,8 @@ constexpr int kPendingSeries = 3;
 // Items (see LibraryQueries): kind, item_id (matched), group_key / title / year (pending; title also for matched items:
 // the parsed one, a fallback for a missing metadata title) and the aggregates. Files that are missing, extras or
 // unmatched never count. A pending file takes the movie / series of a matched file with the same parsed movie title +
-// year / series_group_key (indexes of 0004_browse_indexes.sql).
+// year / series_group_key (indexes of 0004_browse_indexes.sql) that is on disk itself: a moved file whose old row is
+// missing stays an item of its own, with a file to play, until it is matched.
 const QString kItemsCte = QStringLiteral(
     "WITH joined AS ("
     " SELECT f.id, f.added_at, f.folder_id, f.match_state, f.parsed_kind, f.parsed_title, f.parsed_year,"
@@ -45,10 +46,12 @@ const QString kItemsCte = QStringLiteral(
     " CASE WHEN f.match_state = 'matched' THEN f.movie_id"
     " WHEN f.parsed_kind = 'movie' THEN (SELECT o.movie_id FROM media_files o WHERE o.parsed_title = f.parsed_title"
     " AND o.parsed_year IS f.parsed_year AND o.match_state = 'matched' AND o.parsed_kind = 'movie'"
+    " AND o.presence = 'present' AND o.is_extra = 0"
     " AND o.movie_id IS NOT NULL ORDER BY o.id LIMIT 1) END AS movie_id,"
     " CASE WHEN f.match_state = 'matched' THEN e.series_id"
     " WHEN f.parsed_kind = 'episode' THEN (SELECT oe.series_id FROM media_files o JOIN episodes oe"
     " ON oe.id = o.episode_id WHERE o.series_group_key = f.series_group_key AND o.match_state = 'matched'"
+    " AND o.presence = 'present' AND o.is_extra = 0"
     " ORDER BY o.id LIMIT 1) END AS series_id"
     " FROM media_files f LEFT JOIN episodes e ON e.id = f.episode_id LEFT JOIN playback_state ps ON ps.file_id = f.id"
     " WHERE f.presence = 'present' AND f.is_extra = 0 AND f.match_state IN ('matched', 'pending')),"

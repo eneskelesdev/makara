@@ -123,6 +123,7 @@ FolderInfo FolderService::resolveOne(FolderRecord record)
     if (auto count = MediaFileRepository(m_database, m_clock).countByFolder(record.id)) {
         itemCount = *count;
     }
+    const int missingCount = MediaFileRepository(m_database, m_clock).countMissing(record.id).value_or(0);
 
     const QString absPath = reachable ? resolution.absPath : record.lastAbsPath;
     return FolderInfo{
@@ -139,6 +140,7 @@ FolderInfo FolderService::resolveOne(FolderRecord record)
         .previousPath = reachable ? record.previousAbsPath : QString(),
         .lastScanAt = record.lastScanAt,
         .itemCount = itemCount,
+        .missingCount = missingCount,
     };
 }
 
@@ -280,19 +282,88 @@ std::expected<void, Error> FolderService::removeFolder(qint64 id)
         return done;
     }
 
-    // Subtitle copies live in Makara's data directory (subtitles/<file_id>/), never in the library folder.
-    if (!m_options.subtitlesDir.isEmpty()) {
-        const QDir subtitles(m_options.subtitlesDir);
-        for (const MediaFileRecord &file : std::as_const(*files)) {
-            const QString name = QString::number(file.id);
-            if (subtitles.exists(name)) {
-                QDir(subtitles.filePath(name)).removeRecursively();
-            }
-        }
-    }
+    deleteSubtitleCopies(*files);
     qCInfo(lcVolume) << "folder" << id << "removed with" << files->size() << "file records";
     refresh();
     return {};
+}
+
+void FolderService::deleteSubtitleCopies(const QList<MediaFileRecord> &files) const
+{
+    // Subtitle copies live in Makara's data directory (subtitles/<file_id>/), never in the library folder.
+    if (m_options.subtitlesDir.isEmpty()) {
+        return;
+    }
+    const QDir subtitles(m_options.subtitlesDir);
+    for (const MediaFileRecord &file : files) {
+        const QString name = QString::number(file.id);
+        if (subtitles.exists(name)) {
+            QDir(subtitles.filePath(name)).removeRecursively();
+        }
+    }
+}
+
+int FolderService::missingCount() const
+{
+    int count = 0;
+    for (const FolderInfo &info : m_model->folders()) {
+        count += info.status == FolderStatus::Online ? info.missingCount : 0;
+    }
+    return count;
+}
+
+std::expected<int, Error> FolderService::removeMissing()
+{
+    refresh(); // the state right now: records of a folder that is not Online stay (US-021)
+    MediaFileRepository repository(m_database, m_clock);
+    QList<MediaFileRecord> gone;
+    QList<qint64> rescan;
+    for (const FolderInfo &info : folders()) {
+        if (info.status != FolderStatus::Online || info.missingCount == 0) {
+            continue;
+        }
+        auto files = repository.listMissing(info.id);
+        if (!files) {
+            return std::unexpected(files.error());
+        }
+        for (const MediaFileRecord &file : std::as_const(*files)) {
+            if (!m_probe.exists(QDir(info.absPath).filePath(file.relPath))) {
+                gone.append(file);
+            } else if (!rescan.contains(info.id)) {
+                rescan.append(info.id); // it is back since the last scan: keep it
+            }
+        }
+    }
+    QList<qint64> ids;
+    for (const MediaFileRecord &file : std::as_const(gone)) {
+        ids.append(file.id);
+    }
+    auto done = m_database.transaction([&]() -> std::expected<void, Error> {
+        if (auto removed = repository.remove(ids); !removed) {
+            return removed;
+        }
+        if (auto pruned = MetadataRepository(m_database, m_clock).pruneOrphans(); !pruned) {
+            return std::unexpected(pruned.error());
+        }
+        return {};
+    });
+    if (!done) {
+        qCWarning(lcVolume) << "removing missing files failed:" << logError(done.error());
+        return std::unexpected(done.error());
+    }
+    deleteSubtitleCopies(gone);
+    qCInfo(lcVolume) << gone.size() << "missing file records removed";
+    refresh();
+    for (const qint64 id : std::as_const(rescan)) {
+        emit scanRequested(id);
+    }
+    return static_cast<int>(gone.size());
+}
+
+QString FolderService::cleanMissing()
+{
+    //% "Couldn’t update the library"
+    return removeMissing() ? QString() : qtTrId("err_library_db");
 }
 
 QString FolderService::addFromUrl(const QUrl &url)

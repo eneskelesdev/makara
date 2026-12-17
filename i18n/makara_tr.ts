@@ -973,17 +973,21 @@
         <source>Missing files</source>
         <translation>Bulunamayan dosyalar</translation>
     </message>
-    <message id="missing_items_text">
-        <source>%1 items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</source>
-        <translation>Disk bağlıyken yerinde bulunamayan %1 öğe raflarda gösterilmiyor. İzleme kayıtları korunuyor.</translation>
+    <message id="missing_items_text" numerus="yes">
+        <source>%Ln items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</source>
+        <translation>
+            <numerusform>Disk bağlıyken yerinde bulunamayan %Ln öğe raflarda gösterilmiyor. İzleme kayıtları korunuyor.</numerusform>
+        </translation>
     </message>
     <message id="clean_missing">
         <source>Clear missing files</source>
         <translation>Bulunamayanları temizle</translation>
     </message>
-    <message id="dlg_clean_text">
-        <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
-        <translation>%1 öğenin kaydı ve izleme geçmişi kalıcı olarak silinecek. Diskteki dosyalara dokunulmaz.</translation>
+    <message id="dlg_clean_text" numerus="yes">
+        <source>The records and watch history of %Ln items will be permanently deleted. Files on disk are not touched.</source>
+        <translation>
+            <numerusform>%Ln öğenin kaydı ve izleme geçmişi kalıcı olarak silinecek. Diskteki dosyalara dokunulmaz.</numerusform>
+        </translation>
     </message>
     <message id="dlg_temp_title">
         <source>This location isn’t permanent</source>

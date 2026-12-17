@@ -23,6 +23,7 @@ struct ScanBatch
     QList<ScannedFile> files; // new or changed files to write
     int newCount = 0;         // how many of `files` have no row yet
     int handled = 0;          // video files this batch accounts for (written or unchanged)
+    QList<qint64> missing;    // last result only: known files that are gone (MissingFiles)
 };
 
 // Progress of the library scan for the interface (US-003 "N / M dosya"). Value type; QML value type `scanState`.
@@ -52,8 +53,12 @@ public:
 // One folder at a time. A scan request for a folder that is already running or waiting is queued once more / not
 // duplicated: the same folder is never scanned in parallel. Before a scan starts the folder state is resolved again
 // (FolderService::refresh()); only an Online folder is scanned. Offline, MissingOnDisk and DuplicateUuid folders are
-// skipped: no row of theirs is added, changed or deleted (US-021, US-030, US-033). A scan never deletes rows nor marks
-// files missing at all (US-030 is T-042's).
+// skipped: no row of theirs is added, changed or deleted (US-021, US-030, US-033). A scan never deletes rows.
+//
+// Missing files (US-030): once the listing is complete the worker checks which known files are gone (MissingFiles: the
+// system says so, unreadable places and broken links do not count). They are marked `missing` at the end of the scan,
+// after the folder was resolved again and is still Online at the same path; they keep their match and playback state
+// and become `present` again when a later scan finds the file at its path.
 //
 // Worker thread (QtConcurrent::run): walkVideoFiles() (listing, sample filter) -> total known -> per file: unchanged
 // known rows (same size, mtime, present) are skipped (unless the folder's parser_version is below
@@ -120,6 +125,7 @@ private:
     void onFoldersChanged();
     void setState(const ScanState &state);
     void finishCurrent();
+    void markMissing();
 
     struct Running;
 

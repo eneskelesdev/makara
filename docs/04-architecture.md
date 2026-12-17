@@ -735,7 +735,7 @@ Eşleştirme logları ayrı kategori yerine `makara.scan`'de, `match:` önekiyle
 | `Router` | singleton (AppContext) | mevcut | yukarıda "Gezinme"; `play(request)` T-022'de |
 | `WindowGeometry` | singleton (AppContext) | mevcut | `restore(window)`, `save()`, `stored()` |
 | `Launch` | singleton (`LaunchContext::current()`) | mevcut | `initialFile`, `localFile(url)`, `attachPlayer(engine)` |
-| `Folders` | singleton (AppContext `FolderService`) | mevcut | `model` (`FolderListModel`; roller: folderId, name, diskName, absPath, status, identityMode, uuid, relPath, mountPoint, label, previousPath, lastScanAt, itemCount), `duplicateDiskName`, `addFromUrl(url)`, `addFromUrlId(url)`, `remove(id)`; sinyaller `foldersChanged`, `statusChanged(folderId, status)`, `scanRequested(folderId)` |
+| `Folders` | singleton (AppContext `FolderService`) | mevcut | `model` (`FolderListModel`; roller: folderId, name, diskName, absPath, status, identityMode, uuid, relPath, mountPoint, label, previousPath, lastScanAt, itemCount), `duplicateDiskName`, `missingCount`, `cleanMissing()` (T-042), `addFromUrl(url)`, `addFromUrlId(url)`, `remove(id)`; sinyaller `foldersChanged`, `statusChanged(folderId, status)`, `scanRequested(folderId)` |
 | `Scanner` | singleton (AppContext `ScanService`) | mevcut (T-012) | `scanState` (değer tipi `scanState`: running, folderId, folderName, done, total, queued), `scanFolder(id)`, `rescanAll()` |
 | `Matcher` | singleton (AppContext `MatchService`) | mevcut (T-015) | `matchState` (değer tipi `matchState`: running, done, total), `retryPending()` |
 | `VideoSurface` | oluşturulabilir (`MpvVideoItem`) | mevcut | `engine` (PlayerEngine); `ready()` sinyali (MpvQt, render bağlamı hazır) |

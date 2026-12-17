@@ -982,17 +982,23 @@
         <source>Missing files</source>
         <translation>Missing files</translation>
     </message>
-    <message id="missing_items_text">
-        <source>%1 items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</source>
-        <translation>%1 items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</translation>
+    <message id="missing_items_text" numerus="yes">
+        <source>%Ln items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</source>
+        <translation>
+            <numerusform>%Ln item that wasn’t found while the disk was connected is hidden from rows. Its watch history is kept.</numerusform>
+            <numerusform>%Ln items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept.</numerusform>
+        </translation>
     </message>
     <message id="clean_missing">
         <source>Clear missing files</source>
         <translation>Clear missing files</translation>
     </message>
-    <message id="dlg_clean_text">
-        <source>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</source>
-        <translation>The records and watch history of %1 items will be permanently deleted. Files on disk are not touched.</translation>
+    <message id="dlg_clean_text" numerus="yes">
+        <source>The records and watch history of %Ln items will be permanently deleted. Files on disk are not touched.</source>
+        <translation>
+            <numerusform>The record and watch history of %Ln item will be permanently deleted. Files on disk are not touched.</numerusform>
+            <numerusform>The records and watch history of %Ln items will be permanently deleted. Files on disk are not touched.</numerusform>
+        </translation>
     </message>
     <message id="dlg_temp_title">
         <source>This location isn’t permanent</source>

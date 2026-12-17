@@ -507,6 +507,16 @@ Item {
             fillLibrary();
             section.expandedFolderId = testCase.archive;
             audit("folder details");
+            verify(TestEnv.addShelfItem(testCase.archive, "missing", "Zzkayip", 2001, 7) > 0);
+            TestEnv.refreshLibrary();
+            tryCompare(Folders, "missingCount", 1);
+            audit("missing files");
+            section.cleanDialog.count = 1;
+            section.cleanDialog.open();
+            opened(section.cleanDialog);
+            audit("clean missing files");
+            section.cleanDialog.close();
+            tryCompare(section.cleanDialog, "visible", false);
             TestEnv.mountClone("1111-AAAA", TestEnv.makeDir("clone"), "ZzARSIV");
             audit("shared disk ID");
             verify(TestEnv.unmount(TestEnv.path("disk2")));

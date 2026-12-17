@@ -406,8 +406,8 @@ private slots:
         checkInterrupted(id, before, done, total);
     }
 
-    // Deleted from an Online folder: T-012 never deletes nor marks missing (US-030 is T-042): the row, its playback
-    // state and manual match stay; the file coming back gets the same row (same id, added_at).
+    // Deleted from an Online folder: the row is marked missing (T-042) and keeps its playback state and manual match;
+    // the file coming back gets the same row (same id, added_at).
     void deletedAndReturningFileKeepsItsRow()
     {
         mountArsiv();
@@ -424,16 +424,22 @@ private slots:
             MediaFileRepository(*m_database, m_clock)
                 .setMatch(matrix->id, MatchUpdate{.state = MatchState::Matched, .movieId = *movie, .manual = true}));
         addPlayback(matrix->id);
-        const QStringList before = dump({u"media_files"_s, u"playback_state"_s});
+        const QStringList before = dump({u"playback_state"_s});
 
         QVERIFY(QFile::remove(fsPath(u"arsiv/Filmler/Matrix (1999).mkv"_s)));
         m_clock.advance(100);
         m_scans->rescanAll();
         QVERIFY(waitIdle());
-        QCOMPARE(dump({u"media_files"_s, u"playback_state"_s}), before);
+        QCOMPARE(dump({u"playback_state"_s}), before);
+        auto expected = *matrix;
+        expected.presence = FilePresence::Missing;
+        expected.matchState = MatchState::Matched;
+        expected.unmatchedReason = UnmatchedReason::None;
+        expected.movieId = *movie;
+        expected.manualMatch = true;
+        QCOMPARE(file(id, u"Matrix (1999).mkv"_s), std::optional(expected));
 
-        // Marked missing later (T-042 will do this), then the file returns with another size / mtime.
-        QVERIFY(MediaFileRepository(*m_database, m_clock).setPresence({matrix->id}, FilePresence::Missing));
+        // The file returns with another size / mtime.
         QVERIFY(touch(u"arsiv/Filmler/Matrix (1999).mkv"_s, 20));
         m_clock.advance(100);
         m_scans->rescanAll();
@@ -459,7 +465,7 @@ private slots:
     }
 
     // Renamed / moved inside the folder: keyed by rel_path, so the new path is a new pending row and the old row is
-    // left as it was (present, match and playback kept) until T-042 marks it missing. Documents the behaviour.
+    // marked missing (T-042), with its match and playback state.
     void renamedFileBecomesANewRowAndTheOldOneIsKept()
     {
         mountArsiv();
@@ -477,7 +483,9 @@ private slots:
         QVERIFY(waitIdle());
         QCOMPARE(finished.first().at(1).toInt(), 1);
         QCOMPARE(relPaths(id), (QStringList{u"Matrix (1999).mkv"_s, u"Matrix (1999)/The Matrix (1999).mkv"_s}));
-        QCOMPARE(file(id, u"Matrix (1999).mkv"_s), old);
+        auto expected = *old;
+        expected.presence = FilePresence::Missing;
+        QCOMPARE(file(id, u"Matrix (1999).mkv"_s), std::optional(expected));
         const auto moved = file(id, u"Matrix (1999)/The Matrix (1999).mkv"_s);
         QCOMPARE(moved->matchState, MatchState::Pending);
         QVERIFY(moved->id != old->id);
