@@ -19,6 +19,7 @@ private:
     QProcess m_process;
     QUrl m_apiBase;
     QUrl m_imageBase;
+    QUrl m_subtitlesBase;
 
     QByteArray fetch(const QUrl &url, int *status)
     {
@@ -52,6 +53,9 @@ private slots:
         QVERIFY2(api.hasMatch() && image.hasMatch(), qPrintable(text));
         m_apiBase = QUrl(api.captured(1));
         m_imageBase = QUrl(image.captured(1));
+        const auto subtitles = QRegularExpression(u"MAKARA_OPENSUBTITLES_BASE_URL=(\\S+)"_s).match(text);
+        QVERIFY(subtitles.hasMatch());
+        m_subtitlesBase = QUrl(subtitles.captured(1));
         QVERIFY(m_apiBase.path().endsWith(u"/tmdb/3"_s));
         QVERIFY(m_imageBase.path().endsWith(u"/tmdb-img/"_s));
     }
@@ -81,6 +85,13 @@ private slots:
         int status = 0;
         (void)fetch(QUrl(m_apiBase.toString() + u"/authentication"_s), &status);
         QCOMPARE(status, 401);
+    }
+
+    void servesOpenSubtitles()
+    {
+        int status = 0;
+        (void)fetch(QUrl(m_subtitlesBase.toString() + u"/subtitles?tmdb_id=27205"_s), &status);
+        QCOMPARE(status, 403); // no Api-Key
     }
 
     void servesImages()

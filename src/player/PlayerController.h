@@ -120,6 +120,11 @@ public:
     // Adds a subtitle file to the playing video and shows it (US-015); subtitleLoadFailed() if that is not possible.
     Q_INVOKABLE void loadSubtitle(const QUrl &file);
     [[nodiscard]] Q_INVOKABLE static bool isSubtitleFile(const QUrl &file);
+    // Shows a copy ExternalSubtitleService has made for the open file (US-027), with `message` on the screen once it is
+    // there; one that is in the list already is selected.
+    void showSubtitleCopy(const QString &path, const QString &message);
+    // Whether the added subtitle at this path came from OpenSubtitles.
+    [[nodiscard]] bool isDownloadedSubtitle(const QString &path) const;
 
     Q_INVOKABLE void setSubDelay(double seconds);
     // A typed value in seconds, with either decimal separator ("-1,5", "+0.3"); false if it is not a number.
@@ -198,6 +203,7 @@ private:
     void onEndOfFile(PlayerEngine::EndReason reason, const QString &error);
     void restoreTracks();
     void checkDefaultSubtitle();
+    void addSubtitle(const QString &path, const QString &message);
     void onSubtitleFailed(const QString &path);
     void onTracks(const QList<TrackInfo> &tracks);
     void onDiagnostics(const PlaybackDiagnostics &diagnostics);
@@ -240,5 +246,6 @@ private:
     FilePreferences m_preferences;   // tracks are cleared once they are applied or the user chose another one
     QStringList m_storedSubtitles;   // copies added to the engine when the file was loaded
     bool m_defaultSubtitle = false;  // the shown subtitle is the engine's choice, not yet checked or changed
-    QString m_addedSubtitle;         // path the engine got from the last loadSubtitle()
+    QString m_addedSubtitle;         // path the engine got last from addSubtitle()
+    QString m_addedMessage;          // shown when it is there
 };

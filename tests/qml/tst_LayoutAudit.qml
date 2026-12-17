@@ -91,7 +91,7 @@ Item {
 
         // Words that are the same in both languages: names, licences, codecs, keys, units.
         readonly property var sameInBoth: ["Makara", "TMDB", "API", "English", "Türkçe", "UUID", "Esc", "Shift+Z", "ms",
-            "Disk", "Normal", "Interop", "offscreen"]
+            "Disk", "Normal", "Interop", "offscreen", "OpenSubtitles", "OpenSubtitles.com", "opensubtitles.com"]
         property var problems: []
         property var player: null
         property real archive: 0
@@ -535,6 +535,38 @@ Item {
             TestEnv.setKeychainAvailable(true);
         }
 
+        function test_settingsSubtitles() {
+            TestEnv.setOpenSubtitlesAccount("test-key-0000", "Zzizleyici", "Zzsifre");
+            tryCompare(SubtitleSettings, "hasAccount", true);
+            Router.openSettings("subtitles");
+            const page = current();
+            const section = page.subtitlesSection;
+            page.flickable.contentY = page.flickable.contentHeight - page.flickable.height;
+            audit("account stored");
+            for (const mode of ["normal", "badCredentials", "badApiKey", "offline"]) {
+                verify(TestEnv.setOpenSubtitlesMode(mode));
+                section.save();
+                tryCompare(SubtitleSettings, "busy", false, 15000);
+                audit("account test, " + mode + ", " + SubtitleSettings.state);
+            }
+            verify(TestEnv.setOpenSubtitlesMode("normal"));
+            TestEnv.setKeychainAvailable(false);
+            audit("no keychain");
+            TestEnv.setKeychainAvailable(true);
+            section.removeDialog.open();
+            opened(section.removeDialog);
+            audit("remove account");
+            section.removeDialog.close();
+            tryCompare(section.removeDialog, "visible", false);
+            page.flickable.contentY = 0;
+            section.addButton.clicked();
+            opened(section.languageMenu);
+            audit("add a language");
+            section.languageMenu.close();
+            TestEnv.setOpenSubtitlesAccount("", "", "");
+            tryCompare(SubtitleSettings, "hasAccount", false);
+        }
+
         // ------------------------------------------------------------------ disk dialogs
         function test_diskDialogs() {
             fillLibrary();
@@ -591,8 +623,10 @@ Item {
         }
 
         // ------------------------------------------------------------------ player
-        function openPlayer() {
-            testCase.player = playerComponent.createObject(root);
+        function openPlayer(fileId) {
+            testCase.player = playerComponent.createObject(root, {
+                                                               fileId: fileId || 0
+                                                           });
             testCase.player.forceActiveFocus();
             tryVerify(() => engine.callNames().indexOf("load") >= 0);
             engine.emitDuration(6000);
@@ -648,6 +682,45 @@ Item {
             player.closePanel();
             keyClick(Qt.Key_D, Qt.ControlModifier | Qt.ShiftModifier);
             audit("diagnostics");
+        }
+
+        function test_onlineSubtitles() {
+            fillLibrary();
+            const player = openPlayer(testCase.unmatchedFile);
+            const open = () => {
+                mouseClick(child(player, "tracksButton"));
+                child(player, "trackPanel").searchOnlineRequested();
+            };
+            open();
+            compare(SubtitleSearch.state, "noAccount");
+            audit("online subtitles, no account");
+            player.closePanel();
+            TestEnv.setOpenSubtitlesAccount("test-key-0000", "Zzizleyici", "Zzsifre");
+            tryCompare(SubtitleSettings, "hasAccount", true);
+            for (const mode of ["normal", "empty", "offline", "badApiKey"]) {
+                verify(TestEnv.setOpenSubtitlesMode(mode));
+                open();
+                tryVerify(() => SubtitleSearch.state !== "searching", 15000);
+                audit("online subtitles, " + mode + ", " + SubtitleSearch.state);
+                if (mode === "normal") {
+                    verify(TestEnv.setOpenSubtitlesMode("offline"));
+                    SubtitleSearch.download(0);
+                    tryCompare(SubtitleSearch, "downloadFailed", true, 15000);
+                    audit("online subtitles, download failed");
+                    verify(TestEnv.setOpenSubtitlesMode("quotaExceeded"));
+                    SubtitleSearch.retryDownload();
+                    tryCompare(SubtitleSearch, "quotaFull", true, 15000);
+                    audit("online subtitles, quota");
+                    child(player, "languageFilter").clicked();
+                    opened(child(player, "onlinePanel").filterMenu);
+                    audit("online subtitles, language filter");
+                    child(player, "onlinePanel").filterMenu.close();
+                }
+                player.closePanel();
+            }
+            verify(TestEnv.setOpenSubtitlesMode("normal"));
+            TestEnv.setOpenSubtitlesAccount("", "", "");
+            tryCompare(SubtitleSettings, "hasAccount", false);
         }
 
         function test_playerError() {

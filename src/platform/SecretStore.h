@@ -10,7 +10,7 @@
 #include <functional>
 #include <optional>
 
-// Storage of secrets (ADR-007, NFR-07): the TMDB API key now, OpenSubtitles credentials later. Keys are fixed names
+// Storage of secrets (ADR-007, NFR-07): the TMDB API key and the OpenSubtitles account. Keys are fixed names
 // such as "tmdb/api_key" (kTmdbApiKey); values are never logged or put into an Error's detail.
 //
 // Asynchronous (QtKeychain's jobs are): every call returns at once and its callback runs later on the store's thread
@@ -35,6 +35,9 @@ public:
     using WriteCallback = std::function<void(WriteResult)>;
 
     static constexpr QStringView kTmdbApiKey = u"tmdb/api_key";
+    static constexpr QStringView kOpenSubtitlesApiKey = u"opensubtitles/api_key";
+    static constexpr QStringView kOpenSubtitlesUsername = u"opensubtitles/username";
+    static constexpr QStringView kOpenSubtitlesPassword = u"opensubtitles/password";
 
     using QObject::QObject;
     ~SecretStore() override = default;

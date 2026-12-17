@@ -109,9 +109,12 @@ T.Menu {
             return widest;
         }
         model: menu.contentModel
-        interactive: false
+        // A list longer than the window scrolls.
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
         clip: true
         currentIndex: menu.currentIndex
+        T.ScrollBar.vertical: AppScrollBar {}
     }
 
     background: Item {

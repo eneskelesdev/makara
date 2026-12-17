@@ -5,11 +5,13 @@
 #include "Database.h"
 #include "library/FolderService.h"
 #include "library/MatchService.h"
+#include "library/OpenSubtitlesAccountService.h"
 #include "library/ScanService.h"
 #include "library/TmdbKeyProvider.h"
 #include "library/WatchStateService.h"
 #include "net/HttpClient.h"
 #include "net/ImageCache.h"
+#include "net/OpenSubtitlesClient.h"
 #include "platform/AppPaths.h"
 #include "platform/FallbackSecretStore.h"
 #include "platform/FileSecretStore.h"
@@ -21,6 +23,7 @@
 #include "platform/SleepInhibitor.h"
 #include "player/DiskLossWatch.h"
 #include "player/ExternalSubtitleService.h"
+#include "player/OnlineSubtitleService.h"
 #include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
@@ -29,6 +32,8 @@
 #include "ui/HomeViewModel.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
+#include "ui/SubtitleSearchModel.h"
+#include "ui/SubtitleSettingsViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
 #include "ui/WindowGeometry.h"
@@ -69,6 +74,10 @@ AppContext::AppContext(Parts parts)
                                                    m_parts.tmdbEnvironmentKey ? *m_parts.tmdbEnvironmentKey
                                                                               : TmdbKeyProvider::environmentKey());
     m_tmdbSettings = std::make_unique<TmdbSettingsViewModel>(*m_tmdbKeys);
+    m_openSubtitles = std::make_unique<OpenSubtitlesClient>(
+        *m_http, m_parts.openSubtitlesBase ? *m_parts.openSubtitlesBase : OpenSubtitlesClient::baseFromEnvironment());
+    m_openSubtitlesAccount = std::make_unique<OpenSubtitlesAccountService>(*m_parts.secrets, *m_openSubtitles);
+    m_subtitleSettings = std::make_unique<SubtitleSettingsViewModel>(*m_openSubtitlesAccount, m_parts.settingsFile);
     m_images = std::make_unique<ImageCache>(*m_http, *m_tmdb,
                                             m_parts.imagesDir.isEmpty() ? AppPaths::imagesDir() : m_parts.imagesDir);
     std::function<QString()> language = m_parts.metadataLanguage;
@@ -104,6 +113,10 @@ AppContext::AppContext(Parts parts)
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
     m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
                                                    PlaybackSession::Options{});
+    m_onlineSubtitles = std::make_unique<OnlineSubtitleService>(*m_parts.database, *m_parts.clock, *m_openSubtitles,
+                                                                *m_openSubtitlesAccount, *m_subtitles);
+    m_subtitleSearch = std::make_unique<SubtitleSearchModel>(*m_onlineSubtitles, *m_openSubtitlesAccount, *m_subtitles,
+                                                             *m_player, *m_parts.clock, m_parts.settingsFile);
     m_diskLoss = std::make_unique<DiskLossWatch>(*m_parts.database, *m_parts.clock, *m_folders, *m_player);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
@@ -124,6 +137,8 @@ AppContext::~AppContext()
     }
     // Home, the grids and the detail pages follow the services below.
     m_diskLoss.reset();
+    m_subtitleSearch.reset();
+    m_onlineSubtitles.reset();
     m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
@@ -138,6 +153,9 @@ AppContext::~AppContext()
     // its file writes.
     m_matches.reset();
     m_images.reset();
+    m_subtitleSettings.reset();
+    m_openSubtitlesAccount.reset();
+    m_openSubtitles.reset();
     // The key owner and its view-model before the client and the store they use.
     m_tmdbSettings.reset();
     m_tmdbKeys.reset();
@@ -178,6 +196,7 @@ std::expected<std::unique_ptr<AppContext>, Error> AppContext::createDefault()
         .metadataLanguage = {},
         .autoMatch = true,
         .sleepInhibitor = std::make_unique<DBusSleepInhibitor>(),
+        .openSubtitlesBase = std::nullopt,
     });
 }
 
@@ -234,6 +253,21 @@ TmdbKeyProvider &AppContext::tmdbKeys() const
 TmdbSettingsViewModel &AppContext::tmdbSettings() const
 {
     return *m_tmdbSettings;
+}
+
+OpenSubtitlesClient &AppContext::openSubtitles() const
+{
+    return *m_openSubtitles;
+}
+
+OpenSubtitlesAccountService &AppContext::openSubtitlesAccount() const
+{
+    return *m_openSubtitlesAccount;
+}
+
+SubtitleSettingsViewModel &AppContext::subtitleSettings() const
+{
+    return *m_subtitleSettings;
 }
 
 ImageCache &AppContext::images() const
@@ -294,6 +328,11 @@ PlayerController &AppContext::player() const
 PlaybackSession &AppContext::playback() const
 {
     return *m_playback;
+}
+
+SubtitleSearchModel &AppContext::subtitleSearch() const
+{
+    return *m_subtitleSearch;
 }
 
 AppContext *AppContext::current()

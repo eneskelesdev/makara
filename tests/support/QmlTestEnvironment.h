@@ -22,8 +22,8 @@ public:
     Q_INVOKABLE QString path(const QString &relative) const;
     // Creates the directory (and parents) below the scratch root; returns its canonical absolute path.
     Q_INVOKABLE QString makeDir(const QString &relative) const;
-    // Creates an empty file (and parents) below the scratch root; returns its absolute path.
-    Q_INVOKABLE QString makeFile(const QString &relative) const;
+    // Creates a file of `size` bytes (and parents) below the scratch root; returns its absolute path.
+    Q_INVOKABLE QString makeFile(const QString &relative, qint64 size = 1) const;
     // Every file and directory below `absPath`, relative and sorted (NFR-08 before/after comparisons).
     Q_INVOKABLE QStringList listTree(const QString &absPath) const;
     // chmod 0000 / 0755 of a directory below the scratch root.
@@ -87,6 +87,15 @@ public:
     Q_INVOKABLE void setTmdbServerMode(const QString &mode) const;
     // false: the fake server stops (no network); true: it listens again on the same port.
     Q_INVOKABLE bool setTmdbOnline(bool online) const;
+    // OpenSubtitles account (T-038). setOpenSubtitlesAccount(): the stored details ("" = none), loaded again
+    // (asynchronous: wait for SubtitleSettings.hasAccount); also resets the store's failure and SubtitleSettings.state.
+    Q_INVOKABLE void setOpenSubtitlesAccount(const QString &apiKey, const QString &username,
+                                             const QString &password) const;
+    // "key|user|password" as stored.
+    Q_INVOKABLE QString storedOpenSubtitlesAccount() const;
+    // FakeOpenSubtitlesServer mode: "normal", "badCredentials", "badApiKey", "offline" (the server stops),
+    // "timeout", "empty" (nothing found), "quotaExceeded".
+    Q_INVOKABLE bool setOpenSubtitlesMode(const QString &mode) const;
     // keyBecameValid() emissions since the environment was created.
     Q_INVOKABLE int keyBecameValidCount() const { return m_keyBecameValid; }
 

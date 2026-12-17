@@ -36,6 +36,19 @@ void FallbackSecretStore::switchToFallback(const Error &cause)
     emit storageChanged();
 }
 
+SecretStore::WriteCallback FallbackSecretStore::trackChange(const QString &key, WriteCallback done)
+{
+    Changes &changes = m_changes[key];
+    ++changes.running;
+    ++changes.started;
+    return [self = QPointer<FallbackSecretStore>(this), key, done = std::move(done)](WriteResult result) {
+        if (self) {
+            --self->m_changes[key].running;
+        }
+        done(std::move(result));
+    };
+}
+
 void FallbackSecretStore::read(const QString &key, ReadCallback done)
 {
     if (m_usingFallback) {
@@ -43,7 +56,8 @@ void FallbackSecretStore::read(const QString &key, ReadCallback done)
         return;
     }
     QPointer<FallbackSecretStore> self(this);
-    m_primary->read(key, [self, key, done = std::move(done)](ReadResult result) mutable {
+    const Changes before = m_changes.value(key);
+    m_primary->read(key, [self, key, before, done = std::move(done)](ReadResult result) mutable {
         if (!self) {
             return;
         }
@@ -54,13 +68,18 @@ void FallbackSecretStore::read(const QString &key, ReadCallback done)
         }
         // A value in the file is newer than the keychain's: it is only written there while the keychain fails, and a
         // successful keychain write removes it. Prefer it and move it into the keychain.
-        self->m_fallback->read(key, [self, key, keychainResult = std::move(result),
+        self->m_fallback->read(key, [self, key, before, keychainResult = std::move(result),
                                      done = std::move(done)](ReadResult fileResult) mutable {
             if (!self) {
                 return;
             }
             if (!fileResult || !fileResult->has_value()) {
                 done(std::move(keychainResult));
+                return;
+            }
+            // A write or remove of this key is running or was started meanwhile: it decides what both stores hold.
+            if (before.running > 0 || self->m_changes.value(key).started != before.started) {
+                done(std::move(fileResult));
                 return;
             }
             self->migrateToKeychain(key, **fileResult,
@@ -89,6 +108,7 @@ void FallbackSecretStore::migrateToKeychain(const QString &key, const QString &v
 
 void FallbackSecretStore::write(const QString &key, const QString &value, WriteCallback done)
 {
+    done = trackChange(key, std::move(done));
     if (m_usingFallback) {
         m_fallback->write(key, value, std::move(done));
         return;
@@ -110,6 +130,7 @@ void FallbackSecretStore::write(const QString &key, const QString &value, WriteC
 
 void FallbackSecretStore::remove(const QString &key, WriteCallback done)
 {
+    done = trackChange(key, std::move(done));
     // A copy in either store could become active on restart. Delete the inactive copy first so
     // a failure in either store leaves the current key available for a retry.
     SecretStore *active = m_usingFallback ? m_fallback : m_primary;

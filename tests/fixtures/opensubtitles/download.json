@@ -1,0 +1,9 @@
+{
+  "link": "set by the server",
+  "file_name": "fixture.srt",
+  "requests": 4,
+  "remaining": 16,
+  "message": "Your quota will be renewed in 07 hours and 30 minutes (2026-12-17 00:00:00 UTC) ts=1797445800 ",
+  "reset_time": "07 hours and 30 minutes",
+  "reset_time_utc": "2026-12-17T00:00:00.000Z"
+}

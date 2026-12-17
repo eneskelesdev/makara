@@ -4,6 +4,8 @@
 #include "Error.h"
 #include "repositories/SubtitleRepository.h"
 
+#include <QByteArray>
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -12,6 +14,7 @@
 
 class Clock;
 class Database;
+struct OpenSubtitlesResult;
 
 // The subtitles a user added to library files (US-015): UTF-8 copies in <subtitlesDir>/<file_id>/ plus their
 // external_subtitles rows. The source files and the archive are only read (NFR-08); a copy belongs to the file's id, so
@@ -25,6 +28,14 @@ public:
     // Copies a subtitle file for `fileId` and returns the copy's absolute path. The same content added twice keeps the
     // first copy; another file of the same name gets "-1", "-2", ... InvalidArgument: not a subtitle; IoError.
     [[nodiscard]] std::expected<QString, Error> import(qint64 fileId, const QString &sourcePath);
+    // The same for a file downloaded from OpenSubtitles (US-027). The name comes from the service: only its last part
+    // is used, and the language goes into it ("Film.tr.srt") where the player looks for it.
+    [[nodiscard]] std::expected<QString, Error> importDownload(qint64 fileId, const OpenSubtitlesResult &result,
+                                                               const QByteArray &data);
+    // The copy of an OpenSubtitles file that was downloaded for `fileId` before; empty if there is none.
+    [[nodiscard]] QString downloadedCopy(qint64 fileId, qint64 providerFileId) const;
+    // Whether the copy at this path came from OpenSubtitles.
+    [[nodiscard]] bool isDownloaded(qint64 fileId, const QString &copyPath) const;
     // Absolute paths of the copies that exist, oldest first.
     [[nodiscard]] QStringList pathsFor(qint64 fileId) const;
     // The row of a copy (external_subtitles.id), and back: the path is empty if the row or its file is gone.
@@ -34,6 +45,9 @@ public:
     void discard(qint64 fileId, const QString &copyPath);
 
 private:
+    [[nodiscard]] std::expected<QString, Error> add(NewSubtitle subtitle, const QString &fileName,
+                                                    const QByteArray &data);
+    [[nodiscard]] QList<ExternalSubtitle> rowsOf(qint64 fileId) const;
     [[nodiscard]] QString absolutePath(const ExternalSubtitle &subtitle) const;
 
     SubtitleRepository m_repository;

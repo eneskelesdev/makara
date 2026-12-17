@@ -7,6 +7,7 @@
 #include <memory>
 
 class AppContext;
+class FakeOpenSubtitlesServer;
 class FakeTmdbServer;
 class FakeVolumeSource;
 class InMemorySecretStore;
@@ -24,6 +25,7 @@ class QQmlEngine;
 // TMDB (T-014): a FakeTmdbServer on a free local port is the AppContext's TMDB endpoint, secrets live in an
 // InMemorySecretStore that starts with the key "test-key-0000" (so Home shows no "no key" banner unless a test clears
 // it), MAKARA_TMDB_API_KEY is ignored (empty environment key) and the key is loaded at once.
+// OpenSubtitles (T-038): a FakeOpenSubtitlesServer in the same way; no account is stored.
 class TestAppContext
 {
 public:
@@ -47,6 +49,10 @@ public:
     // false: the fake server stops listening (connections refused = no network); true: it listens on the same port.
     bool setTmdbOnline(bool online);
 
+    // nullptr while that server is "offline".
+    [[nodiscard]] FakeOpenSubtitlesServer *openSubtitlesServer() const;
+    bool setOpenSubtitlesOnline(bool online);
+
     static constexpr const char *kTestTmdbKey = "test-key-0000";
 
     // The context of the engine that is currently running a QML test (nullptr outside qmlEngineAvailable..cleanup).
@@ -60,6 +66,8 @@ private:
     InMemorySecretStore *m_secrets = nullptr; // owned by m_appContext
     std::unique_ptr<FakeTmdbServer> m_tmdbServer;
     quint16 m_tmdbPort = 0;
+    std::unique_ptr<FakeOpenSubtitlesServer> m_openSubtitlesServer;
+    quint16 m_openSubtitlesPort = 0;
     AssumeFilesProbe m_files; // used by m_appContext
     std::unique_ptr<AppContext> m_appContext;
     std::unique_ptr<QmlTestEnvironment> m_environment;

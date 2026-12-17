@@ -90,10 +90,10 @@ Item {
         function test_openSubtitlesAttribution() {
             const about = section();
             const block = part(about, "openSubtitlesAttribution");
-            compare(About.openSubtitles, false); // until batch 9
-            verify(!block.visible);
-            about.openSubtitles = true;
+            compare(About.openSubtitles, true);
             verify(block.visible);
+            about.openSubtitles = false;
+            verify(!block.visible);
             about.openSubtitles = Qt.binding(() => About.openSubtitles);
         }
 

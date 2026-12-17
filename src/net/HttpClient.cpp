@@ -27,7 +27,7 @@ struct HttpClient::Call
     RateLimiter *limiter = nullptr;
     QPromise<Result> promise;
     int attempts = 0;
-    QString loggedUrl; // redacted
+    QString loggedUrl; // redacted, with the method: "GET https://..."
 };
 
 namespace {
@@ -144,6 +144,12 @@ std::chrono::milliseconds HttpClient::retryDelay(const QByteArray &retryAfter, i
 
 QFuture<HttpClient::Result> HttpClient::get(HttpRequest request, RateLimiter *limiter)
 {
+    request.jsonBody.reset();
+    return send(std::move(request), limiter);
+}
+
+QFuture<HttpClient::Result> HttpClient::send(HttpRequest request, RateLimiter *limiter)
+{
     auto call = std::make_shared<Call>();
     call->request = std::move(request);
     call->limiter = limiter;
@@ -163,7 +169,8 @@ QFuture<HttpClient::Result> HttpClient::get(HttpRequest request, RateLimiter *li
             }
         }
     }
-    call->loggedUrl = scrubSecrets(redactUrl(call->request.url), call->request.secrets);
+    call->loggedUrl = (call->request.jsonBody ? u"POST "_s : u"GET "_s) +
+                      scrubSecrets(redactUrl(call->request.url), call->request.secrets);
 
     call->promise.start();
     QFuture<Result> future = call->promise.future();
@@ -218,10 +225,19 @@ void HttpClient::send(const std::shared_ptr<Call> &call)
     request.setTransferTimeout(static_cast<int>(m_options.timeout.count()));
     // Redirects are never followed: a Location elsewhere would carry the Authorization header (or the request
     // itself) to a server other than the configured one. A 3xx answer fails as ServerError (see onFinished()).
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    qCDebug(lcNet).noquote() << "GET" << call->loggedUrl << "attempt" << call->attempts;
+    const bool sameOrigin = call->request.redirects == HttpRedirects::SameOrigin && !call->request.jsonBody;
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, sameOrigin
+                                                                       ? QNetworkRequest::SameOriginRedirectPolicy
+                                                                       : QNetworkRequest::ManualRedirectPolicy);
+    qCDebug(lcNet).noquote() << call->loggedUrl << "attempt" << call->attempts;
 
-    QNetworkReply *reply = m_network.get(request);
+    QNetworkReply *reply = nullptr;
+    if (call->request.jsonBody) {
+        request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/json"));
+        reply = m_network.post(request, *call->request.jsonBody);
+    } else {
+        reply = m_network.get(request);
+    }
     reply->setParent(this); // destroyed (and aborted) with the client at the latest
     connect(reply, &QNetworkReply::finished, this, [this, call, reply] {
         reply->deleteLater();
@@ -235,7 +251,7 @@ void HttpClient::onFinished(const std::shared_ptr<Call> &call, QNetworkReply *re
     const int status = statusAttribute.isValid() ? statusAttribute.toInt() : 0;
 
     if (status >= 200 && status < 300 && reply->error() == QNetworkReply::NoError) {
-        qCDebug(lcNet).noquote() << "GET" << call->loggedUrl << "->" << status;
+        qCDebug(lcNet).noquote() << call->loggedUrl << "->" << status;
         call->promise.addResult(HttpResponse{.status = status, .body = reply->readAll(), .attempts = call->attempts});
         call->promise.finish();
         return;
@@ -245,8 +261,8 @@ void HttpClient::onFinished(const std::shared_ptr<Call> &call, QNetworkReply *re
         const int retry = call->attempts;
         const auto delay =
             retryDelay(reply->rawHeader("Retry-After"), retry, m_options, QDateTime::currentDateTimeUtc());
-        qCInfo(lcNet).noquote() << "GET" << call->loggedUrl << "-> 429, retry" << retry << "of" << m_options.maxRetries
-                                << "in" << delay.count() << "ms";
+        qCInfo(lcNet).noquote() << call->loggedUrl << "-> 429, retry" << retry << "of" << m_options.maxRetries << "in"
+                                << delay.count() << "ms";
         QTimer::singleShot(delay, this, [this, call] { start(call); });
         return;
     }
@@ -255,8 +271,15 @@ void HttpClient::onFinished(const std::shared_ptr<Call> &call, QNetworkReply *re
     // network failure, not a server answer.
     if (status > 0 && !(status >= 200 && status < 300)) {
         const bool redirect = status >= 300 && status < 400;
+        if (call->request.errorStatusIsResponse && !redirect && status != 429) {
+            qCInfo(lcNet).noquote() << call->loggedUrl << "->" << status;
+            call->promise.addResult(
+                HttpResponse{.status = status, .body = reply->readAll(), .attempts = call->attempts});
+            call->promise.finish();
+            return;
+        }
         fail(call, Error{.code = classifyStatus(status),
-                         .detail = QStringLiteral("GET %1 -> HTTP %2%3")
+                         .detail = QStringLiteral("%1 -> HTTP %2%3")
                                        .arg(call->loggedUrl)
                                        .arg(status)
                                        .arg(redirect ? u" (redirect not followed)"_s : QString())});
@@ -266,7 +289,7 @@ void HttpClient::onFinished(const std::shared_ptr<Call> &call, QNetworkReply *re
     const QNetworkReply::NetworkError networkError = reply->error();
     fail(call,
          Error{.code = classifyNetworkError(networkError),
-               .detail = scrubSecrets(QStringLiteral("GET %1 -> %2: %3")
+               .detail = scrubSecrets(QStringLiteral("%1 -> %2: %3")
                                           .arg(call->loggedUrl, networkErrorName(networkError), reply->errorString()),
                                       call->request.secrets)});
 }

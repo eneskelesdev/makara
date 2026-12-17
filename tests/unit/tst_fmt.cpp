@@ -102,6 +102,7 @@ private slots:
         m_languages->setLanguage(language);
         const qint64 secs = QDateTime(QDate(2026, 12, 9), QTime(14, 32)).toSecsSinceEpoch();
         const QString text = m_fmt->dateTime(secs);
+        QVERIFY2(text.endsWith(m_fmt->timeOfDay(secs)), qPrintable(m_fmt->timeOfDay(secs)));
         if (language == QLatin1String("tr")) {
             QVERIFY2(text.contains(QStringLiteral("9.12.2026")) && text.contains(QStringLiteral("14:32")),
                      qPrintable(text));

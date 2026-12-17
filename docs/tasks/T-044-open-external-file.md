@@ -40,3 +40,8 @@ araçlarıyla oynatılsın; kalınan yer dosya yoluna göre hatırlansın ama do
 
 ## Review sonucu
 <!-- reviewer doldurur: APPROVE / CHANGES_REQUESTED, bulgular -->
+
+## Önceki görevlerden aktarılan notlar
+
+- (T-039) İnternetten altyazı arama yalnız kütüphane dosyalarında açık (`PlayerPage.onlineSearchAvailable`, `fileId > 0`); dış dosyalar için
+  altyazı saklama gelince burada da açılmalı.

@@ -4,18 +4,21 @@
 #include "AppContext.h"
 #include "Clock.h"
 #include "Database.h"
+#include "FakeOpenSubtitlesServer.h"
 #include "FakeTmdbServer.h"
 #include "FakeVolumeSource.h"
 #include "InMemorySecretStore.h"
 #include "LibraryFixtureBuilder.h"
 #include "TestAppContext.h"
 #include "library/FolderService.h"
+#include "library/OpenSubtitlesAccountService.h"
 #include "library/TmdbKeyProvider.h"
 #include "net/ImageCache.h"
 #include "repositories/MediaFileRepository.h"
 #include "ui/BrowseViewModel.h"
 #include "ui/DetailsViewModel.h"
 #include "ui/HomeViewModel.h"
+#include "ui/SubtitleSettingsViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
 
@@ -50,13 +53,13 @@ QString QmlTestEnvironment::makeDir(const QString &relative) const
     return QFileInfo(dir).canonicalFilePath();
 }
 
-QString QmlTestEnvironment::makeFile(const QString &relative) const
+QString QmlTestEnvironment::makeFile(const QString &relative, qint64 size) const
 {
     const QString file = path(relative);
     QDir().mkpath(QFileInfo(file).absolutePath());
     QFile out(file);
     if (out.open(QIODevice::WriteOnly)) {
-        out.write("x");
+        out.write(QByteArray(size, 'x'));
     }
     return file;
 }
@@ -358,4 +361,50 @@ void QmlTestEnvironment::setTmdbServerMode(const QString &mode) const
 bool QmlTestEnvironment::setTmdbOnline(bool online) const
 {
     return m_context.setTmdbOnline(online);
+}
+
+void QmlTestEnvironment::setOpenSubtitlesAccount(const QString &apiKey, const QString &username,
+                                                 const QString &password) const
+{
+    InMemorySecretStore &secrets = m_context.secrets();
+    secrets.setFailing(false);
+    QHash<QString, QString> values = secrets.values();
+    const auto set = [&values](QStringView key, const QString &value) {
+        values.remove(key.toString());
+        if (!value.isEmpty()) {
+            values.insert(key.toString(), value);
+        }
+    };
+    set(SecretStore::kOpenSubtitlesApiKey, apiKey);
+    set(SecretStore::kOpenSubtitlesUsername, username);
+    set(SecretStore::kOpenSubtitlesPassword, password);
+    secrets.setValues(values);
+    m_context.appContext().openSubtitlesAccount().load();
+    m_context.appContext().subtitleSettings().resetState();
+}
+
+QString QmlTestEnvironment::storedOpenSubtitlesAccount() const
+{
+    const QHash<QString, QString> values = m_context.secrets().values();
+    return QStringList{values.value(SecretStore::kOpenSubtitlesApiKey.toString()),
+                       values.value(SecretStore::kOpenSubtitlesUsername.toString()),
+                       values.value(SecretStore::kOpenSubtitlesPassword.toString())}
+        .join(QLatin1Char('|'));
+}
+
+bool QmlTestEnvironment::setOpenSubtitlesMode(const QString &mode) const
+{
+    if (!m_context.setOpenSubtitlesOnline(mode != QLatin1String("offline"))) {
+        return false;
+    }
+    if (FakeOpenSubtitlesServer *server = m_context.openSubtitlesServer()) {
+        using Mode = FakeOpenSubtitlesServer::Mode;
+        server->setMode(mode == QLatin1String("badCredentials")  ? Mode::BadCredentials
+                        : mode == QLatin1String("badApiKey")     ? Mode::BadApiKey
+                        : mode == QLatin1String("timeout")       ? Mode::Timeout
+                        : mode == QLatin1String("empty")         ? Mode::Empty
+                        : mode == QLatin1String("quotaExceeded") ? Mode::QuotaExceeded
+                                                                 : Mode::Normal);
+    }
+    return true;
 }

@@ -70,6 +70,7 @@ FocusScope {
         fullScreen: screen.fullScreen
         interrupted: diskLostDialog.wanted
         onCloseRequested: Router.back()
+        onSettingsRequested: section => Router.openSettings(section)
         onFullScreenToggleRequested: screen.setFullScreen(!screen.fullScreen)
         onExitFullScreenRequested: screen.setFullScreen(false)
     }

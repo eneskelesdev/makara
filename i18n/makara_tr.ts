@@ -1127,6 +1127,38 @@
         <source>Wrong username or password. Details were not saved.</source>
         <translation>Kullanıcı adı veya şifre hatalı. Bilgiler kaydedilmedi.</translation>
     </message>
+    <message id="os_signed_in">
+        <source>Signed in</source>
+        <translation>Giriş başarılı</translation>
+    </message>
+    <message id="os_key_err">
+        <source>Invalid API key. Details were not saved.</source>
+        <translation>API anahtarı geçersiz. Bilgiler kaydedilmedi.</translation>
+    </message>
+    <message id="os_test_offline">
+        <source>Couldn’t connect to OpenSubtitles. Details were not saved.</source>
+        <translation>OpenSubtitles’a bağlanılamadı. Bilgiler kaydedilmedi.</translation>
+    </message>
+    <message id="os_test_failed">
+        <source>OpenSubtitles didn’t accept the sign-in right now. Details were not saved; try again later.</source>
+        <translation>OpenSubtitles şu anda giriş yapmaya izin vermedi. Bilgiler kaydedilmedi; daha sonra tekrar dene.</translation>
+    </message>
+    <message id="os_save_failed">
+        <source>Signed in, but the details couldn’t be saved.</source>
+        <translation>Giriş başarılı ama bilgiler kaydedilemedi.</translation>
+    </message>
+    <message id="os_remove_title">
+        <source>Remove the saved OpenSubtitles account?</source>
+        <translation>Kayıtlı OpenSubtitles hesabı kaldırılsın mı?</translation>
+    </message>
+    <message id="os_remove_text">
+        <source>The API key, username and password stored on this computer are deleted. Downloaded subtitles stay.</source>
+        <translation>Bu bilgisayarda saklanan API anahtarı, kullanıcı adı ve şifre silinir. İndirilen altyazılar kalır.</translation>
+    </message>
+    <message id="os_remove_failed">
+        <source>Couldn’t remove the saved account.</source>
+        <translation>Kayıtlı hesap kaldırılamadı.</translation>
+    </message>
     <message id="remove_account">
         <source>Remove account</source>
         <translation>Hesabı kaldır</translation>
@@ -1494,6 +1526,30 @@
     <message id="extras_group">
         <source>Extras (%1)</source>
         <translation>Ekstralar (%1)</translation>
+    </message>
+    <message id="osd_sub_loaded">
+        <source>Subtitles loaded</source>
+        <translation>Altyazı yüklendi</translation>
+    </message>
+    <message id="all_languages">
+        <source>All languages</source>
+        <translation>Tüm diller</translation>
+    </message>
+    <message id="lang_filter">
+        <source>Language filter</source>
+        <translation>Dil filtresi</translation>
+    </message>
+    <message id="quota_full_no_time">
+        <source>Daily download limit reached. Playback is not affected.</source>
+        <translation>Günlük indirme hakkı doldu. Oynatma etkilenmez.</translation>
+    </message>
+    <message id="os_download_failed">
+        <source>The subtitles couldn’t be downloaded. Playback is not affected.</source>
+        <translation>Altyazı indirilemedi. Oynatma etkilenmez.</translation>
+    </message>
+    <message id="use_subtitle">
+        <source>Use</source>
+        <translation>Kullan</translation>
     </message>
 </context>
 </TS>

@@ -6,6 +6,7 @@
 #include "platform/SleepInhibitor.h"
 
 #include <QString>
+#include <QUrl>
 
 #include <functional>
 
@@ -26,12 +27,17 @@ class PlayGate;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class OnlineSubtitleService;
+class OpenSubtitlesAccountService;
+class OpenSubtitlesClient;
 class PlaybackSession;
 class PlayerController;
 class QNetworkAccessManager;
 class Router;
 class ScanService;
 class SecretStore;
+class SubtitleSearchModel;
+class SubtitleSettingsViewModel;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
 class FixMatchViewModel;
@@ -78,6 +84,8 @@ public:
         bool autoMatch = true;
         // Keeps the system awake during playback; nullptr (tests): nothing does.
         std::unique_ptr<SleepInhibitor> sleepInhibitor{};
+        // OpenSubtitles API base URL; nullopt: OpenSubtitlesClient::baseFromEnvironment().
+        std::optional<QUrl> openSubtitlesBase{};
     };
 
     explicit AppContext(Parts parts);
@@ -108,6 +116,11 @@ public:
     [[nodiscard]] SecretStore &secrets() const;
     [[nodiscard]] TmdbKeyProvider &tmdbKeys() const;
     [[nodiscard]] TmdbSettingsViewModel &tmdbSettings() const;
+    // The OpenSubtitles client and its stored account (T-038), read with openSubtitlesAccount().load() like the TMDB
+    // key; Settings > Subtitles (QML singleton `SubtitleSettings`).
+    [[nodiscard]] OpenSubtitlesClient &openSubtitles() const;
+    [[nodiscard]] OpenSubtitlesAccountService &openSubtitlesAccount() const;
+    [[nodiscard]] SubtitleSettingsViewModel &subtitleSettings() const;
     // TMDB images below imagesDir and the matching of pending files (T-015). Matching starts by itself once the key
     // is loaded (tmdbKeys().load()) and there is one, on keyBecameValid and after every completed scan.
     [[nodiscard]] ImageCache &images() const;
@@ -131,6 +144,9 @@ public:
     // Stores and restores the progress, tracks and subtitle delay of the files `player` plays (T-026).
     [[nodiscard]] PlaybackSession &playback() const;
 
+    // The player's online subtitle search (T-039; QML singleton `SubtitleSearch`).
+    [[nodiscard]] SubtitleSearchModel &subtitleSearch() const;
+
     // Ends `player`'s file when its disk goes away (T-034; QML singleton `DiskLoss`).
     [[nodiscard]] DiskLossWatch &diskLoss() const;
 
@@ -149,6 +165,9 @@ private:
     std::unique_ptr<TmdbClient> m_tmdb;
     std::unique_ptr<TmdbKeyProvider> m_tmdbKeys;
     std::unique_ptr<TmdbSettingsViewModel> m_tmdbSettings;
+    std::unique_ptr<OpenSubtitlesClient> m_openSubtitles;
+    std::unique_ptr<OpenSubtitlesAccountService> m_openSubtitlesAccount;
+    std::unique_ptr<SubtitleSettingsViewModel> m_subtitleSettings;
     std::unique_ptr<ImageCache> m_images;
     std::unique_ptr<MatchService> m_matches;
     std::unique_ptr<WatchStateService> m_watchState;
@@ -161,5 +180,7 @@ private:
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
     std::unique_ptr<PlaybackSession> m_playback;
+    std::unique_ptr<OnlineSubtitleService> m_onlineSubtitles;
+    std::unique_ptr<SubtitleSearchModel> m_subtitleSearch;
     std::unique_ptr<DiskLossWatch> m_diskLoss;
 };

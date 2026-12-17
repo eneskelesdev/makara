@@ -85,7 +85,8 @@ public:
     [[nodiscard]] std::expected<QList<int>, Error> moviesNotIn(const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<int>, Error> seriesNotIn(const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<EpisodeRecord>, Error> episodes(qint64 seriesId) const; // by season, episode
-    [[nodiscard]] std::expected<QList<GenreRecord>, Error> genres() const;                    // by name
+    [[nodiscard]] std::expected<std::optional<EpisodeRecord>, Error> episode(qint64 id) const;
+    [[nodiscard]] std::expected<QList<GenreRecord>, Error> genres() const; // by name
 
     // Deletes movies no media file points at, and series none of whose episodes a media file points at (their
     // episodes, genre links and "hidden from continue" rows cascade). Returns the number of movie + series rows
@@ -98,6 +99,7 @@ public:
 private:
     [[nodiscard]] std::expected<void, Error> replaceGenres(const QString &deleteSql, const QString &insertSql,
                                                            qint64 ownerId, const QList<int> &genreIds);
+    [[nodiscard]] std::expected<QList<EpisodeRecord>, Error> episodesWhere(const QString &where, qint64 value) const;
     [[nodiscard]] std::expected<QList<int>, Error> notIn(const QString &sql, const QString &metaLanguage) const;
     [[nodiscard]] std::expected<QList<int>, Error> genreIdsOf(const QString &sql, qint64 ownerId) const;
 

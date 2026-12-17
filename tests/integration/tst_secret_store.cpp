@@ -291,6 +291,29 @@ private slots:
         }
     }
 
+    // T-037: the old file value is not moved over a value (or a removal) that was asked for while it was read.
+    void writeDuringAReadWins()
+    {
+        for (const bool remove : {false, true}) {
+            QVERIFY(FileSecretStore(secretsFile()).writeNow(kKeyName, u"test-key-old-1111"_s).has_value());
+            auto keychain = std::make_unique<InMemorySecretStore>();
+            InMemorySecretStore *primary = keychain.get();
+            FallbackSecretStore store(std::move(keychain), std::make_unique<FileSecretStore>(secretsFile()));
+            bool readDone = false;
+            bool changeDone = false;
+            store.read(kKeyName, [&readDone](const SecretStore::ReadResult &) { readDone = true; });
+            const auto changed = [&changeDone](const SecretStore::WriteResult &) { changeDone = true; };
+            if (remove) {
+                store.remove(kKeyName, changed);
+            } else {
+                store.write(kKeyName, kSecret, changed);
+            }
+            QTRY_VERIFY(readDone && changeDone);
+            QCOMPARE(primary->values().value(kKeyName), remove ? QString() : kSecret);
+            QVERIFY(!FileSecretStore(secretsFile()).readNow(kKeyName).value().has_value());
+        }
+    }
+
     void fileValueStaysWhenTheKeychainRefusesIt()
     {
         QVERIFY(FileSecretStore(secretsFile()).writeNow(kKeyName, kSecret).has_value());

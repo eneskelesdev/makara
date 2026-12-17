@@ -1,0 +1,104 @@
+{
+  "total_pages": 1,
+  "total_count": 2,
+  "per_page": 50,
+  "page": 1,
+  "data": [
+    {
+      "id": "201",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "201",
+        "language": "tr",
+        "download_count": 8000,
+        "new_download_count": 0,
+        "hearing_impaired": false,
+        "hd": true,
+        "fps": 23.976,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": true,
+        "foreign_parts_only": false,
+        "upload_date": "2020-01-01T00:00:00Z",
+        "ai_translated": false,
+        "machine_translated": false,
+        "moviehash_match": true,
+        "release": "Breaking.Bad.S01E01.720p.BluRay",
+        "comments": "",
+        "uploader": {
+          "uploader_id": 1,
+          "name": "tester",
+          "rank": "Trusted member"
+        },
+        "feature_details": {
+          "feature_id": 2,
+          "feature_type": "Episode",
+          "year": 2008,
+          "title": "Pilot",
+          "movie_name": "Breaking Bad - S01E01  Pilot",
+          "season_number": 1,
+          "episode_number": 1,
+          "parent_title": "Breaking Bad",
+          "parent_tmdb_id": 1396
+        },
+        "url": "https://www.opensubtitles.com/",
+        "related_links": [],
+        "files": [
+          {
+            "file_id": 2001,
+            "cd_number": 1,
+            "file_name": "Breaking.Bad.S01E01.720p.BluRay.srt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "202",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "202",
+        "language": "en",
+        "download_count": 20000,
+        "new_download_count": 0,
+        "hearing_impaired": false,
+        "hd": true,
+        "fps": 23.976,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": true,
+        "foreign_parts_only": false,
+        "upload_date": "2020-01-01T00:00:00Z",
+        "ai_translated": false,
+        "machine_translated": false,
+        "moviehash_match": false,
+        "release": "Breaking.Bad.S01E01.HDTV",
+        "comments": "",
+        "uploader": {
+          "uploader_id": 1,
+          "name": "tester",
+          "rank": "Trusted member"
+        },
+        "feature_details": {
+          "feature_id": 2,
+          "feature_type": "Episode",
+          "year": 2008,
+          "title": "Pilot",
+          "movie_name": "Breaking Bad - S01E01  Pilot",
+          "season_number": 1,
+          "episode_number": 1,
+          "parent_title": "Breaking Bad",
+          "parent_tmdb_id": 1396
+        },
+        "url": "https://www.opensubtitles.com/",
+        "related_links": [],
+        "files": [
+          {
+            "file_id": 2002,
+            "cd_number": 1,
+            "file_name": "Breaking.Bad.S01E01.HDTV.srt"
+          }
+        ]
+      }
+    }
+  ]
+}

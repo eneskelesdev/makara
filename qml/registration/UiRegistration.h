@@ -17,6 +17,8 @@
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
+#include "ui/SubtitleSearchModel.h"
+#include "ui/SubtitleSettingsViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/TrackListModel.h"
 #include "ui/UnmatchedModel.h"
@@ -108,6 +110,46 @@ public:
             return &context->windowGeometry();
         }
         return new WindowGeometry(AppPaths::settingsFile()); // owned by the QML engine
+    }
+};
+
+// Singleton `SubtitleSearch`: the player's online subtitle search (T-039); none without an AppContext.
+struct SubtitleSearchRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(SubtitleSearchModel)
+    QML_NAMED_ELEMENT(SubtitleSearch)
+    QML_SINGLETON
+
+public:
+    static SubtitleSearchModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->subtitleSearch(), QJSEngine::CppOwnership);
+        return &context->subtitleSearch();
+    }
+};
+
+// Singleton `SubtitleSettings`: Settings > Subtitles (T-038); none without an AppContext, like `TmdbSettings`.
+struct SubtitleSettingsRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(SubtitleSettingsViewModel)
+    QML_NAMED_ELEMENT(SubtitleSettings)
+    QML_SINGLETON
+
+public:
+    static SubtitleSettingsViewModel *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->subtitleSettings(), QJSEngine::CppOwnership);
+        return &context->subtitleSettings();
     }
 };
 

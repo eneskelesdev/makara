@@ -188,7 +188,7 @@ Item {
             let searches = 0;
             panel.searchOnlineRequested.connect(() => ++searches);
             mouseClick(child("tracksButton"));
-            verify(!child("searchOnline").visible, "comes with T-039");
+            verify(!child("searchOnline").visible, "not a library file");
             panel.onlineSearchAvailable = true;
             waitForRendering(panel);
             mouseClick(child("searchOnline"));

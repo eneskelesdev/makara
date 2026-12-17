@@ -99,6 +99,11 @@ QString Fmt::dateTime(qint64 epochSecs) const
     return locale().toString(QDateTime::fromSecsSinceEpoch(epochSecs), QLocale::ShortFormat);
 }
 
+QString Fmt::timeOfDay(qint64 epochSecs) const
+{
+    return locale().toString(QDateTime::fromSecsSinceEpoch(epochSecs).time(), QLocale::ShortFormat);
+}
+
 Fmt *Fmt::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
 {
     // Stateless apart from the LanguageManager link: one instance per engine, owned by the engine.

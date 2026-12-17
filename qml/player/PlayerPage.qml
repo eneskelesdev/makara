@@ -35,13 +35,17 @@ FocusScope {
     property int hideDelay: Theme.playerHideDelay
     readonly property SpeedMenu speedMenu: bottomBar.speedMenu
     readonly property bool menuOpen: page.speedMenu.visible
-    readonly property bool panelOpen: trackPanel.open
+    readonly property bool panelOpen: trackPanel.open || onlineLoader.active
+    // Subtitles from OpenSubtitles: kept with the library file, so only for one (US-027).
+    readonly property bool onlineSearchAvailable: Player.persistent && page.fileId > 0
     readonly property bool controlsVisible: !Player.failed && !page.interrupted && (d.recentlyMoved || d.pinned)
 
     signal closeRequested
     signal fullScreenToggleRequested
     signal exitFullScreenRequested
     signal noticeActionTriggered
+    // Leave the player for this settings section.
+    signal settingsRequested(string section)
 
     // Shows the controls and starts the countdown again.
     function poke() {
@@ -56,6 +60,7 @@ FocusScope {
 
     function closePanel() {
         trackPanel.open = false;
+        onlineLoader.active = false;
         page.forceActiveFocus();
     }
 
@@ -256,6 +261,43 @@ FocusScope {
         anchors.right: parent.right
         onCloseRequested: page.closePanel()
         onLoadFromFileRequested: subtitleDialog.open()
+        onlineSearchAvailable: page.onlineSearchAvailable
+        onSearchOnlineRequested: {
+            trackPanel.open = false;
+            onlineLoader.active = true;
+        }
+    }
+
+    // Takes the track panel's place; searches while it exists.
+    Loader {
+        id: onlineLoader
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        active: false
+        sourceComponent: OnlineSubtitlePanel {
+            mediaTitle: topBar.title
+            onBackRequested: {
+                trackPanel.tab = "subs";
+                trackPanel.open = true;
+                onlineLoader.active = false;
+            }
+            onCloseRequested: page.closePanel()
+            onLoadFromFileRequested: subtitleDialog.open()
+            onSettingsRequested: page.settingsRequested("subtitles")
+        }
+    }
+
+    // The downloaded subtitle is shown: out of its way.
+    Connections {
+        function onDownloaded() {
+            if (onlineLoader.active)
+                page.closePanel();
+        }
+
+        enabled: page.onlineSearchAvailable
+        target: page.onlineSearchAvailable ? SubtitleSearch : null
     }
 
     Osd {

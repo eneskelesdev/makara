@@ -3,6 +3,8 @@
 
 #include "SecretStore.h"
 
+#include <QHash>
+
 #include <functional>
 #include <memory>
 
@@ -32,6 +34,15 @@ public:
     [[nodiscard]] bool usingFallback() const { return m_usingFallback; }
 
 private:
+    // Write and remove calls of one key: a read must not move an older file value over what they store.
+    struct Changes
+    {
+        int running = 0;
+        quint64 started = 0;
+    };
+
+    // Counts the change as running until the returned callback (which calls `done`) runs.
+    [[nodiscard]] WriteCallback trackChange(const QString &key, WriteCallback done);
     void switchToFallback(const Error &cause);
     // Writes the file's value into the keychain and removes it from the file (kept there if the keychain fails).
     void migrateToKeychain(const QString &key, const QString &value, std::function<void()> then);
@@ -39,4 +50,5 @@ private:
     SecretStore *m_primary;  // child
     SecretStore *m_fallback; // child
     bool m_usingFallback = false;
+    QHash<QString, Changes> m_changes;
 };
