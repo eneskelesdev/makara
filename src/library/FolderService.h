@@ -17,6 +17,7 @@
 class Clock;
 class Database;
 class FileSystemProbe;
+struct MediaFileRecord;
 class VolumeSource;
 
 // Library folders (US-002, US-021, US-023, US-033; architecture `Folders`): add, remove, current state.
@@ -38,6 +39,8 @@ class FolderService : public QObject
     Q_PROPERTY(FolderListModel *model READ model CONSTANT FINAL)
     // Disk name of the first folder whose disk UUID is on more than one device; empty if none (S-08 warning).
     Q_PROPERTY(QString duplicateDiskName READ duplicateDiskName NOTIFY foldersChanged FINAL)
+    // Files marked missing (US-030) in the folders that are Online: what cleanMissing() can remove.
+    Q_PROPERTY(int missingCount READ missingCount NOTIFY foldersChanged FINAL)
 
 public:
     enum class AddError {
@@ -78,6 +81,11 @@ public:
     [[nodiscard]] std::optional<FolderInfo> folder(qint64 id) const;
     [[nodiscard]] FolderListModel *model() const;
     [[nodiscard]] QString duplicateDiskName() const;
+    [[nodiscard]] int missingCount() const;
+
+    // Removes the records (match, playback state, subtitles) of the missing files of every Online folder and returns
+    // their number. A file that is back at its path is kept and its folder scanned (scanRequested).
+    [[nodiscard]] std::expected<int, Error> removeMissing();
 
     // Re-resolves every folder against the current volume list (connected to VolumeSource::changed()).
     void refresh();
@@ -91,6 +99,9 @@ public:
     Q_INVOKABLE bool isTemporaryUrl(const QUrl &url) const;
     // QML: removes after the user confirmed. Returns "" on success, else the translated error.
     Q_INVOKABLE QString remove(qint64 id);
+
+    // QML: removeMissing() after the user confirmed. Returns "" on success, else the translated error.
+    Q_INVOKABLE QString cleanMissing();
 
     // Translated message of an add error (err_folder_read, err_folder_dup, err_library_db).
     [[nodiscard]] static QString errorMessage(AddError error);
@@ -110,6 +121,7 @@ private:
     // Every check of addFolder(); nothing is stored.
     [[nodiscard]] std::expected<PathIdentity, AddError> checkFolder(const QString &path) const;
     [[nodiscard]] FolderInfo resolveOne(FolderRecord record);
+    void deleteSubtitleCopies(const QList<MediaFileRecord> &files) const;
 
     Database &m_database;
     VolumeSource &m_volumes;

@@ -11,6 +11,7 @@
 #include "InMemorySecretStore.h"
 #include "LibraryFixtureBuilder.h"
 #include "TempDataDir.h"
+#include "ui/BrowseViewModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/RecentShelfModel.h"
@@ -33,6 +34,7 @@ constexpr qint64 kGridTargetMs = 200;
 constexpr qint64 kHomeBudgetMs = 2'000;
 constexpr qint64 kHomeTargetMs = 300;
 constexpr qint64 kSortBudgetMs = 300;
+constexpr qint64 kSearchBudgetMs = 300;
 constexpr qint64 kContinueBudgetMs = 100;
 
 } // namespace
@@ -149,10 +151,21 @@ private slots:
         QVERIFY2(elapsed <= kContinueBudgetMs, qPrintable(u"took %1 ms"_s.arg(elapsed)));
     }
 
-    // Every shelf model of Home that exists so far ("Continue watching", "Recently added" + the item count; T-040 adds
-    // its own).
+    // Every shelf model of Home that exists so far ("Continue watching", "Recently added" + the item count, genre
+    // shelves: three genres per item).
     void homeShelvesFill()
     {
+        for (const QString &sql : {
+                 u"INSERT INTO genres (tmdb_id, name) WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM g"
+                 " WHERE i < 20) SELECT i, 'Genre ' || i FROM g"_s,
+                 u"INSERT INTO movie_genres (movie_id, genre_id) SELECT id, (id + o.k) % 20 + 1 FROM movies,"
+                 " (SELECT 0 AS k UNION SELECT 3 UNION SELECT 7) o"_s,
+                 u"INSERT INTO series_genres (series_id, genre_id) SELECT id, (id + o.k) % 20 + 1 FROM series,"
+                 " (SELECT 0 AS k UNION SELECT 3 UNION SELECT 7) o"_s,
+             }) {
+            const auto done = m_context->database().execute(sql);
+            QVERIFY2(done.has_value(), done ? "" : qPrintable(done.error().detail));
+        }
         qint64 elapsed = -1;
         for (int run = 0; run < 2; ++run) {
             QElapsedTimer timer;
@@ -162,10 +175,26 @@ private slots:
                                HomeViewModel::Options{});
             elapsed = timer.elapsed();
             QCOMPARE(home.recentModel()->rowCount(), 20);
+            QCOMPARE(home.genreShelves()->rowCount(), 8);
             QCOMPARE(home.itemCount(), kMovies + kSeries);
         }
         report("Home shelves", elapsed, kHomeTargetMs, kHomeBudgetMs);
         QVERIFY2(elapsed <= kHomeBudgetMs, qPrintable(u"took %1 ms"_s.arg(elapsed)));
+    }
+
+    // T-041: results <= 300 ms after a key.
+    void search()
+    {
+        qint64 slowest = 0;
+        for (const QString &text : {u"mo"_s, u"mov"_s, u"movie 1"_s, u"zz"_s}) {
+            QElapsedTimer timer;
+            timer.start();
+            m_context->browse().search(text);
+            slowest = qMax(slowest, timer.elapsed());
+            QCOMPARE(m_context->browse().results()->rowCount() > 0, text != u"zz"_s);
+        }
+        report("search (slowest)", slowest, kSearchBudgetMs, kSearchBudgetMs);
+        QVERIFY2(slowest <= kSearchBudgetMs, qPrintable(u"took %1 ms"_s.arg(slowest)));
     }
 
     void sortChange()

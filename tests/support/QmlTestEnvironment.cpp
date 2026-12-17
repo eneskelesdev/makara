@@ -205,6 +205,7 @@ qint64 QmlTestEnvironment::addShelfItem(qint64 folderId, const QString &kind, co
 
 void QmlTestEnvironment::refreshLibrary() const
 {
+    m_context.appContext().folders().refresh(); // file counts
     m_context.appContext().home().refresh();
     m_context.appContext().browse().refresh();
     m_context.appContext().details().refresh();

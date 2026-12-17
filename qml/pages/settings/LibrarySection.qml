@@ -22,6 +22,7 @@ Column {
     readonly property alias addButton: addButton
 
     readonly property alias temporaryDialog: temporaryDialog
+    readonly property alias cleanDialog: cleanDialog
 
     // FolderDialog result (file:// URL) -> Folders, after a question if the location does not last; errors are shown
     // under the add button.
@@ -220,6 +221,63 @@ Column {
 
                 delegate: FolderRow {
                     width: rows.width
+                }
+            }
+        }
+    }
+
+    // Files that are gone from a connected disk (US-030); the records go only after a confirmation.
+    Rectangle {
+        objectName: "missingCard"
+        width: section.width
+        height: missingRow.implicitHeight + 2 * Theme.space4
+        radius: Theme.radiusMd
+        color: Theme.colorBgSurface
+        border.width: Theme.borderWidth
+        border.color: Theme.colorBorder
+        visible: Folders.missingCount > 0
+
+        RowLayout {
+            id: missingRow
+
+            anchors.fill: parent
+            anchors.margins: Theme.space4
+            spacing: Theme.space4
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.space1
+
+                AppText {
+                    Layout.fillWidth: true
+                    //% "Missing files"
+                    text: qsTrId("missing_items_title")
+                    font.pixelSize: Theme.typeLabelSize
+                    font.weight: Theme.fontWeightBold
+                    Accessible.role: Accessible.Heading
+                }
+
+                AppText {
+                    objectName: "missingText"
+                    Layout.fillWidth: true
+                    //% "%Ln items that weren’t found while the disk was connected are hidden from rows. Their watch history is kept."
+                    text: qsTrId("missing_items_text", Folders.missingCount)
+                    color: Theme.colorTextSecondary
+                    font.pixelSize: Theme.typeCaptionSize
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            AppButton {
+                objectName: "cleanMissingButton"
+                variant: "danger"
+                iconName: "trash-2"
+                enabled: !Scanner.scanState.running
+                //% "Clear missing files"
+                text: qsTrId("clean_missing")
+                onClicked: {
+                    cleanDialog.count = Folders.missingCount;
+                    cleanDialog.open();
                 }
             }
         }
@@ -515,6 +573,32 @@ Column {
         id: temporaryDialog
 
         onAccepted: section.addNow(temporaryDialog.folderUrl)
+    }
+
+    // S-08 "lib-clean"; the focus starts on Cancel.
+    AppDialog {
+        id: cleanDialog
+
+        property int count: 0
+
+        objectName: "cleanMissingDialog"
+        iconName: "trash-2"
+        tone: "error"
+        //% "Clear missing files"
+        title: qsTrId("clean_missing")
+        //% "Clear missing files"
+        acceptText: qsTrId("clean_missing")
+        acceptVariant: "danger"
+        onAccepted: section.errorText = Folders.cleanMissing()
+
+        AppText {
+            objectName: "cleanMissingText"
+            Layout.fillWidth: true
+            //% "The records and watch history of %Ln items will be permanently deleted. Files on disk are not touched."
+            text: qsTrId("dlg_clean_text", cleanDialog.count)
+            color: Theme.colorTextSecondary
+            wrapMode: Text.Wrap
+        }
     }
 
     // Destructive confirmation (S-08 "lib-remove"); AppDialog puts the focus on Cancel first.

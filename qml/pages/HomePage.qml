@@ -8,7 +8,8 @@ import Makara
 //   setup      the setup screen (SetupView: TMDB step, "Add library folder"; add errors as toasts)
 //   preparing  "Preparing your library", the scan progress card and the "Recently added" shelf filling up
 //   home       the featured item (Hero, full width under the transparent top bar), "Continue watching" (hidden while
-//              empty; a card plays at once, its menu has details / watched / remove) and "Recently added"
+//              empty; a card plays at once, its menu has details / watched / remove), "Recently added"
+//              and the genre shelves (US-028; title and "See all" open the genre's grid)
 // Without a TMDB key (none stored, no MAKARA_TMDB_API_KEY) a warning banner with "Go to Settings" sits under the top
 // bar (s02-home #nokey, US-001); the app keeps working. Below it one strip per disk that is not connected (can be
 // closed, US-021) or whose ID is on several disks (US-033, "Details" opens Settings > Library). The header slot keeps the full-width notices and the hero.
@@ -23,6 +24,7 @@ AppPage {
     readonly property alias continueShelf: continueShelf
     readonly property alias continueMenu: continueMenu
     readonly property alias recentShelf: recentShelf
+    readonly property alias genreShelves: genreShelves
     // There is no Library without an AppContext (tools, QML loaded on its own): the setup screen then.
     readonly property string mode: Library ? Library.mode : "setup"
     // Stand-ins without a Library (default values: no item, idle).
@@ -220,5 +222,31 @@ AppPage {
         title: qsTrId("recently_added")
         model: Library ? Library.recentModel : null
         onActivated: index => Library.openRecent(index)
+    }
+
+    Repeater {
+        id: genreShelves
+
+        model: Library ? Library.genreShelves : null
+
+        Shelf {
+            id: genreShelf
+
+            required property int genreId
+            required property string name
+            required property RecentShelfModel shelfModel
+
+            objectName: "genreShelf"
+            x: -page.gutter
+            width: page.width
+            visible: page.mode !== "setup"
+            gutter: page.gutter
+            compact: page.compact
+            title: genreShelf.name
+            model: genreShelf.shelfModel
+            seeAllVisible: true
+            onSeeAllClicked: Library.openGenre(genreShelf.genreId)
+            onActivated: index => Library.openGenreItem(genreShelf.genreId, index)
+        }
     }
 }

@@ -140,7 +140,14 @@ void GridModel::setSearchText(const QString &text)
     m_searchText = text;
     emit searchTextChanged();
     if (m_mode == Mode::Search && m_loaded) {
-        reload();
+        // Other results, not an update of the same ones: the view starts at the top.
+        auto items = query();
+        if (!items) {
+            qCWarning(lcUi) << "grid: cannot search the library:" << items.error().detail;
+            return;
+        }
+        sortItems(*items);
+        resetTo(std::move(*items));
     }
 }
 
@@ -180,9 +187,10 @@ std::expected<QList<GridItem>, Error> GridModel::query() const
         return LibraryQueries(m_database).gridItems(ShelfItem::Kind::Movie);
     case Mode::Series:
         return LibraryQueries(m_database).gridItems(ShelfItem::Kind::Series);
-    case Mode::Genre:  // T-040
-    case Mode::Search: // T-041
-        break;
+    case Mode::Genre:
+        return LibraryQueries(m_database).genreItems(m_genreId);
+    case Mode::Search:
+        return LibraryQueries(m_database).searchItems(m_searchText);
     }
     return QList<GridItem>();
 }

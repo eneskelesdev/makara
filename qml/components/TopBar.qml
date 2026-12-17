@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import Makara
 
 // Sticky top bar of the browsing screens (docs/03-design.md "Bilgi mimarisi", s02-home): wordmark (-> Home), the
-// sections, the search field's place (T-041) and Settings. Transparent over a hero backdrop, solid once the page is
+// sections, the library search and Settings. Transparent over a hero backdrop, solid once the page is
 // scrolled (`solid`). Navigation goes through the Router singleton.
 FocusScope {
     id: bar
@@ -16,6 +16,10 @@ FocusScope {
     property string activeTab: Router.activeTab
     property int unmatchedCount: 0
     readonly property alias statusPill: statusPill
+    readonly property alias searchField: searchField
+
+    // Esc, Down or Enter in the search field: the keyboard goes on in the page.
+    signal searchLeft
 
     implicitHeight: Theme.topbarHeight
     Accessible.role: Accessible.ToolBar
@@ -123,62 +127,12 @@ FocusScope {
             Layout.fillWidth: true
         }
 
-        // Place of the search field; T-041 makes it work (Ctrl+F, results).
-        Rectangle {
+        SearchField {
             id: searchField
 
             objectName: "searchField"
-            Layout.preferredWidth: bar.compact ? Theme.searchWidthSm : Theme.searchWidth
-            Layout.preferredHeight: Theme.searchHeight
-            radius: height / 2
-            color: Theme.colorSearchBg
-            border.width: Theme.borderWidth
-            border.color: Theme.colorBorder
-            Accessible.role: Accessible.EditableText
-            //% "Search library"
-            Accessible.name: qsTrId("search_label")
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.space3
-                anchors.rightMargin: Theme.space3
-                spacing: Theme.space2
-
-                AppIcon {
-                    name: "search"
-                    size: Theme.iconSizeSm
-                    color: Theme.colorTextSecondary
-                }
-
-                AppText {
-                    Layout.fillWidth: true
-                    //% "Search movies or shows"
-                    text: qsTrId("search_ph")
-                    color: Theme.colorTextTertiary
-                    font.pixelSize: Theme.typeLabelSize
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: shortcutHint.implicitWidth + 2 * Theme.space1
-                    Layout.preferredHeight: shortcutHint.implicitHeight
-                    radius: Theme.radiusXs
-                    color: "transparent"
-                    border.width: Theme.borderWidth
-                    border.color: Theme.colorBorder
-                    visible: !bar.compact
-
-                    Text {
-                        id: shortcutHint
-
-                        anchors.centerIn: parent
-                        //% "Ctrl F"
-                        text: qsTrId("search_shortcut_hint")
-                        color: Theme.colorTextTertiary
-                        font.family: Theme.fontFamilyUi
-                        font.pixelSize: Theme.typeBadgeSize
-                    }
-                }
-            }
+            compact: bar.compact
+            onLeaveRequested: bar.searchLeft()
         }
 
         IconButton {

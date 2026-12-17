@@ -396,8 +396,8 @@ private slots:
         QCOMPARE(model->rowCount(), 0);
     }
 
-    // Genre and search grids are filled by T-040 / T-041; until then they are empty.
-    void genreAndSearchModesAreEmptyForNow()
+    // More in tst_genre_shelves and tst_library_search.
+    void genreAndSearchModes()
     {
         movie(u"Alien"_s, 1979);
         auto model = grid(GridModel::Mode::Genre);
@@ -405,8 +405,9 @@ private slots:
         QVERIFY(model->reload());
         QCOMPARE(model->rowCount(), 0);
         model->setMode(GridModel::Mode::Search);
-        model->setSearchText(u"Alien"_s);
         QCOMPARE(model->rowCount(), 0);
+        model->setSearchText(u"alien"_s);
+        QCOMPARE(model->rowCount(), 1);
     }
 
     // AC 6: a folder state change updates `available` of the affected rows with dataChanged (grid, episodes, details).

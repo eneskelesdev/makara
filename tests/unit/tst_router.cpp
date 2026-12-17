@@ -255,6 +255,31 @@ private slots:
         QCOMPARE(router.currentProperties().value(QStringLiteral("mode")).toString(), QStringLiteral("genre"));
     }
 
+    // T-041: the results open on the current page and leave it as it was.
+    void searchOpensOnTopOfThePage()
+    {
+        Router router;
+        router.start();
+        router.openBrowse(QStringLiteral("movies"));
+        router.openMovie(1);
+        QVERIFY(!router.closeSearch());
+        router.openSearch();
+        QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Browse, Page::Movie, Page::Browse}));
+        QCOMPARE(router.activeTab(), QString());
+        QSignalSpy changed(&router, &Router::currentChanged);
+        router.openSearch(); // open already
+        QCOMPARE(changed.size(), 0);
+
+        router.openMovie(2); // a result
+        router.openSearch(); // typed again: back to the results
+        QCOMPARE(router.depth(), 4);
+        router.openMovie(2);
+        QVERIFY(router.closeSearch());
+        QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Browse, Page::Movie}));
+        QCOMPARE(router.activeTab(), QStringLiteral("movies"));
+        QVERIFY(!router.searchOpen());
+    }
+
     void settingsSections()
     {
         Router router;

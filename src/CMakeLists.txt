@@ -93,6 +93,8 @@ add_library(makara_services STATIC
     library/OpenSubtitlesAccountService.h
     library/ScanLog.cpp
     library/ScanLog.h
+    library/MissingFiles.cpp
+    library/MissingFiles.h
     library/ScanService.cpp
     library/ScanService.h
     library/TmdbKeyProvider.cpp
@@ -179,6 +181,8 @@ add_library(makara_services STATIC
     ui/EpisodeListModel.h
     ui/FolderListModel.cpp
     ui/FolderListModel.h
+    ui/GenreShelvesModel.cpp
+    ui/GenreShelvesModel.h
     ui/GridModel.cpp
     ui/GridModel.h
     ui/HomeViewModel.cpp

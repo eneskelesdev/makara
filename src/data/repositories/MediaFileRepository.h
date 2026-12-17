@@ -90,6 +90,11 @@ public:
     // Sets presence of the given rows (one transaction). Callers decide when a file may be marked missing: only for
     // folders that are Online (US-021, US-030, US-033).
     [[nodiscard]] std::expected<void, Error> setPresence(const QList<qint64> &fileIds, FilePresence presence);
+    // Files of the folder marked missing (US-030), by rel_path.
+    [[nodiscard]] std::expected<QList<MediaFileRecord>, Error> listMissing(qint64 folderId) const;
+    [[nodiscard]] std::expected<int, Error> countMissing(qint64 folderId) const;
+    // Deletes the rows with their playback state and subtitle rows (cascade); one transaction.
+    [[nodiscard]] std::expected<void, Error> remove(const QList<qint64> &fileIds);
     // NotFound if there is no such file. Writes manual_match = match.manual, so it overwrites a manual match: only for
     // a match made by hand (T-030), which also makes an extra a library item. Automatic matching uses setAutoMatch().
     [[nodiscard]] std::expected<void, Error> setMatch(qint64 fileId, const MatchUpdate &match);

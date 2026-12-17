@@ -7,7 +7,7 @@ import Makara
 
 // Application shell (architecture: Main.qml + TopBar + StackView): the Router's page stack mirrored in a StackView,
 // the top bar above the pages (hidden while the player covers the shell), back navigation by Esc, Alt+Left and the
-// mouse back button, and the toast host. Main.qml calls Router.start() once the window exists.
+// mouse back button, Ctrl+F for the search field, and the toast host. Main.qml calls Router.start() once the window exists.
 FocusScope {
     id: shell
 
@@ -23,8 +23,21 @@ FocusScope {
     Keys.onEscapePressed: event => {
         event.accepted = Router.back();
     }
+    // The current page takes the keyboard; the search results start on a poster.
+    function focusPage() {
+        const results = stack.currentItem as BrowsePage;
+        if (results && results.mode === "search" && results.count > 0)
+            results.grid.forceActiveFocus(Qt.TabFocusReason);
+        else if (stack.currentItem)
+            stack.currentItem.forceActiveFocus();
+    }
+
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Back || (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier)))
+        if (event.matches(StandardKey.Find) && Router.topBarVisible) {
+            topBar.searchField.forceActiveFocus(Qt.ShortcutFocusReason);
+            topBar.searchField.selectAll();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Back || (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier)))
         event.accepted = Router.back();
     }
 
@@ -85,6 +98,7 @@ FocusScope {
         visible: Router.topBarVisible
         compact: shell.compact
         unmatchedCount: Library ? Library.unmatchedCount : 0
+        onSearchLeft: shell.focusPage()
         solid: !shell.currentPage || !shell.currentPage.transparentTopBar || shell.currentPage.scrolled
     }
 
@@ -95,7 +109,8 @@ FocusScope {
         anchors.fill: parent
         focus: true
         onCurrentItemChanged: {
-            if (stack.currentItem)
+            // Typing in the search field opens and closes the results; the field keeps the keyboard then.
+            if (stack.currentItem && !topBar.searchField.editing)
             stack.currentItem.forceActiveFocus();
         }
 

@@ -19,15 +19,16 @@ import Makara
 // Keyboard (NFR-11): the grid is one Tab stop; arrows move the current poster (Up / Down by a row), Home / End,
 // Page Up / Page Down by a screen; Enter / Return / Space open the detail page; Esc goes back (shell). A new tab
 // opens the grid at the top; detail -> Back returns to this page instance with its scroll position and current poster.
-// Genre (T-040) and search (T-041) modes keep their "Coming soon" placeholder until those tasks.
+// Genre mode (US-028): the movies and series of one TMDB genre, with a Back button before the title ("12 titles").
+// Search mode (US-029): the titles that contain `Browse.searchQuery`, sorted by title (no sort select); without any
+// "No results for ..." with a hint.
 AppPage {
     id: page
 
     // movies | series | genre | search (Router.openBrowse)
     property string mode: "movies"
-    // Genre name or search query.
+    // TMDB genre id or search query.
     property string argument: ""
-    readonly property bool gridMode: page.mode === "movies" || page.mode === "series"
     // The page's grid (nullptr until its first fill and without an AppContext).
     readonly property GridModel gridModel: {
         if (!Browse)
@@ -36,9 +37,13 @@ AppPage {
         return Browse.movies;
         if (page.mode === "series")
         return Browse.series;
+        if (page.mode === "genre")
+        return Browse.genre;
+        if (page.mode === "search")
+        return Browse.results;
         return null;
     }
-    readonly property bool loading: page.gridMode && !!Browse && !page.gridModel
+    readonly property bool loading: !!Browse && !page.gridModel
     readonly property int count: page.gridModel ? page.gridModel.count : 0
     readonly property bool empty: !page.loading && page.count === 0
     readonly property alias grid: grid
@@ -129,9 +134,9 @@ AppPage {
             return qsTrId("nav_series");
             case "search":
             //% "Results for “%1”"
-            return qsTrId("search_results_for").arg(page.argument);
+            return qsTrId("search_results_for").arg(Browse ? Browse.searchQuery : "");
             case "genre":
-            return page.argument;
+            return Browse ? Browse.genreName : "";
             default:
             //% "Movies"
             return qsTrId("nav_movies");
@@ -139,9 +144,20 @@ AppPage {
     }
     titleVisible: false
     flickable: grid
+    Connections {
+        function onSearchQueryChanged() {
+            if (page.mode !== "search")
+                return;
+            grid.currentIndex = grid.count > 0 ? 0 : -1;
+            scrollAnimation.stop();
+            grid.contentY = page.minContentY;
+        }
+
+        target: Browse
+    }
     Component.onCompleted: {
-        if (Browse && page.gridMode)
-        Browse.load(page.mode);
+        if (Browse)
+        Browse.load(page.mode, page.argument);
     }
 
     body: [
@@ -276,29 +292,31 @@ AppPage {
                     y: Theme.emptyPadding - Theme.pageHeadBottom
                     width: page.availableWidth
                     visible: page.empty
-                    iconName: page.mode === "series" ? "tv" : "film"
+                    iconName: page.mode === "search" ? "search" : page.mode === "series" ? "tv" : "film"
                     title: {
-                        if (!page.gridMode) {
-                            //% "Coming soon"
-                            return qsTrId("placeholder_title");
+                        if (page.mode === "search") {
+                            //% "No results for “%1”"
+                            return qsTrId("no_results_for").arg(Browse ? Browse.searchQuery : "");
                         }
                         if (page.mode === "series") {
                             //% "No TV shows yet"
                             return qsTrId("no_series");
                         }
+                        if (page.mode === "genre")
+                            return page.title;
                         //% "No movies yet"
                         return qsTrId("no_movies");
                     }
                     text: {
-                        if (!page.gridMode) {
-                            //% "This page is not ready yet; a later version of Makara fills it in."
-                            return qsTrId("placeholder_text");
+                        if (page.mode === "search") {
+                            //% "Try spelling the title differently. Search ignores accents."
+                            return qsTrId("no_results_hint");
                         }
                         //% "They will appear here as your library folders are scanned."
                         return qsTrId("no_items_hint");
                     }
                     //% "Manage folders"
-                    actionText: page.gridMode ? qsTrId("manage_folders") : ""
+                    actionText: page.mode !== "search" ? qsTrId("manage_folders") : ""
                     actionIconName: "folder"
                     onActionTriggered: Router.openSettings("library")
                 }
@@ -380,16 +398,32 @@ AppPage {
 
             y: Theme.topbarHeight + Theme.space8
             width: parent.width
-            height: Math.max(titleText.height, sortSelect.visible ? sortSelect.height : 0)
+            height: Math.max(titleText.height, sortSelect.visible ? sortSelect.height : 0, backButton.visible
+                             ? backButton.height : 0)
+
+            IconButton {
+                id: backButton
+
+                objectName: "browseBack"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: page.mode === "genre"
+                iconName: "arrow-left"
+                //% "Back"
+                text: qsTrId("back")
+                onClicked: Router.back()
+            }
 
             AppText {
                 id: titleText
 
-                readonly property real room: headRow.width - (countText.visible ? countText.implicitWidth
+                readonly property real start: backButton.visible ? backButton.width + Theme.pageHeadGap : 0
+                readonly property real room: headRow.width - titleText.start - (countText.visible
+                                                                                ? countText.implicitWidth
                                                                                   + Theme.pageHeadGap : 0) - (
                                                  sortSelect.visible ? sortSelect.width + Theme.pageHeadGap : 0)
 
                 objectName: "pageTitle"
+                x: titleText.start
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, Math.min(titleText.implicitWidth, titleText.room))
                 text: page.title
@@ -405,13 +439,17 @@ AppPage {
                 id: countText
 
                 objectName: "countText"
-                x: titleText.width + Theme.pageHeadGap
+                x: titleText.x + titleText.width + Theme.pageHeadGap
                 anchors.baseline: titleText.baseline
                 visible: page.count > 0
                 text: {
                     if (page.mode === "series") {
                         //% "%Ln shows"
                         return qsTrId("series_count", page.count);
+                    }
+                    if (page.mode === "genre" || page.mode === "search") {
+                        //% "%Ln titles"
+                        return qsTrId("title_count", page.count);
                     }
                     //% "%Ln movies"
                     return qsTrId("movie_count", page.count);
@@ -426,7 +464,7 @@ AppPage {
                 objectName: "sortSelect"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: page.count > 0
+                visible: page.count > 0 && page.mode !== "search"
                 currentSort: page.gridModel ? page.gridModel.sort : GridModel.ByTitle
                 onSortSelected: sort => page.applySort(sort)
             }

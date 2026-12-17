@@ -26,7 +26,8 @@ struct FolderInfo
     // (Online / MissingOnDisk); empty otherwise.
     QString previousPath;
     std::optional<qint64> lastScanAt;
-    int itemCount = 0;
+    int itemCount = 0;    // every file record, missing ones included
+    int missingCount = 0; // marked missing (US-030)
 
     friend bool operator==(const FolderInfo &, const FolderInfo &) = default;
 };

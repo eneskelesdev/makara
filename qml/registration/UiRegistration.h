@@ -10,6 +10,7 @@
 #include "ui/DetailsViewModel.h"
 #include "ui/EpisodeListModel.h"
 #include "ui/FixMatchViewModel.h"
+#include "ui/GenreShelvesModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
@@ -206,6 +207,14 @@ struct RecentShelfModelRegistration
     QML_FOREIGN(RecentShelfModel)
     QML_NAMED_ELEMENT(RecentShelfModel)
     QML_UNCREATABLE("RecentShelfModel is provided by Library.recentModel")
+};
+
+struct GenreShelvesModelRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(GenreShelvesModel)
+    QML_NAMED_ELEMENT(GenreShelvesModel)
+    QML_UNCREATABLE("GenreShelvesModel is provided by Library.genreShelves")
 };
 
 // Browsing models (T-017). The view-models of the browse and detail pages (T-019 - T-021) provide them; registered

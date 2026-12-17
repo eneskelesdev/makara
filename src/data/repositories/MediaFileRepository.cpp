@@ -223,6 +223,41 @@ std::expected<void, Error> MediaFileRepository::setPresence(const QList<qint64> 
     });
 }
 
+std::expected<QList<MediaFileRecord>, Error> MediaFileRepository::listMissing(qint64 folderId) const
+{
+    return list(u"WHERE folder_id = ? AND presence = 'missing' ORDER BY rel_path"_s, {folderId});
+}
+
+std::expected<int, Error> MediaFileRepository::countMissing(qint64 folderId) const
+{
+    auto query = m_database.prepare(u"SELECT COUNT(*) FROM media_files WHERE folder_id = ? AND presence = 'missing'"_s);
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    query->addBindValue(folderId);
+    if (auto done = Database::exec(*query); !done) {
+        return std::unexpected(done.error());
+    }
+    return query->next() ? query->value(0).toInt() : 0;
+}
+
+std::expected<void, Error> MediaFileRepository::remove(const QList<qint64> &fileIds)
+{
+    return m_database.transaction([&]() -> std::expected<void, Error> {
+        auto query = m_database.prepare(u"DELETE FROM media_files WHERE id = ?"_s);
+        if (!query) {
+            return std::unexpected(query.error());
+        }
+        for (const qint64 id : fileIds) {
+            query->bindValue(0, id);
+            if (auto done = Database::exec(*query); !done) {
+                return std::unexpected(done.error());
+            }
+        }
+        return {};
+    });
+}
+
 std::expected<void, Error> MediaFileRepository::setMatch(qint64 fileId, const MatchUpdate &match)
 {
     auto query = m_database.prepare(u"UPDATE media_files SET match_state = ?, unmatched_reason = ?, movie_id = ?, "

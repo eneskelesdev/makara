@@ -26,7 +26,7 @@ Column {
     property bool compact: true
     // "poster" | "landscape"
     property string variant: "poster"
-    // Shows the "See all" link after the title (seeAllClicked).
+    // Shows the "See all" link after the title; the title is clickable then too (seeAllClicked).
     property bool seeAllVisible: false
     readonly property bool landscape: shelf.variant === "landscape"
     readonly property int itemWidth: {
@@ -127,6 +127,17 @@ Column {
             lineHeight: Theme.typeH2Line
             lineHeightMode: Text.FixedHeight
             Accessible.role: Accessible.Heading
+
+            HoverHandler {
+                enabled: shelf.seeAllVisible
+                cursorShape: Qt.PointingHandCursor
+            }
+
+            TapHandler {
+                objectName: "shelfTitleTap"
+                enabled: shelf.seeAllVisible
+                onTapped: shelf.seeAllClicked()
+            }
         }
 
         ControlBase {
@@ -134,12 +145,13 @@ Column {
 
             objectName: "seeAllLink"
             x: titleText.x + titleText.width + Theme.space3
-            anchors.baseline: titleText.baseline
+            y: titleText.y + titleText.baselineOffset - seeAllLink.topPadding - seeAllText.y - seeAllText.baselineOffset
             visible: shelf.seeAllVisible
             implicitWidth: seeAllLink.implicitContentWidth + seeAllLink.leftPadding + seeAllLink.rightPadding
             implicitHeight: seeAllLink.implicitContentHeight + seeAllLink.topPadding + seeAllLink.bottomPadding
             //% "See all"
             Accessible.name: qsTrId("see_all")
+            Accessible.description: shelf.title
             onClicked: shelf.seeAllClicked()
 
             contentItem: Row {

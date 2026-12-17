@@ -25,6 +25,7 @@ HomeViewModel::HomeViewModel(Database &database, FolderService &folders, ScanSer
     , m_banners(new BannerModel(folders, this))
     , m_continue(new ContinueShelfModel(imagesDir, this))
     , m_recent(new RecentShelfModel(imagesDir, this))
+    , m_genres(new GenreShelvesModel(imagesDir, this))
 {
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(qMax(0, m_options.refreshDelayMs));
@@ -100,11 +101,13 @@ void HomeViewModel::refresh()
     auto count = m_queries.shelfItemCount();
     auto watching = m_queries.continueWatching(m_options.continueLimit, LibraryPresentation::onlineFolders(m_folders));
     auto unmatched = m_queries.unmatchedCount();
-    if (!items || !count || !watching || !unmatched) {
-        const Error &error = !items      ? items.error()
-                             : !count    ? count.error()
-                             : !watching ? watching.error()
-                                         : unmatched.error();
+    auto genres = m_queries.genreShelves();
+    if (!items || !count || !watching || !unmatched || !genres) {
+        const Error &error = !items       ? items.error()
+                             : !count     ? count.error()
+                             : !watching  ? watching.error()
+                             : !unmatched ? unmatched.error()
+                                          : genres.error();
         qCWarning(lcUi) << "home: cannot read the library:" << error.detail;
         return;
     }
@@ -112,6 +115,12 @@ void HomeViewModel::refresh()
         item.available = LibraryPresentation::anyOnline(m_folders, item.folderIds);
     }
     m_recent->setItems(*items);
+    for (GenreShelf &shelf : *genres) {
+        for (ShelfItem &item : shelf.items) {
+            item.available = LibraryPresentation::anyOnline(m_folders, item.folderIds);
+        }
+    }
+    m_genres->setShelves(*genres);
 
     QList<ContinueShelfModel::Row> cards;
     for (const ContinueItem &item : std::as_const(*watching)) {
@@ -208,6 +217,18 @@ bool HomeViewModel::openRecent(int row)
 {
     const QList<ShelfItem> &items = m_recent->items();
     return row >= 0 && row < items.size() && openDetails(items.at(row).kind, items.at(row).itemId);
+}
+
+bool HomeViewModel::openGenreItem(int genreId, int row)
+{
+    const RecentShelfModel *shelf = m_genres->shelf(genreId);
+    return shelf && row >= 0 && row < shelf->items().size() &&
+           openDetails(shelf->items().at(row).kind, shelf->items().at(row).itemId);
+}
+
+bool HomeViewModel::openGenre(int genreId)
+{
+    return m_router.openBrowse(u"genre"_s, QString::number(genreId));
 }
 
 bool HomeViewModel::openContinueDetails(const QString &key)

@@ -54,6 +54,7 @@ qt_add_qml_module(makara_qml
         components/ScanProgressCard.qml
         components/ScanStatusPill.qml
         components/StatusPill.qml
+        components/SearchField.qml
         components/SeasonSelector.qml
         components/Shelf.qml
         components/Skeleton.qml

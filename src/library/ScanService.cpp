@@ -5,6 +5,7 @@
 #include "Database.h"
 #include "FileWalker.h"
 #include "MediaNameParser.h"
+#include "MissingFiles.h"
 #include "ScanLog.h"
 #include "library/FolderService.h"
 #include "repositories/FolderRepository.h"
@@ -12,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QPromise>
+#include <QSet>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -24,6 +26,7 @@ constexpr int kMaxBatchSize = 500; // rows per transaction (T-012)
 // What the worker needs to know about a row that already exists (value copy taken on the main thread).
 struct KnownFile
 {
+    qint64 id = 0;
     std::optional<qint64> sizeBytes;
     std::optional<qint64> mtime;
     bool present = true;
@@ -71,6 +74,7 @@ ScannedFile toScannedFile(const FoundFile &file)
 void runScan(QPromise<ScanBatch> &promise, const QString &root, const QHash<QString, KnownFile> &known, int batchSize,
              bool reparseAll)
 {
+    const std::optional<MissingFiles::RootId> rootId = MissingFiles::rootId(root);
     const QList<FoundFile> found = walkVideoFiles(root, [&promise] { return promise.isCanceled(); });
     if (promise.isCanceled()) {
         return;
@@ -98,7 +102,24 @@ void runScan(QPromise<ScanBatch> &promise, const QString &root, const QHash<QStr
             promise.addResult(std::exchange(batch, ScanBatch{}));
         }
     }
-    if (batch.handled > 0) {
+
+    QStringList paths;
+    paths.reserve(found.size());
+    for (const FoundFile &file : found) {
+        paths.append(file.relPath);
+    }
+    const QSet<QString> listed(paths.cbegin(), paths.cend());
+    QStringList candidates;
+    for (auto row = known.cbegin(); row != known.cend(); ++row) {
+        if (row->present && !listed.contains(row.key())) {
+            candidates.append(row.key());
+        }
+    }
+    const QStringList gone = MissingFiles::gone(root, rootId, candidates, paths);
+    for (const QString &path : gone) {
+        batch.missing.append(known.value(path).id);
+    }
+    if (batch.handled > 0 || !batch.missing.isEmpty()) {
         promise.addResult(std::move(batch));
     }
 }
@@ -111,6 +132,8 @@ struct ScanService::Running
     int added = 0;
     bool cancelled = false;
     bool reparseAll = false;
+    QString root;          // the folder's path that is scanned
+    QList<qint64> missing; // files to mark at the end
     QElapsedTimer timer;
 };
 
@@ -205,7 +228,8 @@ void ScanService::startNext()
         QHash<QString, KnownFile> known;
         known.reserve(rows->size());
         for (const MediaFileRecord &row : std::as_const(*rows)) {
-            known.insert(row.relPath, KnownFile{.sizeBytes = row.sizeBytes,
+            known.insert(row.relPath, KnownFile{.id = row.id,
+                                                .sizeBytes = row.sizeBytes,
                                                 .mtime = row.mtime,
                                                 .present = row.presence == FilePresence::Present,
                                                 .manualMatch = row.manualMatch});
@@ -221,6 +245,7 @@ void ScanService::startNext()
         m_running = std::make_unique<Running>();
         m_running->folderId = folderId;
         m_running->reparseAll = reparseAll;
+        m_running->root = info->absPath;
         m_running->timer.start();
         setState(ScanState{.running = true,
                            .folderId = folderId,
@@ -273,6 +298,7 @@ void ScanService::onResultsReady(int begin, int end)
             m_running->added += batch.newCount;
         }
         state.done += batch.handled;
+        m_running->missing += batch.missing;
     }
     setState(state);
 }
@@ -292,8 +318,30 @@ void ScanService::onWorkerFinished()
     finishCurrent();
 }
 
+void ScanService::markMissing()
+{
+    if (m_running->missing.isEmpty()) {
+        return;
+    }
+    const qint64 folderId = m_running->folderId;
+    // The state right now: nothing is marked if the disk went meanwhile, whatever the worker saw (US-021, US-033).
+    m_folders.refresh();
+    const std::optional<FolderInfo> info = m_folders.folder(folderId);
+    if (!info || info->status != FolderStatus::Online || info->absPath != m_running->root) {
+        qCInfo(lcScan) << "folder" << folderId << "is not online any more, no file is marked missing";
+        return;
+    }
+    if (auto done = MediaFileRepository(m_database, m_clock).setPresence(m_running->missing, FilePresence::Missing);
+        !done) {
+        qCWarning(lcScan) << "marking missing files of folder" << folderId << "failed:" << logError(done.error());
+        return;
+    }
+    qCInfo(lcScan) << "folder" << folderId << ":" << m_running->missing.size() << "files are gone";
+}
+
 void ScanService::finishCurrent()
 {
+    markMissing();
     const qint64 folderId = m_running->folderId;
     const int added = m_running->added;
     qCInfo(lcScan) << "folder" << folderId << "scanned:" << m_state.total << "video files," << added << "new, in"
