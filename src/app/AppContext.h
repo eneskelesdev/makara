@@ -27,6 +27,7 @@ class PlayGate;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class NextEpisodeController;
 class OnlineSubtitleService;
 class OpenSubtitlesAccountService;
 class OpenSubtitlesClient;
@@ -147,6 +148,9 @@ public:
     // The player's online subtitle search (T-039; QML singleton `SubtitleSearch`).
     [[nodiscard]] SubtitleSearchModel &subtitleSearch() const;
 
+    // The episode after the one `player` has finished (T-043; QML singleton `NextEpisode`).
+    [[nodiscard]] NextEpisodeController &nextEpisode() const;
+
     // Ends `player`'s file when its disk goes away (T-034; QML singleton `DiskLoss`).
     [[nodiscard]] DiskLossWatch &diskLoss() const;
 
@@ -182,5 +186,6 @@ private:
     std::unique_ptr<PlaybackSession> m_playback;
     std::unique_ptr<OnlineSubtitleService> m_onlineSubtitles;
     std::unique_ptr<SubtitleSearchModel> m_subtitleSearch;
+    std::unique_ptr<NextEpisodeController> m_nextEpisode;
     std::unique_ptr<DiskLossWatch> m_diskLoss;
 };

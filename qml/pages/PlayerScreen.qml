@@ -50,6 +50,19 @@ FocusScope {
             d.window = screen.Window.window;
     }
 
+    // The next episode, or another file, in the open player: full screen stays.
+    Connections {
+        function onPlayerFileChanged(properties: var) {
+            screen.filePath = properties.filePath;
+            screen.startPosition = properties.startPosition;
+            screen.title = properties.title;
+            screen.fileId = properties.fileId;
+            player.openFile();
+        }
+
+        target: Router
+    }
+
     QtObject {
         id: d
 

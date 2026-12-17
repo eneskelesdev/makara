@@ -230,6 +230,10 @@ public:
     // season), or the first one (watched) when everything is watched; nullopt without episode files.
     [[nodiscard]] std::expected<std::optional<EpisodeRow>, Error>
     nextEpisode(qint64 seriesId, const QList<qint64> &preferredFolders = {}) const;
+    // The episode file that follows the finished one (ContinueWatching::after); nullopt if there is none or `fileId` is
+    // not a matched episode.
+    [[nodiscard]] std::expected<std::optional<EpisodeRow>, Error>
+    episodeAfter(qint64 fileId, const QList<qint64> &preferredFolders = {}) const;
 
     // "Continue watching": matched movies stopped between 30 s and 90 % and series with a half-watched or next episode
     // (ContinueWatching::target), last watched first. A series removed from the shelf comes back once something of it

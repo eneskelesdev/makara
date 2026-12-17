@@ -204,7 +204,7 @@ private slots:
         QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Movie}));
     }
 
-    void playerReplacesAPlayerOnTop()
+    void playerOnTopGoesOnWithAnotherFile()
     {
         Router router;
         router.start();
@@ -212,11 +212,14 @@ private slots:
         router.playFile(QStringLiteral("/a.mkv"));
         QSignalSpy pushes(&router, &Router::pushRequested);
         QSignalSpy pops(&router, &Router::popRequested);
+        QSignalSpy files(&router, &Router::playerFileChanged);
         router.playFile(QStringLiteral("/b.mkv"));
+        router.playFile(QStringLiteral("/b.mkv")); // already there
         QCOMPARE(pages(router), (QList<Page>{Page::Home, Page::Browse, Page::Player}));
-        QCOMPARE(pops.size(), 1);
-        QCOMPARE(pops.at(0).at(0).toInt(), 2);
-        QCOMPARE(pushes.size(), 1);
+        QCOMPARE(pops.size(), 0);
+        QCOMPARE(pushes.size(), 0);
+        QCOMPARE(files.size(), 1);
+        QCOMPARE(files.at(0).at(0).toMap().value(QStringLiteral("filePath")).toString(), QStringLiteral("/b.mkv"));
         QCOMPARE(router.currentProperties().value(QStringLiteral("filePath")).toString(), QStringLiteral("/b.mkv"));
         QVERIFY(router.back());
         QCOMPARE(router.currentPage(), Page::Browse);

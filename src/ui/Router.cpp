@@ -137,7 +137,14 @@ void Router::openSettings(const QString &section)
 
 void Router::play(const PlayRequest &request)
 {
-    pushDetail(playerEntry(request));
+    const Entry entry = playerEntry(request);
+    if (currentPage() == Page::Player && m_stack.constLast() != entry) {
+        m_stack.last() = entry;
+        emit playerFileChanged(entry.properties);
+        emit currentChanged();
+        return;
+    }
+    pushDetail(entry);
 }
 
 void Router::playFile(const QString &filePath)

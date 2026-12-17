@@ -62,6 +62,7 @@ qt_add_qml_module(makara_qml
         components/Spinner.qml
         components/TemporaryLocationDialog.qml
         components/Toast.qml
+        components/ToggleRow.qml
         components/TopBar.qml
         components/UnmatchedRow.qml
         components/Wordmark.qml
@@ -81,6 +82,7 @@ qt_add_qml_module(makara_qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/DiskLostDialog.qml
+        player/NextEpisodeCard.qml
         player/OnlineSubtitlePanel.qml
         player/Osd.qml
         player/PlaybackErrorView.qml

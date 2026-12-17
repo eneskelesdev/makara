@@ -319,6 +319,12 @@ QtObject {
     readonly property color colorChipInfoBorder: "#808FB1E8"
     readonly property int chipsTop: 24
     readonly property int chipsTopBelowBar: 76
+    // "Up next" card (proto.css .next-card).
+    readonly property int nextCardWidth: 380
+    readonly property int nextCardBottom: 120
+    readonly property int nextCardSide: 32
+    readonly property int nextCardGap: 14
+    readonly property int nextCardThumbWidth: 128
     readonly property int osdPaddingX: 20
     readonly property int osdPaddingY: 12
     readonly property int subtitleLift: 72 // subtitles above the visible controls
@@ -369,6 +375,11 @@ QtObject {
     readonly property int langRowGap: 10
     readonly property int langRowNumberWidth: 18
     readonly property int langMenuMaxHeight: 320
+    // Switch (proto.css .toggle): 40 x 22 px, 16 px knob, 3 px inset.
+    readonly property int toggleWidth: 40
+    readonly property int toggleHeight: 22
+    readonly property int toggleKnobSize: 16
+    readonly property int toggleInset: 3
     // Radio row (proto.css .radio-row): 14 px side padding, 18 px circle with a 2 px ring, 8 px dot.
     readonly property int radioRowPaddingH: 14
     readonly property int radioSize: 18

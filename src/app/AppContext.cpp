@@ -30,6 +30,7 @@
 #include "ui/DetailsViewModel.h"
 #include "ui/FixMatchViewModel.h"
 #include "ui/HomeViewModel.h"
+#include "ui/NextEpisodeController.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SubtitleSearchModel.h"
@@ -117,6 +118,9 @@ AppContext::AppContext(Parts parts)
                                                                 *m_openSubtitlesAccount, *m_subtitles);
     m_subtitleSearch = std::make_unique<SubtitleSearchModel>(*m_onlineSubtitles, *m_openSubtitlesAccount, *m_subtitles,
                                                              *m_player, *m_parts.clock, m_parts.settingsFile);
+    m_nextEpisode = std::make_unique<NextEpisodeController>(*m_parts.database, *m_folders, *m_parts.probe, *m_player,
+                                                            *m_playGate, m_parts.settingsFile, m_images->imagesDir(),
+                                                            NextEpisodeController::Options{});
     m_diskLoss = std::make_unique<DiskLossWatch>(*m_parts.database, *m_parts.clock, *m_folders, *m_player);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
@@ -137,6 +141,7 @@ AppContext::~AppContext()
     }
     // Home, the grids and the detail pages follow the services below.
     m_diskLoss.reset();
+    m_nextEpisode.reset();
     m_subtitleSearch.reset();
     m_onlineSubtitles.reset();
     m_playback.reset();
@@ -288,6 +293,11 @@ WatchStateService &AppContext::watchState() const
 DiskLossWatch &AppContext::diskLoss() const
 {
     return *m_diskLoss;
+}
+
+NextEpisodeController &AppContext::nextEpisode() const
+{
+    return *m_nextEpisode;
 }
 
 PlayGate &AppContext::playGate() const

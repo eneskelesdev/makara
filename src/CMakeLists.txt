@@ -194,6 +194,8 @@ add_library(makara_services STATIC
     ui/LibraryPresentation.h
     ui/MovieDetailModel.cpp
     ui/MovieDetailModel.h
+    ui/NextEpisodeController.cpp
+    ui/NextEpisodeController.h
     ui/PlayGate.cpp
     ui/PlayGate.h
     ui/PlayRequest.h

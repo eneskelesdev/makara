@@ -7,7 +7,8 @@ import Makara
 
 // Settings > General (S-08 "Genel"; US-034): interface language. Three radio rows: system language (with the language
 // it resolves to on this machine), Türkçe, English. Language names are always in their own language (they come from
-// LanguageManager, untranslated); the choice applies at once and is stored by LanguageManager (QSettings).
+// LanguageManager, untranslated); the choice applies at once and is stored by LanguageManager (QSettings). Below it
+// "Play the next episode automatically" (US-031).
 Column {
     id: section
 
@@ -160,5 +161,22 @@ Column {
                 }
             }
         }
+    }
+
+    Item {
+        width: 1
+        height: Theme.space2
+    }
+
+    ToggleRow {
+        objectName: "autoplayToggle"
+        width: section.width
+        visible: !!NextEpisode
+        //% "Play the next episode automatically"
+        text: qsTrId("autoplay_next")
+        //% "When an episode ends, the next one starts after a 10-second countdown."
+        description: qsTrId("autoplay_next_sub")
+        checked: !!NextEpisode && NextEpisode.autoplay
+        onClicked: NextEpisode.autoplay = !NextEpisode.autoplay
     }
 }

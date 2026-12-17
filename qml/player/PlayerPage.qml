@@ -11,7 +11,7 @@ import Makara
 FocusScope {
     id: page
 
-    // Video file to play (absolute path), read when the page is created.
+    // Video file to play (absolute path), read when the page is created and by openFile().
     property string filePath: ""
     // Start position in seconds ("Resume").
     property real startPosition: 0
@@ -38,7 +38,7 @@ FocusScope {
     readonly property bool panelOpen: trackPanel.open || onlineLoader.active
     // Subtitles from OpenSubtitles: kept with the library file, so only for one (US-027).
     readonly property bool onlineSearchAvailable: Player.persistent && page.fileId > 0
-    readonly property bool controlsVisible: !Player.failed && !page.interrupted && (d.recentlyMoved || d.pinned)
+    readonly property bool controlsVisible: !Player.failed && !d.ended && (d.recentlyMoved || d.pinned)
 
     signal closeRequested
     signal fullScreenToggleRequested
@@ -51,6 +51,14 @@ FocusScope {
     function poke() {
         d.recentlyMoved = true;
         hideTimer.restart();
+    }
+
+    // Plays `filePath` from `startPosition` (the host has changed them).
+    function openFile() {
+        if (page.panelOpen)
+            page.closePanel();
+        Player.open(page.filePath, page.startPosition, page.fileId);
+        page.poke();
     }
 
     // The host removes the page: playback ends at once (not when the transition is over).
@@ -83,6 +91,8 @@ FocusScope {
         id: d
 
         property bool recentlyMoved: true
+        // Something else covers the finished picture: the host's dialog or the "Up next" card.
+        readonly property bool ended: page.interrupted || nextCard.wanted
         property point lastPointer: Qt.point(-1, -1)
         readonly property bool hovered: noticeHover.hovered || topBar.hovered || bottomBar.hovered || bottomBar.dragging
         // Reasons to stay whatever the pointer does.
@@ -115,7 +125,8 @@ FocusScope {
 
     Connections {
         function onFinished() {
-            page.closeRequested();
+            if (!Player.persistent)
+                page.closeRequested();
         }
 
         function onOsdRequested(text: string, kind: string) {
@@ -132,6 +143,24 @@ FocusScope {
         }
 
         target: Player
+    }
+
+    // After the end of a file: the next episode, or nothing (US-031).
+    Connections {
+        function onCloseRequested() {
+            page.closeRequested();
+        }
+
+        function onWaitingChanged() {
+            if (nextCard.wanted) {
+                trackPanel.open = false;
+                onlineLoader.active = false;
+            } else {
+                page.forceActiveFocus();
+            }
+        }
+
+        target: Player.persistent ? NextEpisode : null
     }
 
     // Pointer movement anywhere on the page. Items that appear or move under a resting pointer cause hover events too:
@@ -164,7 +193,7 @@ FocusScope {
     MouseArea {
         objectName: "videoArea"
         anchors.fill: parent
-        cursorShape: page.controlsVisible || Player.failed || page.interrupted ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: page.controlsVisible || Player.failed || d.ended ? Qt.ArrowCursor : Qt.BlankCursor
         onDoubleClicked: page.fullScreenToggleRequested()
     }
 
@@ -314,7 +343,7 @@ FocusScope {
 
     SubtitleDropOverlay {
         anchors.fill: parent
-        enabled: !Player.failed && !page.interrupted
+        enabled: !Player.failed && !d.ended
         onFileDropped: file => Player.loadSubtitle(file)
     }
 
@@ -330,6 +359,16 @@ FocusScope {
         onAccepted: Player.loadSubtitle(subtitleDialog.selectedFile)
     }
 
+    NextEpisodeCard {
+        id: nextCard
+
+        objectName: "nextEpisodeCard"
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: Theme.nextCardSide
+        anchors.bottomMargin: Theme.nextCardBottom
+    }
+
     PlaybackErrorView {
         anchors.fill: parent
         visible: Player.failed
@@ -338,11 +377,13 @@ FocusScope {
     }
 
     PlayerShortcuts {
-        enabled: !Player.failed && !page.interrupted
+        enabled: !Player.failed && !d.ended
         typing: trackPanel.typing
         onFullScreenToggleRequested: page.fullScreenToggleRequested()
         onEscapePressed: {
-            if (page.panelOpen && !Player.failed)
+            if (nextCard.wanted)
+            NextEpisode.cancel();
+            else if (page.panelOpen && !Player.failed)
             page.closePanel();
             else if (page.fullScreen)
             page.exitFullScreenRequested();

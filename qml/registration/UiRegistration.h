@@ -15,6 +15,7 @@
 #include "ui/HomeViewModel.h"
 #include "ui/LaunchContext.h"
 #include "ui/MovieDetailModel.h"
+#include "ui/NextEpisodeController.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
 #include "ui/SeriesDetailModel.h"
@@ -331,6 +332,26 @@ public:
         }
         QJSEngine::setObjectOwnership(&context->playGate(), QJSEngine::CppOwnership);
         return &context->playGate();
+    }
+};
+
+// Singleton `NextEpisode`: the "Up next" card of the player and its setting. There is none without an AppContext.
+struct NextEpisodeRegistration
+{
+    Q_GADGET
+    QML_FOREIGN(NextEpisodeController)
+    QML_NAMED_ELEMENT(NextEpisode)
+    QML_SINGLETON
+
+public:
+    static NextEpisodeController *create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/)
+    {
+        AppContext *context = AppContext::current();
+        if (!context) {
+            return nullptr;
+        }
+        QJSEngine::setObjectOwnership(&context->nextEpisode(), QJSEngine::CppOwnership);
+        return &context->nextEpisode();
     }
 };
 

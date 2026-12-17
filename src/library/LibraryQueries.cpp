@@ -177,6 +177,8 @@ const QString kEpisodesSql = kEpisodeRowsSql + QStringLiteral(" AND e.season = ?
 const QString kNextEpisodeSql =
     kEpisodeRowsSql +
     QStringLiteral(" ORDER BY (e.season = 0), COALESCE(ps.watched, 0), e.season, e.episode, f.id LIMIT 1");
+const QString kSeriesOfFileSql = QStringLiteral("SELECT e.series_id FROM media_files f JOIN episodes e"
+                                                " ON e.id = f.episode_id WHERE f.id = ? AND f.match_state = 'matched'");
 const QString kEpisodeFileSql = kEpisodeRowsSql + QStringLiteral(" AND f.id = ?");
 
 // Last played or marked as watched.
@@ -680,6 +682,36 @@ std::expected<std::optional<EpisodeRow>, Error> LibraryQueries::nextEpisode(qint
     const auto target = ContinueWatching::target(episodes, preferredFolders);
     auto query = target ? run(m_database, kEpisodeFileSql, {seriesId, episodes.at(target->index).fileId})
                         : run(m_database, kNextEpisodeSql, {seriesId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    return query->next() ? std::optional<EpisodeRow>(readEpisode(*query)) : std::nullopt;
+}
+
+std::expected<std::optional<EpisodeRow>, Error>
+LibraryQueries::episodeAfter(qint64 fileId, const QList<qint64> &preferredFolders) const
+{
+    auto series = run(m_database, kSeriesOfFileSql, {fileId});
+    if (!series) {
+        return std::unexpected(series.error());
+    }
+    if (!series->next()) {
+        return std::optional<EpisodeRow>();
+    }
+    const qint64 seriesId = series->value(0).toLongLong();
+    auto activity = run(m_database, kSeriesActivitySql, {seriesId});
+    if (!activity) {
+        return std::unexpected(activity.error());
+    }
+    QList<ContinueWatching::Episode> episodes;
+    while (activity->next()) {
+        episodes.append(readActivity(*activity));
+    }
+    const auto next = ContinueWatching::after(episodes, fileId, preferredFolders);
+    if (!next) {
+        return std::optional<EpisodeRow>();
+    }
+    auto query = run(m_database, kEpisodeFileSql, {seriesId, episodes.at(*next).fileId});
     if (!query) {
         return std::unexpected(query.error());
     }
