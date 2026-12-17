@@ -198,7 +198,7 @@ Item {
                 } else if (page.objectName === "unmatchedPage") {
                     compare(findChild(page, "emptyTitle").text, qsTrId("all_matched"));
                 } else {
-                    compare(findChild(page, "emptyTitle").text, qsTrId("placeholder_title"));
+                    fail("unexpected page " + page.objectName);
                 }
             }
         }
@@ -231,14 +231,19 @@ Item {
             compare(tab.Accessible.description, "");
         }
 
-        // Tab order: wordmark -> tabs -> settings -> page content (docs/03-design.md, keyboard).
+        // Tab order: wordmark -> tabs -> search field -> settings -> page content (docs/03-design.md, keyboard).
         function test_tabOrder() {
-            const order = ["wordmark", "navHome", "navMovies", "navSeries", "navUnmatched", "navSettings"];
+            const order = ["wordmark", "navHome", "navMovies", "navSeries", "navUnmatched", "searchField",
+                           "navSettings"];
             bar("wordmark").forceActiveFocus(Qt.TabFocusReason);
             for (let i = 1; i < order.length; ++i) {
                 keyClick(Qt.Key_Tab);
                 verify(bar(order[i]).activeFocus, "Tab did not reach " + order[i]);
-                verify(findChild(bar(order[i]), "focusRing").visible, "no focus ring on " + order[i]);
+                // Text fields show the focus by their accent border.
+                if (order[i] === "searchField")
+                    verify(Qt.colorEqual(bar(order[i]).background.border.color, Theme.colorAccent));
+                else
+                    verify(findChild(bar(order[i]), "focusRing").visible, "no focus ring on " + order[i]);
             }
             keyClick(Qt.Key_Tab);
             // Home's setup screen (T-016; a key is stored, so no banner): its first button is the TMDB step's.

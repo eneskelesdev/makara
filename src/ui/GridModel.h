@@ -17,7 +17,7 @@ class FolderService;
 // series, not per episode), pending items included (`matchPending`, parsed title, placeholder poster). Unmatched,
 // extra and missing files never appear (LibraryQueries).
 //
-//   mode: Movies | Series | Genre (movies and series of genreId) | Search (searchText; empty until T-041).
+//   mode: Movies | Series | Genre (movies and series of genreId) | Search (titles with searchText).
 //   sort: ByTitle (default; QCollator of the interface language, case-insensitive, numbers by value, ties by year),
 //         ByRecent (newest file's added_at, then newest file id), ByYear (newest first, unknown years last, ties by
 //         title).

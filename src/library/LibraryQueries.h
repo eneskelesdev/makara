@@ -214,6 +214,9 @@ public:
     [[nodiscard]] std::expected<QList<GenreShelf>, Error> genreShelves(int limitShelves = 8, int limitItems = 20,
                                                                        int minItems = 3) const;
     [[nodiscard]] std::expected<QList<GridItem>, Error> genreItems(int genreId) const;
+    // Movies and series, pending ones included, whose title or original title contains `text` (TextNormalize::fold: no
+    // difference between cases, accents and Turkish letters); unordered, empty for a blank text (US-029).
+    [[nodiscard]] std::expected<QList<GridItem>, Error> searchItems(const QString &text) const;
     [[nodiscard]] std::expected<QString, Error> genreName(int genreId) const;
     // nullopt if there is no such movie / series.
     // `preferredFolders`: folders whose files are played first (the online ones).

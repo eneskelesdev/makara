@@ -11,6 +11,7 @@
 #include "InMemorySecretStore.h"
 #include "LibraryFixtureBuilder.h"
 #include "TempDataDir.h"
+#include "ui/BrowseViewModel.h"
 #include "ui/GridModel.h"
 #include "ui/HomeViewModel.h"
 #include "ui/RecentShelfModel.h"
@@ -33,6 +34,7 @@ constexpr qint64 kGridTargetMs = 200;
 constexpr qint64 kHomeBudgetMs = 2'000;
 constexpr qint64 kHomeTargetMs = 300;
 constexpr qint64 kSortBudgetMs = 300;
+constexpr qint64 kSearchBudgetMs = 300;
 constexpr qint64 kContinueBudgetMs = 100;
 
 } // namespace
@@ -178,6 +180,21 @@ private slots:
         }
         report("Home shelves", elapsed, kHomeTargetMs, kHomeBudgetMs);
         QVERIFY2(elapsed <= kHomeBudgetMs, qPrintable(u"took %1 ms"_s.arg(elapsed)));
+    }
+
+    // T-041: results <= 300 ms after a key.
+    void search()
+    {
+        qint64 slowest = 0;
+        for (const QString &text : {u"mo"_s, u"mov"_s, u"movie 1"_s, u"zz"_s}) {
+            QElapsedTimer timer;
+            timer.start();
+            m_context->browse().search(text);
+            slowest = qMax(slowest, timer.elapsed());
+            QCOMPARE(m_context->browse().results()->rowCount() > 0, text != u"zz"_s);
+        }
+        report("search (slowest)", slowest, kSearchBudgetMs, kSearchBudgetMs);
+        QVERIFY2(slowest <= kSearchBudgetMs, qPrintable(u"took %1 ms"_s.arg(slowest)));
     }
 
     void sortChange()

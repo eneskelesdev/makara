@@ -28,7 +28,7 @@ class ScanService;
 //
 // Follows the library like Home: folders added / removed / changed, scan batches written, files matched. Several
 // changes in one event loop turn cause one in-place reload of every filled model (Options::refreshDelayMs; positions
-// and focus are kept, GridModel::reload). The search grid (T-041) is not here yet. Main thread only.
+// and focus are kept, GridModel::reload). Main thread only.
 class BrowseViewModel : public QObject
 {
     Q_OBJECT
@@ -37,8 +37,13 @@ class BrowseViewModel : public QObject
     Q_PROPERTY(GridModel *series READ series NOTIFY modelsChanged FINAL)
     Q_PROPERTY(GridModel *genre READ genre NOTIFY modelsChanged FINAL)
     Q_PROPERTY(QString genreName READ genreName NOTIFY genreNameChanged FINAL)
+    Q_PROPERTY(GridModel *results READ results NOTIFY modelsChanged FINAL)
+    Q_PROPERTY(QString searchText READ searchText NOTIFY searchTextChanged FINAL)
+    Q_PROPERTY(QString searchQuery READ searchQuery NOTIFY searchQueryChanged FINAL)
 
 public:
+    static constexpr int kMinSearchLength = 2;
+
     struct Options
     {
         int refreshDelayMs = 0; // coalescing delay of reloads after library changes
@@ -60,12 +65,24 @@ public:
     // Name of the genre loaded last, in the interface language.
     [[nodiscard]] QString genreName() const { return m_genreName; }
 
-    // The grid of a page mode: "movies" | "series" | "genre" (nullptr until filled); nullptr for any other mode
-    // ("search": T-041).
+    [[nodiscard]] GridModel *results() const { return m_results; }
+    // What the search field of the top bar shows; empty once the results are left.
+    [[nodiscard]] QString searchText() const { return m_searchText; }
+    // What the results are for: the last searchText with at least kMinSearchLength characters, trimmed.
+    [[nodiscard]] QString searchQuery() const { return m_results ? m_results->searchText() : QString(); }
+
+    // The search field was edited (US-029): from kMinSearchLength characters on the results are filled at once and
+    // shown (Router::openSearch); an empty text closes them; a text in between leaves the page as it is.
+    Q_INVOKABLE void search(const QString &text);
+    // Empties the field and returns to the page before the results.
+    Q_INVOKABLE void closeSearch();
+
+    // The grid of a page mode: "movies" | "series" | "genre" | "search" (nullptr until filled); nullptr for any other
+    // mode.
     Q_INVOKABLE [[nodiscard]] GridModel *model(const QString &mode) const;
     // Fills the mode's grid (queued) unless it is filled already or a fill is pending. `argument`: the genre's TMDB id
-    // for "genre"; that grid is shared by all genres and changes to it at once when it is filled. false for an unknown
-    // mode or genre argument.
+    // for "genre"; that grid is shared by all genres and changes to it at once when it is filled. For "search" the text
+    // to look for (empty: keep the current one), filled at once. false for an unknown mode or genre argument.
     Q_INVOKABLE bool load(const QString &mode, const QString &argument = {});
     // Opens the detail page of the poster at `row` of the mode's grid. false for a pending item (no detail page yet),
     // a row out of range or an unknown mode.
@@ -80,10 +97,15 @@ public:
 signals:
     void modelsChanged();
     void genreNameChanged();
+    void searchTextChanged();
+    void searchQueryChanged();
 
 private:
     void fill(const QString &mode);
     void readGenreName();
+    void setSearchText(const QString &text);
+    void setSearchQuery(const QString &query);
+    void onRouterChanged();
 
     Database &m_database;
     FolderService &m_folders;
@@ -95,6 +117,8 @@ private:
     GridModel *m_genre = nullptr;
     int m_genreId = 0;
     QString m_genreName;
+    GridModel *m_results = nullptr;
+    QString m_searchText;
     QTimer m_refreshTimer;
     QStringList m_pendingFills;
 };

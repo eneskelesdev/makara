@@ -844,6 +844,14 @@ makara_add_test(NAME tst_genre_shelves
 )
 target_compile_options(tst_genre_shelves PRIVATE -Wno-missing-field-initializers)
 makara_add_qml_test(NAME tst_GenreShelves QML_FILE qml/tst_GenreShelves.qml)
+# T-041: folding, original titles, the search of BrowseViewModel; the field, results and Esc in the shell.
+makara_add_test(NAME tst_library_search
+    SOURCES integration/tst_library_search.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_library_search PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_Search QML_FILE qml/tst_Search.qml)
 # T-020: movie details in the shell: facts, resume / start over / play, menu, offline, long titles, Back.
 makara_add_qml_test(NAME tst_MovieDetailPage QML_FILE qml/tst_MovieDetailPage.qml)
 # T-021: series details: next episode, rows, season selector, resume choice, menus, keyboard, offline, long texts.

@@ -2,6 +2,7 @@
 #include "LibraryQueries.h"
 
 #include "Database.h"
+#include "TextNormalize.h"
 #include "library/ContinueWatching.h"
 #include "repositories/SqlValues.h"
 
@@ -87,6 +88,9 @@ const QString kGenreGridSql =
     kItemsSelect +
     QStringLiteral("WHERE (i.kind = 0 AND i.item_id IN (SELECT movie_id FROM movie_genres WHERE genre_id = ?))"
                    " OR (i.kind = 1 AND i.item_id IN (SELECT series_id FROM series_genres WHERE genre_id = ?))");
+const QString kSearchSql =
+    kItemsCte + QStringLiteral(MAKARA_ITEM_COLUMNS ", COALESCE(m.original_title, s.original_title)"
+                                                   " FROM items i" MAKARA_ITEM_JOINS);
 const QString kGenreNameSql = QStringLiteral("SELECT name FROM genres WHERE tmdb_id = ?");
 // The newest items of every genre with enough of them, and the genre's id, name and item count (columns 16 - 18).
 const QString kGenreShelvesSql =
@@ -481,6 +485,27 @@ std::expected<QList<GridItem>, Error> LibraryQueries::genreItems(int genreId) co
     QList<GridItem> items;
     while (query->next()) {
         items.append(readGridItem(*query));
+    }
+    return items;
+}
+
+std::expected<QList<GridItem>, Error> LibraryQueries::searchItems(const QString &text) const
+{
+    const QString term = TextNormalize::fold(text).trimmed();
+    QList<GridItem> items;
+    if (term.isEmpty()) {
+        return items;
+    }
+    auto query = run(m_database, kSearchSql, {});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    while (query->next()) {
+        // 5: title, 16: original title
+        if (TextNormalize::fold(query->value(5).toString()).contains(term) ||
+            TextNormalize::fold(query->value(16).toString()).contains(term)) {
+            items.append(readGridItem(*query));
+        }
     }
     return items;
 }

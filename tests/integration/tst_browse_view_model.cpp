@@ -130,7 +130,6 @@ private slots:
     void unknownModesHaveNoGrid()
     {
         QVERIFY(!browse().load(u"genre"_s));
-        QVERIFY(!browse().load(u"search"_s));
         QVERIFY(!browse().load(u"bogus"_s));
         QCOMPARE(browse().model(u"genre"_s), nullptr);
         QVERIFY(!browse().open(u"search"_s, 0));

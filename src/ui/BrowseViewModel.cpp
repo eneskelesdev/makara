@@ -36,6 +36,7 @@ BrowseViewModel::BrowseViewModel(Database &database, FolderService &folders, Sca
     connect(&matches, &MatchService::runFinished, this, &BrowseViewModel::scheduleRefresh);
     connect(&matches, &MatchService::metadataRefreshed, this, &BrowseViewModel::scheduleRefresh);
     connect(&matches, &MatchService::manualMatchApplied, this, &BrowseViewModel::scheduleRefresh);
+    connect(&router, &Router::currentChanged, this, &BrowseViewModel::onRouterChanged);
 }
 
 BrowseViewModel::~BrowseViewModel() = default;
@@ -51,11 +52,23 @@ GridModel *BrowseViewModel::model(const QString &mode) const
     if (mode == "genre"_L1) {
         return m_genre;
     }
+    if (mode == "search"_L1) {
+        return m_results;
+    }
     return nullptr;
 }
 
 bool BrowseViewModel::load(const QString &mode, const QString &argument)
 {
+    if (mode == "search"_L1) {
+        if (!argument.isEmpty()) {
+            setSearchText(argument);
+            setSearchQuery(argument.trimmed());
+        } else if (!m_results) {
+            setSearchQuery({});
+        }
+        return true;
+    }
     if (!isGridMode(mode)) {
         return false;
     }
@@ -123,12 +136,62 @@ void BrowseViewModel::refresh()
 {
     m_refreshTimer.stop();
     // A grid that was never shown is filled when its page asks (load()).
-    for (GridModel *grid : {m_movies, m_series, m_genre}) {
+    for (GridModel *grid : {m_movies, m_series, m_genre, m_results}) {
         if (grid) {
             grid->reload();
         }
     }
     readGenreName(); // in another language after a metadata refresh
+}
+
+void BrowseViewModel::search(const QString &text)
+{
+    setSearchText(text);
+    const QString query = text.trimmed();
+    if (query.size() >= kMinSearchLength) {
+        setSearchQuery(query);
+        m_router.openSearch();
+    } else if (text.isEmpty()) {
+        closeSearch();
+    }
+}
+
+void BrowseViewModel::closeSearch()
+{
+    if (!m_router.closeSearch()) {
+        setSearchText({}); // nothing was open
+    }
+}
+
+void BrowseViewModel::onRouterChanged()
+{
+    if (!m_router.searchOpen() && m_results && !m_results->searchText().isEmpty()) {
+        setSearchText({});
+        setSearchQuery({});
+    }
+}
+
+void BrowseViewModel::setSearchText(const QString &text)
+{
+    if (text != m_searchText) {
+        m_searchText = text;
+        emit searchTextChanged();
+    }
+}
+
+void BrowseViewModel::setSearchQuery(const QString &query)
+{
+    if (!m_results) {
+        auto *grid = new GridModel(m_database, m_folders, m_imagesDir, this);
+        grid->setSearchText(query);
+        grid->setMode(GridModel::Mode::Search); // fills the rows
+        m_results = grid;
+        emit modelsChanged();
+        emit searchQueryChanged();
+    } else if (query != m_results->searchText()) {
+        m_results->setSearchText(query);
+        emit searchQueryChanged();
+    }
 }
 
 void BrowseViewModel::readGenreName()

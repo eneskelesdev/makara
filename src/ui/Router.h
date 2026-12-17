@@ -78,6 +78,11 @@ public:
     void play(const PlayRequest &request);
     // Plays a file that is not from the library ("Open file"), from the beginning.
     Q_INVOKABLE void playFile(const QString &filePath);
+    // The search results (US-029) open on top of the current page, so leaving them returns to it; results that are open
+    // already come back to the top. closeSearch(): pops them with everything above; false if there are none.
+    void openSearch();
+    bool closeSearch();
+    [[nodiscard]] bool searchOpen() const { return searchIndex() >= 0; }
     // Pops the top page; false (nothing happens) on the root page.
     Q_INVOKABLE bool back();
 
@@ -103,6 +108,7 @@ signals:
 private:
     void setStack(const QList<Entry> &target);
     void pushDetail(const Entry &entry);
+    [[nodiscard]] qsizetype searchIndex() const; // in the stack; -1 = not open
 
     QList<Entry> m_stack;
 };

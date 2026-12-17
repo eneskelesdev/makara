@@ -145,6 +145,40 @@ void Router::playFile(const QString &filePath)
     play({.filePath = filePath});
 }
 
+qsizetype Router::searchIndex() const
+{
+    for (qsizetype i = 0; i < m_stack.size(); ++i) {
+        const Entry &entry = m_stack.at(i);
+        if (entry.page == Page::Browse && entry.properties.value(QStringLiteral("mode")) == QLatin1String("search")) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void Router::openSearch()
+{
+    QList<Entry> target = m_stack.isEmpty() ? QList<Entry>{homeEntry()} : m_stack;
+    if (const qsizetype open = searchIndex(); open >= 0) {
+        target.resize(open + 1);
+    } else {
+        target.append({.page = Page::Browse,
+                       .properties = {{QStringLiteral("mode"), QStringLiteral("search")},
+                                      {QStringLiteral("argument"), QString()}}});
+    }
+    setStack(target);
+}
+
+bool Router::closeSearch()
+{
+    const qsizetype open = searchIndex();
+    if (open <= 0) {
+        return false;
+    }
+    setStack(m_stack.first(open));
+    return true;
+}
+
 bool Router::back()
 {
     if (m_stack.size() <= 1) {

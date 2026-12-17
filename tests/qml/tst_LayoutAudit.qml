@@ -397,6 +397,10 @@ Item {
             verify(TestEnv.sql("UPDATE genres SET name = '" + root.longTitle + "' WHERE tmdb_id = 18"));
             verify(Router.openBrowse("genre", "18"));
             audit("genre");
+            verify(Router.openBrowse("search", "zzd"));
+            audit("search");
+            verify(Router.openBrowse("search", "zzhiçbiri"));
+            audit("search, nothing found");
             verify(TestEnv.sql("UPDATE genres SET name = 'Zzdram' WHERE tmdb_id = 18"));
             unplug();
             verify(Router.openBrowse("movies"));

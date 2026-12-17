@@ -180,9 +180,14 @@ Item {
                     if (step > 0 && focused === bar("wordmark"))
                         break;
                     visited.push(focused);
-                    const ring = findChild(focused, "focusRing");
-                    verify(ring !== null, destination.name + ": no focus ring on " + focused.objectName);
-                    verify(ring.visible, destination.name + ": focus ring hidden on " + focused.objectName);
+                    if (focused === bar("searchField")) {
+                        // Text fields show the focus by their accent border.
+                        verify(Qt.colorEqual(focused.background.border.color, Theme.colorAccent));
+                    } else {
+                        const ring = findChild(focused, "focusRing");
+                        verify(ring !== null, destination.name + ": no focus ring on " + focused.objectName);
+                        verify(ring.visible, destination.name + ": focus ring hidden on " + focused.objectName);
+                    }
                     verify(testCase.shownInTree(focused), destination.name + ": invisible item focused");
                     keyClick(Qt.Key_Tab);
                 }

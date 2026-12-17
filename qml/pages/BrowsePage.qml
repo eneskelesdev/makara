@@ -20,7 +20,8 @@ import Makara
 // Page Up / Page Down by a screen; Enter / Return / Space open the detail page; Esc goes back (shell). A new tab
 // opens the grid at the top; detail -> Back returns to this page instance with its scroll position and current poster.
 // Genre mode (US-028): the movies and series of one TMDB genre, with a Back button before the title ("12 titles").
-// Search mode (T-041) keeps its "Coming soon" placeholder until that task.
+// Search mode (US-029): the titles that contain `Browse.searchQuery`, sorted by title (no sort select); without any
+// "No results for ..." with a hint.
 AppPage {
     id: page
 
@@ -28,7 +29,6 @@ AppPage {
     property string mode: "movies"
     // TMDB genre id or search query.
     property string argument: ""
-    readonly property bool gridMode: page.mode !== "search"
     // The page's grid (nullptr until its first fill and without an AppContext).
     readonly property GridModel gridModel: {
         if (!Browse)
@@ -39,9 +39,11 @@ AppPage {
         return Browse.series;
         if (page.mode === "genre")
         return Browse.genre;
+        if (page.mode === "search")
+        return Browse.results;
         return null;
     }
-    readonly property bool loading: page.gridMode && !!Browse && !page.gridModel
+    readonly property bool loading: !!Browse && !page.gridModel
     readonly property int count: page.gridModel ? page.gridModel.count : 0
     readonly property bool empty: !page.loading && page.count === 0
     readonly property alias grid: grid
@@ -132,7 +134,7 @@ AppPage {
             return qsTrId("nav_series");
             case "search":
             //% "Results for “%1”"
-            return qsTrId("search_results_for").arg(page.argument);
+            return qsTrId("search_results_for").arg(Browse ? Browse.searchQuery : "");
             case "genre":
             return Browse ? Browse.genreName : "";
             default:
@@ -142,8 +144,19 @@ AppPage {
     }
     titleVisible: false
     flickable: grid
+    Connections {
+        function onSearchQueryChanged() {
+            if (page.mode !== "search")
+                return;
+            grid.currentIndex = grid.count > 0 ? 0 : -1;
+            scrollAnimation.stop();
+            grid.contentY = page.minContentY;
+        }
+
+        target: Browse
+    }
     Component.onCompleted: {
-        if (Browse && page.gridMode)
+        if (Browse)
         Browse.load(page.mode, page.argument);
     }
 
@@ -279,11 +292,11 @@ AppPage {
                     y: Theme.emptyPadding - Theme.pageHeadBottom
                     width: page.availableWidth
                     visible: page.empty
-                    iconName: page.mode === "series" ? "tv" : "film"
+                    iconName: page.mode === "search" ? "search" : page.mode === "series" ? "tv" : "film"
                     title: {
-                        if (!page.gridMode) {
-                            //% "Coming soon"
-                            return qsTrId("placeholder_title");
+                        if (page.mode === "search") {
+                            //% "No results for “%1”"
+                            return qsTrId("no_results_for").arg(Browse ? Browse.searchQuery : "");
                         }
                         if (page.mode === "series") {
                             //% "No TV shows yet"
@@ -295,15 +308,15 @@ AppPage {
                         return qsTrId("no_movies");
                     }
                     text: {
-                        if (!page.gridMode) {
-                            //% "This page is not ready yet; a later version of Makara fills it in."
-                            return qsTrId("placeholder_text");
+                        if (page.mode === "search") {
+                            //% "Try spelling the title differently. Search ignores accents."
+                            return qsTrId("no_results_hint");
                         }
                         //% "They will appear here as your library folders are scanned."
                         return qsTrId("no_items_hint");
                     }
                     //% "Manage folders"
-                    actionText: page.gridMode ? qsTrId("manage_folders") : ""
+                    actionText: page.mode !== "search" ? qsTrId("manage_folders") : ""
                     actionIconName: "folder"
                     onActionTriggered: Router.openSettings("library")
                 }
@@ -434,7 +447,7 @@ AppPage {
                         //% "%Ln shows"
                         return qsTrId("series_count", page.count);
                     }
-                    if (page.mode === "genre") {
+                    if (page.mode === "genre" || page.mode === "search") {
                         //% "%Ln titles"
                         return qsTrId("title_count", page.count);
                     }
@@ -451,7 +464,7 @@ AppPage {
                 objectName: "sortSelect"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: page.count > 0
+                visible: page.count > 0 && page.mode !== "search"
                 currentSort: page.gridModel ? page.gridModel.sort : GridModel.ByTitle
                 onSortSelected: sort => page.applySort(sort)
             }
