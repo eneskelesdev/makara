@@ -80,6 +80,7 @@ qt_add_qml_module(makara_qml
         pages/UnmatchedPage.qml
         player/DiagnosticsPanel.qml
         player/DiskLostDialog.qml
+        player/OnlineSubtitlePanel.qml
         player/Osd.qml
         player/PlaybackErrorView.qml
         player/PlayerBottomBar.qml
@@ -116,6 +117,7 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-check.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/circle-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/clock.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/download.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/ellipsis.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/eye-off.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/file-question-mark.svg
@@ -145,6 +147,7 @@ qt_add_resources(makara_qml "makara_icons"
         ${PROJECT_SOURCE_DIR}/assets/icons/triangle-alert.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/tv.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/unplug.svg
+        ${PROJECT_SOURCE_DIR}/assets/icons/user.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/volume-2.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/volume-x.svg
         ${PROJECT_SOURCE_DIR}/assets/icons/x.svg

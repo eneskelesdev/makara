@@ -27,6 +27,7 @@ class PlayGate;
 class HttpClient;
 class ImageCache;
 class MatchService;
+class OnlineSubtitleService;
 class OpenSubtitlesAccountService;
 class OpenSubtitlesClient;
 class PlaybackSession;
@@ -35,6 +36,7 @@ class QNetworkAccessManager;
 class Router;
 class ScanService;
 class SecretStore;
+class SubtitleSearchModel;
 class SubtitleSettingsViewModel;
 class TmdbKeyProvider;
 class TmdbSettingsViewModel;
@@ -142,6 +144,9 @@ public:
     // Stores and restores the progress, tracks and subtitle delay of the files `player` plays (T-026).
     [[nodiscard]] PlaybackSession &playback() const;
 
+    // The player's online subtitle search (T-039; QML singleton `SubtitleSearch`).
+    [[nodiscard]] SubtitleSearchModel &subtitleSearch() const;
+
     // Ends `player`'s file when its disk goes away (T-034; QML singleton `DiskLoss`).
     [[nodiscard]] DiskLossWatch &diskLoss() const;
 
@@ -175,5 +180,7 @@ private:
     std::unique_ptr<ExternalSubtitleService> m_subtitles;
     std::unique_ptr<PlayerController> m_player;
     std::unique_ptr<PlaybackSession> m_playback;
+    std::unique_ptr<OnlineSubtitleService> m_onlineSubtitles;
+    std::unique_ptr<SubtitleSearchModel> m_subtitleSearch;
     std::unique_ptr<DiskLossWatch> m_diskLoss;
 };

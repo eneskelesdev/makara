@@ -26,6 +26,8 @@ struct OpenSubtitlesCredentials
     QString apiKey;
     QString username;
     QString password;
+
+    friend bool operator==(const OpenSubtitlesCredentials &, const OpenSubtitlesCredentials &) = default;
 };
 
 // The signed-in account's daily downloads.

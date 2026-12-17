@@ -45,6 +45,8 @@ public:
     Q_INVOKABLE QString count(qint64 value) const;
     // Local date and time in the locale's short format: "9.12.2026 14:32" / "12/9/26 2:32 PM" (last scan).
     Q_INVOKABLE QString dateTime(qint64 epochSecs) const;
+    // Local time of day: "03:00" / "3:00 AM" (when the download quota starts again).
+    Q_INVOKABLE QString timeOfDay(qint64 epochSecs) const;
     // Fixed decimals, no group separator: (23.976, 2) -> "23,98" / "23.98" (diagnostics: frame rate).
     Q_INVOKABLE QString decimal(double value, int decimals) const;
 

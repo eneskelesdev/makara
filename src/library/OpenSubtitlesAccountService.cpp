@@ -89,6 +89,9 @@ void OpenSubtitlesAccountService::load()
                 return;
             }
             if (generation == self->m_generation) {
+                if (pending->details != self->m_stored) {
+                    self->endSession(); // it belongs to other details
+                }
                 self->setStored(pending->details);
             }
             self->setLoaded();
@@ -163,7 +166,7 @@ void OpenSubtitlesAccountService::storeVerified(const OpenSubtitlesCredentials &
             return;
         }
         // Not a mixture of old and new details; the session belongs to the ones that were not kept.
-        m_client.signOut();
+        endSession();
         store(entries(m_stored), [done](bool) { done(false); });
     });
 }
@@ -189,6 +192,7 @@ QFuture<SaveResult> OpenSubtitlesAccountService::saveAndTest(const OpenSubtitles
                 finish(*promise, SaveResult{.outcome = outcomeOf(account.error()), .remainingDownloads = {}});
                 return;
             }
+            m_quota = *account;
             storeVerified(candidate, [this, promise, remaining = account->remainingDownloads](bool ok) {
                 m_busy = false;
                 finish(*promise, ok ? SaveResult{.outcome = SaveOutcome::SignedIn, .remainingDownloads = remaining}
@@ -196,6 +200,30 @@ QFuture<SaveResult> OpenSubtitlesAccountService::saveAndTest(const OpenSubtitles
             });
         });
     return future;
+}
+
+QFuture<OpenSubtitlesClient::Result<OpenSubtitlesAccount>> OpenSubtitlesAccountService::signIn()
+{
+    return m_client.login(m_stored).then(this,
+                                         [this](const OpenSubtitlesClient::Result<OpenSubtitlesAccount> &account) {
+                                             if (account) {
+                                                 m_quota = *account;
+                                             }
+                                             return account;
+                                         });
+}
+
+void OpenSubtitlesAccountService::setRemainingDownloads(std::optional<int> remaining)
+{
+    if (m_quota && remaining) {
+        m_quota->remainingDownloads = qMax(0, *remaining);
+    }
+}
+
+void OpenSubtitlesAccountService::endSession()
+{
+    m_client.signOut();
+    m_quota.reset();
 }
 
 QFuture<bool> OpenSubtitlesAccountService::remove()
@@ -211,7 +239,7 @@ QFuture<bool> OpenSubtitlesAccountService::remove()
         m_busy = false;
         if (ok) {
             ++m_generation;
-            m_client.signOut();
+            endSession();
             setStored({});
             setLoaded();
             qCInfo(lcSecrets) << "OpenSubtitles account removed";

@@ -293,12 +293,27 @@ std::expected<std::optional<SeriesRecord>, Error> MetadataRepository::seriesByTm
 
 std::expected<QList<EpisodeRecord>, Error> MetadataRepository::episodes(qint64 seriesId) const
 {
+    return episodesWhere(u"series_id = ? ORDER BY season, episode"_s, seriesId);
+}
+
+std::expected<std::optional<EpisodeRecord>, Error> MetadataRepository::episode(qint64 id) const
+{
+    const auto rows = episodesWhere(u"id = ?"_s, id);
+    if (!rows) {
+        return std::unexpected(rows.error());
+    }
+    return rows->isEmpty() ? std::nullopt : std::optional<EpisodeRecord>(rows->constFirst());
+}
+
+std::expected<QList<EpisodeRecord>, Error> MetadataRepository::episodesWhere(const QString &where, qint64 value) const
+{
     auto query = m_database.prepare(u"SELECT id, series_id, season, episode, title, overview, runtime_min, still_file "
-                                    u"FROM episodes WHERE series_id = ? ORDER BY season, episode"_s);
+                                    u"FROM episodes WHERE "_s +
+                                    where);
     if (!query) {
         return std::unexpected(query.error());
     }
-    query->addBindValue(seriesId);
+    query->addBindValue(value);
     if (auto done = Database::exec(*query); !done) {
         return std::unexpected(done.error());
     }

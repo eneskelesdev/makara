@@ -73,8 +73,12 @@ void TrackListModel::refresh()
             const QString external = qtTrId("sub_external");
             //% "Embedded"
             const QString embedded = qtTrId("sub_embedded");
+            //% "Downloaded"
+            const QString downloaded = qtTrId("sub_downloaded");
             const QString own = track.external ? QFileInfo(track.externalPath).fileName() : TrackNames::title(track);
-            QString detail = track.external ? external : embedded;
+            QString detail = !track.external                                      ? embedded
+                             : m_player->isDownloadedSubtitle(track.externalPath) ? downloaded
+                                                                                  : external;
             if (!own.isEmpty()) {
                 detail += QStringLiteral(" · ") + own;
             }

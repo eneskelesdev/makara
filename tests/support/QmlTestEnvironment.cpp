@@ -53,13 +53,13 @@ QString QmlTestEnvironment::makeDir(const QString &relative) const
     return QFileInfo(dir).canonicalFilePath();
 }
 
-QString QmlTestEnvironment::makeFile(const QString &relative) const
+QString QmlTestEnvironment::makeFile(const QString &relative, qint64 size) const
 {
     const QString file = path(relative);
     QDir().mkpath(QFileInfo(file).absolutePath());
     QFile out(file);
     if (out.open(QIODevice::WriteOnly)) {
-        out.write("x");
+        out.write(QByteArray(size, 'x'));
     }
     return file;
 }
@@ -399,10 +399,12 @@ bool QmlTestEnvironment::setOpenSubtitlesMode(const QString &mode) const
     }
     if (FakeOpenSubtitlesServer *server = m_context.openSubtitlesServer()) {
         using Mode = FakeOpenSubtitlesServer::Mode;
-        server->setMode(mode == QLatin1String("badCredentials") ? Mode::BadCredentials
-                        : mode == QLatin1String("badApiKey")    ? Mode::BadApiKey
-                        : mode == QLatin1String("timeout")      ? Mode::Timeout
-                                                                : Mode::Normal);
+        server->setMode(mode == QLatin1String("badCredentials")  ? Mode::BadCredentials
+                        : mode == QLatin1String("badApiKey")     ? Mode::BadApiKey
+                        : mode == QLatin1String("timeout")       ? Mode::Timeout
+                        : mode == QLatin1String("empty")         ? Mode::Empty
+                        : mode == QLatin1String("quotaExceeded") ? Mode::QuotaExceeded
+                                                                 : Mode::Normal);
     }
     return true;
 }

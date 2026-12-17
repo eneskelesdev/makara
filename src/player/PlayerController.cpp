@@ -168,6 +168,7 @@ void PlayerController::open(const QString &filePath, double startSeconds, qint64
     m_fileId = fileId;
     m_preferences = {};
     m_addedSubtitle.clear();
+    m_addedMessage.clear();
     m_startSeconds = startSeconds;
     emit fileChanged();
     scheduleLoad();
@@ -307,6 +308,9 @@ void PlayerController::onTracks(const QList<TrackInfo> &tracks)
         if (shown != m_subtitles.cend() && shown->externalPath == m_addedSubtitle) {
             m_addedSubtitle.clear();
             emit subtitleChosen(shown->id, shown->externalPath);
+            if (const QString message = std::exchange(m_addedMessage, {}); !message.isEmpty()) {
+                info(message);
+            }
         }
     }
 }
@@ -594,7 +598,34 @@ void PlayerController::loadSubtitle(const QUrl &file)
         }
         path = *copy;
     }
+    addSubtitle(path, {});
+}
+
+void PlayerController::showSubtitleCopy(const QString &path, const QString &message)
+{
+    if (!ready()) {
+        return; // in the list when the file is opened again
+    }
+    if (const auto track = std::ranges::find(m_subtitles, path, &TrackInfo::externalPath);
+        track != m_subtitles.cend()) {
+        selectSubtitle(track->id);
+        if (!message.isEmpty()) {
+            info(message);
+        }
+        return;
+    }
+    addSubtitle(path, message);
+}
+
+bool PlayerController::isDownloadedSubtitle(const QString &path) const
+{
+    return m_subtitleFiles && m_fileId > 0 && m_subtitleFiles->isDownloaded(m_fileId, path);
+}
+
+void PlayerController::addSubtitle(const QString &path, const QString &message)
+{
     m_addedSubtitle = path;
+    m_addedMessage = message;
     m_preferences.subtitleTrack.reset();
     m_defaultSubtitle = false;
     m_engine->addExternalSubtitle(path, true);
@@ -606,6 +637,7 @@ void PlayerController::onSubtitleFailed(const QString &path)
         return; // a stored copy at the start of the file: the engine has logged it
     }
     m_addedSubtitle.clear();
+    m_addedMessage.clear();
     if (m_subtitleFiles && m_fileId > 0) {
         m_subtitleFiles->discard(m_fileId, path);
     }

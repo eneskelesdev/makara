@@ -1537,5 +1537,29 @@
         <source>Extras (%1)</source>
         <translation>Extras (%1)</translation>
     </message>
+    <message id="osd_sub_loaded">
+        <source>Subtitles loaded</source>
+        <translation>Subtitles loaded</translation>
+    </message>
+    <message id="all_languages">
+        <source>All languages</source>
+        <translation>All languages</translation>
+    </message>
+    <message id="lang_filter">
+        <source>Language filter</source>
+        <translation>Language filter</translation>
+    </message>
+    <message id="quota_full_no_time">
+        <source>Daily download limit reached. Playback is not affected.</source>
+        <translation>Daily download limit reached. Playback is not affected.</translation>
+    </message>
+    <message id="os_download_failed">
+        <source>The subtitles couldn’t be downloaded. Playback is not affected.</source>
+        <translation>The subtitles couldn’t be downloaded. Playback is not affected.</translation>
+    </message>
+    <message id="use_subtitle">
+        <source>Use</source>
+        <translation>Use</translation>
+    </message>
 </context>
 </TS>

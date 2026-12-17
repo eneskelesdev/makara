@@ -26,7 +26,8 @@ public:
     enum Role {
         TrackIdRole = Qt::UserRole + 1,
         NameRole,    // "Türkçe – AC3 5.1"
-        DetailRole,  // audio: the title; subtitles: "Gömülü · SDH", "Harici · Film.tr.srt"; may be empty
+        DetailRole,  // audio: the title; subtitles: "Gömülü · SDH", "Harici · Film.tr.srt", "İndirildi · ..."; may be
+                     // empty
         CurrentRole, // the selected one
     };
 

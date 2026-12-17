@@ -23,6 +23,7 @@
 #include "platform/SleepInhibitor.h"
 #include "player/DiskLossWatch.h"
 #include "player/ExternalSubtitleService.h"
+#include "player/OnlineSubtitleService.h"
 #include "player/PlaybackSession.h"
 #include "player/PlayerController.h"
 #include "ui/BrowseViewModel.h"
@@ -31,6 +32,7 @@
 #include "ui/HomeViewModel.h"
 #include "ui/PlayGate.h"
 #include "ui/Router.h"
+#include "ui/SubtitleSearchModel.h"
 #include "ui/SubtitleSettingsViewModel.h"
 #include "ui/TmdbSettingsViewModel.h"
 #include "ui/UnmatchedModel.h"
@@ -111,6 +113,10 @@ AppContext::AppContext(Parts parts)
     m_player->setSleepInhibitor(m_parts.sleepInhibitor.get());
     m_playback = std::make_unique<PlaybackSession>(*m_parts.database, *m_parts.clock, *m_player, *m_subtitles,
                                                    PlaybackSession::Options{});
+    m_onlineSubtitles = std::make_unique<OnlineSubtitleService>(*m_parts.database, *m_parts.clock, *m_openSubtitles,
+                                                                *m_openSubtitlesAccount, *m_subtitles);
+    m_subtitleSearch = std::make_unique<SubtitleSearchModel>(*m_onlineSubtitles, *m_openSubtitlesAccount, *m_subtitles,
+                                                             *m_player, *m_parts.clock, m_parts.settingsFile);
     m_diskLoss = std::make_unique<DiskLossWatch>(*m_parts.database, *m_parts.clock, *m_folders, *m_player);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_details.get(), &DetailsViewModel::refresh);
     QObject::connect(m_playback.get(), &PlaybackSession::progressChanged, m_home.get(),
@@ -131,6 +137,8 @@ AppContext::~AppContext()
     }
     // Home, the grids and the detail pages follow the services below.
     m_diskLoss.reset();
+    m_subtitleSearch.reset();
+    m_onlineSubtitles.reset();
     m_playback.reset();
     m_player.reset();
     m_subtitles.reset();
@@ -320,6 +328,11 @@ PlayerController &AppContext::player() const
 PlaybackSession &AppContext::playback() const
 {
     return *m_playback;
+}
+
+SubtitleSearchModel &AppContext::subtitleSearch() const
+{
+    return *m_subtitleSearch;
 }
 
 AppContext *AppContext::current()

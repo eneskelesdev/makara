@@ -67,6 +67,13 @@ public:
     // a time: a save or removal while another is running finishes at once with StoreFailed / false.
     [[nodiscard]] QFuture<SaveResult> saveAndTest(const OpenSubtitlesCredentials &details);
 
+    // Starts a session with the stored details (the client forgets it when the application ends, T-039).
+    [[nodiscard]] QFuture<OpenSubtitlesClient::Result<OpenSubtitlesAccount>> signIn();
+    // Today's downloads as last told by the service in this session; nullopt: not signed in yet.
+    [[nodiscard]] std::optional<OpenSubtitlesAccount> quota() const { return m_quota; }
+    // What the answer to a download said.
+    void setRemainingDownloads(std::optional<int> remaining);
+
     // Deletes all three details and ends the session. False if the store could not delete every one; they can then be
     // removed again.
     [[nodiscard]] QFuture<bool> remove();
@@ -86,10 +93,12 @@ private:
     void storeVerified(const OpenSubtitlesCredentials &details, std::function<void(bool)> done);
     void setStored(const OpenSubtitlesCredentials &details);
     void setLoaded();
+    void endSession();
 
     SecretStore &m_store;
     OpenSubtitlesClient &m_client;
     OpenSubtitlesCredentials m_stored;
+    std::optional<OpenSubtitlesAccount> m_quota;
     bool m_loaded = false;
     bool m_busy = false;
     // Incremented by every change; a load() that started earlier does not overwrite it.

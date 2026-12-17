@@ -904,6 +904,14 @@ makara_add_test(NAME tst_opensubtitles_account
     LIBS makara_services makara_test_servers makara_test_fakes
 )
 makara_add_qml_test(NAME tst_SubtitlesSection QML_FILE qml/tst_SubtitlesSection.qml)
+# T-039: subtitles from OpenSubtitles in the player.
+makara_add_test(NAME tst_subtitle_result_sort SOURCES unit/tst_subtitle_result_sort.cpp LABELS unit LIBS makara_services)
+makara_add_test(NAME tst_online_subtitle_service
+    SOURCES integration/tst_online_subtitle_service.cpp
+    LABELS integration
+    LIBS makara_services makara_test_servers makara_test_fakes
+)
+makara_add_qml_test(NAME tst_OnlineSubtitlePanel QML_FILE qml/tst_OnlineSubtitlePanel.qml)
 # T-036: every screen, state and dialog in Turkish and English at 1024 x 640: nothing cut off, every text switches.
 makara_add_qml_test(NAME tst_LayoutAudit QML_FILE qml/tst_LayoutAudit.qml)
 # T-019 QA: scan / match signals reload in place, sort kept over reloads, open() follows the sorted row, removed folder.

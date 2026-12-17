@@ -151,6 +151,8 @@ add_library(makara_services STATIC
     player/ExternalSubtitleService.h
     player/DiskLossWatch.cpp
     player/DiskLossWatch.h
+    player/OnlineSubtitleService.cpp
+    player/OnlineSubtitleService.h
     player/PlaybackSession.cpp
     player/PlaybackSession.h
     player/PlayerController.cpp
@@ -197,6 +199,8 @@ add_library(makara_services STATIC
     ui/Router.h
     ui/SeriesDetailModel.cpp
     ui/SeriesDetailModel.h
+    ui/SubtitleSearchModel.cpp
+    ui/SubtitleSearchModel.h
     ui/SubtitleSettingsViewModel.cpp
     ui/SubtitleSettingsViewModel.h
     ui/TmdbSettingsViewModel.cpp

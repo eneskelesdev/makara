@@ -12,7 +12,7 @@ FocusScope {
     property bool open: false
     // "subs" | "audio"
     property string tab: "subs"
-    // Online search (OpenSubtitles) comes with T-039.
+    // "Search online" (OnlineSubtitlePanel) is offered.
     property bool onlineSearchAvailable: false
     readonly property bool typing: delay.typing
 

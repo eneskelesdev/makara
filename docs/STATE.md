@@ -2,7 +2,7 @@
 
 ```yaml
 phase: build             # idea | research | product | design | architecture | build | done
-status: in_progress      # in_progress | awaiting_approval | needs_revision | approved
+status: awaiting_approval # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
 current_batch: 9         # build aşamasında: 1, 2, ...
 ```
@@ -28,7 +28,7 @@ current_batch: 9         # build aşamasında: 1, 2, ...
 | 6 | T-026, T-027, T-028 | approved (3/3 done), main'e merge edildi | batch-06 | — |
 | 7 | T-029, T-053, T-030, T-031 | approved (4/4 done), main'e merge edildi | batch-07 | — |
 | 8 | T-032, T-033, T-034, T-035, T-036, T-050 | approved (6/6 done), main'e merge edildi | batch-08 | — |
-| 9 | T-037, T-038, T-039 | in_progress (2/3 done) | batch-09 | — |
+| 9 | T-037, T-038, T-039 | awaiting_approval (3/3 done) | batch-09 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -36,7 +36,7 @@ current_batch: 9         # build aşamasında: 1, 2, ...
 
 ## Devam notu (oturum kesilirse buradan devam et)
 
-Son güncelleme: 2026-12-16. `batch-09` dalı (main'den, batch-08 merge'ünden sonra).
+Son güncelleme: 2026-12-17. `batch-09` dalı (main'den, batch-08 merge'ünden sonra).
 
 - **Durum:** G5 Batch 3 onaylandı, main'e merge edildi (9f3fba3). Batch 4 başladı: sıra T-051 → T-017 → T-018 → T-019 → T-020 → T-021.
 - **T-051 done** (QA PASS 98/98, review APPROVE, 2 minor + 1 nit; şema v3 `parser_version`, ilk açılışta Online klasörler bir kez yeniden ayrıştırılır; not T-030'a aktarıldı; `04-architecture.md` şema v3 senkronu batch sonunda).
@@ -79,6 +79,9 @@ Son güncelleme: 2026-12-16. `batch-09` dalı (main'den, batch-08 merge'ünden s
   API şeması resmi belgeden doğrulanamadı (site kapalıydı), gerçek hesapla denenecek.
 - **T-038 done** (2026-12-16; 147 test, lint temiz; Ayarlar > Altyazılar: OpenSubtitles hesabı ve altyazı dil sırası). Kullanıcının elle
   bakacağı: gerçek hesapla giriş, yanlış şifre, yanlış API anahtarı, yeniden açılışta hesabın durması. Sıradaki: T-039.
+- **T-039 done** (2026-12-17; 150 test geçti, lint temiz; oynatıcıda internetten altyazı arama ve indirme). **Batch 9 bitti, kullanıcı
+  onayı bekleniyor** (onaydan sonra main'e merge, sonra batch 10: T-040). Kullanıcının elle bakacağı: gerçek hesapla altyazısız
+  bir filmde Türkçe altyazı ara ve indir; kalan hak azalmalı, altyazı doğru görünmeli.
 - **Öneri:** duvar saati eşikli testlerin sağlamlaştırılması ayrı bir iş olarak duruyor.
 - **Kullanıcı kararları (2026-12-10) görev olarak açıldı:** T-049 ("Anahtarı kaldır" + `~/.config/makara` 0700, Batch 3
   sonu; done), T-050 (kalıcı olmayan konum uyarısı, Batch 8).
