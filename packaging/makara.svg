@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The wordmark's reel (qml/components/Wordmark.qml, 3x) on the app's surface color; colors from docs/design/tokens.css:
+     color-bg-surface, color-accent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#151922"/>
+  <circle cx="64" cy="64" r="34.5" fill="none" stroke="#F4B860" stroke-width="9"/>
+  <circle cx="64" cy="64" r="24" fill="#F4B860"/>
+</svg>

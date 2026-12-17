@@ -39,6 +39,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationDomain(AppInfo::kOrganizationDomain.toString());
     QGuiApplication::setApplicationName(AppInfo::kExecutableName.toString());
     QGuiApplication::setApplicationDisplayName(AppInfo::kName.toString());
+    // The Wayland app id: GNOME finds the icon and the name through packaging/makara.desktop.
+    QGuiApplication::setDesktopFileName(AppInfo::kExecutableName.toString());
     QGuiApplication::setApplicationVersion(AppInfo::kVersion.toString());
 
     const auto options = parseCommandLine(QGuiApplication::arguments());

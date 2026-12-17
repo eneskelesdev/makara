@@ -54,6 +54,7 @@ i18n/          makara_en.ts, makara_tr.ts (ID tabanlı)
 assets/        icons/ (Lucide, ISC), tmdb/
 tests/         unit/, integration/, qml/, support/ (sahteler), fixtures/
 tools/         lint.sh, format.sh, make_fixtures.sh, run-nvidia.sh, i18n_import.py, i18n_check.py
+packaging/     makara.desktop, makara.svg (cmake --install)
 docs/          pipeline dokümanları
 ```
 
@@ -63,6 +64,7 @@ docs/          pipeline dokümanları
 | Yapılandır | `cmake --preset dev` (çıktı: `build/dev`) |
 | Derle | `cmake --build --preset dev` |
 | Çalıştır | `./build/dev/makara [video-dosyası]` |
+| Kullanıcıya kur (GNOME menüsü) | `cmake --preset release && cmake --build --preset release --target makara && cmake --install build/release --prefix ~/.local` |
 | NVIDIA'da çalıştır (PRIME offload) | `tools/run-nvidia.sh ./build/dev/makara [video]` |
 | hwdec'i zorla | `./build/dev/makara --hwdec=nvdec <video>` ya da `MAKARA_HWDEC=vaapi ./build/dev/makara <video>` |
 | Teşhis ölçümü | `./build/dev/makara --diag-run=60 <video>` (JSON'u stdout'a yazar, çıkar) |
