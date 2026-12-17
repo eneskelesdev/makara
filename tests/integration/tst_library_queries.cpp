@@ -396,7 +396,7 @@ private slots:
         QCOMPARE(model->rowCount(), 0);
     }
 
-    // Genre and search grids are filled by T-040 / T-041; until then they are empty.
+    // Nothing in the genre (T-040: tst_genre_shelves); the search grid is empty until T-041.
     void genreAndSearchModesAreEmptyForNow()
     {
         movie(u"Alien"_s, 1979);

@@ -28,13 +28,15 @@ class ScanService;
 //
 // Follows the library like Home: folders added / removed / changed, scan batches written, files matched. Several
 // changes in one event loop turn cause one in-place reload of every filled model (Options::refreshDelayMs; positions
-// and focus are kept, GridModel::reload). Genre (T-040) and search (T-041) grids are not here yet. Main thread only.
+// and focus are kept, GridModel::reload). The search grid (T-041) is not here yet. Main thread only.
 class BrowseViewModel : public QObject
 {
     Q_OBJECT
 
     Q_PROPERTY(GridModel *movies READ movies NOTIFY modelsChanged FINAL)
     Q_PROPERTY(GridModel *series READ series NOTIFY modelsChanged FINAL)
+    Q_PROPERTY(GridModel *genre READ genre NOTIFY modelsChanged FINAL)
+    Q_PROPERTY(QString genreName READ genreName NOTIFY genreNameChanged FINAL)
 
 public:
     struct Options
@@ -54,12 +56,17 @@ public:
 
     [[nodiscard]] GridModel *movies() const { return m_movies; }
     [[nodiscard]] GridModel *series() const { return m_series; }
+    [[nodiscard]] GridModel *genre() const { return m_genre; }
+    // Name of the genre loaded last, in the interface language.
+    [[nodiscard]] QString genreName() const { return m_genreName; }
 
-    // The grid of a page mode: "movies" | "series" (nullptr until filled); nullptr for any other mode ("genre",
-    // "search": later tasks).
+    // The grid of a page mode: "movies" | "series" | "genre" (nullptr until filled); nullptr for any other mode
+    // ("search": T-041).
     Q_INVOKABLE [[nodiscard]] GridModel *model(const QString &mode) const;
-    // Fills the mode's grid (queued) unless it is filled already or a fill is pending. false for an unknown mode.
-    Q_INVOKABLE bool load(const QString &mode);
+    // Fills the mode's grid (queued) unless it is filled already or a fill is pending. `argument`: the genre's TMDB id
+    // for "genre"; that grid is shared by all genres and changes to it at once when it is filled. false for an unknown
+    // mode or genre argument.
+    Q_INVOKABLE bool load(const QString &mode, const QString &argument = {});
     // Opens the detail page of the poster at `row` of the mode's grid. false for a pending item (no detail page yet),
     // a row out of range or an unknown mode.
     Q_INVOKABLE bool open(const QString &mode, int row);
@@ -72,9 +79,11 @@ public:
 
 signals:
     void modelsChanged();
+    void genreNameChanged();
 
 private:
     void fill(const QString &mode);
+    void readGenreName();
 
     Database &m_database;
     FolderService &m_folders;
@@ -83,6 +92,9 @@ private:
     Options m_options;
     GridModel *m_movies = nullptr;
     GridModel *m_series = nullptr;
+    GridModel *m_genre = nullptr;
+    int m_genreId = 0;
+    QString m_genreName;
     QTimer m_refreshTimer;
     QStringList m_pendingFills;
 };

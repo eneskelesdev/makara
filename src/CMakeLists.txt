@@ -179,6 +179,8 @@ add_library(makara_services STATIC
     ui/EpisodeListModel.h
     ui/FolderListModel.cpp
     ui/FolderListModel.h
+    ui/GenreShelvesModel.cpp
+    ui/GenreShelvesModel.h
     ui/GridModel.cpp
     ui/GridModel.h
     ui/HomeViewModel.cpp

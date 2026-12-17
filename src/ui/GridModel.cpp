@@ -180,7 +180,8 @@ std::expected<QList<GridItem>, Error> GridModel::query() const
         return LibraryQueries(m_database).gridItems(ShelfItem::Kind::Movie);
     case Mode::Series:
         return LibraryQueries(m_database).gridItems(ShelfItem::Kind::Series);
-    case Mode::Genre:  // T-040
+    case Mode::Genre:
+        return LibraryQueries(m_database).genreItems(m_genreId);
     case Mode::Search: // T-041
         break;
     }

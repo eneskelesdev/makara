@@ -47,6 +47,16 @@ struct GridItem
     friend bool operator==(const GridItem &, const GridItem &) = default;
 };
 
+// A genre shelf of Home (US-028): its newest items.
+struct GenreShelf
+{
+    int genreId = 0;   // TMDB genre id (movies and series share ids)
+    QString name;      // in the interface language
+    int itemCount = 0; // all items of the genre, not only `items`
+    QList<ShelfItem> items;
+    friend bool operator==(const GenreShelf &, const GenreShelf &) = default;
+};
+
 // A file to play for a shelf item (value type).
 struct PlayableFile
 {
@@ -198,6 +208,13 @@ public:
     // Every movie (kind Movie) or every series (kind Series) of the library, matched and pending, unordered (the
     // models sort with the interface language's collation).
     [[nodiscard]] std::expected<QList<GridItem>, Error> gridItems(ShelfItem::Kind kind) const;
+    // Genres of matched movies and series together (pending items have none). genreShelves(): the genres with at least
+    // `minItems` items, most items first (ties by name), each with its `limitItems` newest items. genreItems(): every
+    // item of a genre, unordered. genreName(): empty for an unknown id.
+    [[nodiscard]] std::expected<QList<GenreShelf>, Error> genreShelves(int limitShelves = 8, int limitItems = 20,
+                                                                       int minItems = 3) const;
+    [[nodiscard]] std::expected<QList<GridItem>, Error> genreItems(int genreId) const;
+    [[nodiscard]] std::expected<QString, Error> genreName(int genreId) const;
     // nullopt if there is no such movie / series.
     // `preferredFolders`: folders whose files are played first (the online ones).
     [[nodiscard]] std::expected<std::optional<MovieDetail>, Error>

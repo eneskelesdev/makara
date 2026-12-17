@@ -331,8 +331,12 @@ Item {
 
         function test_home() {
             fillLibrary();
+            const third = TestEnv.addShelfItem(testCase.archive, "movie", "Zzfilm", 2001, 50);
+            verify(TestEnv.sql("INSERT INTO movie_genres (movie_id, genre_id) VALUES (" + third + ", 18)"));
+            TestEnv.refreshLibrary();
             audit("home");
             const home = current();
+            compare(home.genreShelves.count, 1);
             home.flickable.contentY = home.flickable.contentHeight - home.flickable.height;
             audit("home, shelves");
             home.flickable.contentY = 0;
@@ -390,6 +394,10 @@ Item {
                 keyClick(Qt.Key_Escape);
                 tryVerify(() => collect(T.Overlay.overlay, []).length === 0);
             }
+            verify(TestEnv.sql("UPDATE genres SET name = '" + root.longTitle + "' WHERE tmdb_id = 18"));
+            verify(Router.openBrowse("genre", "18"));
+            audit("genre");
+            verify(TestEnv.sql("UPDATE genres SET name = 'Zzdram' WHERE tmdb_id = 18"));
             unplug();
             verify(Router.openBrowse("movies"));
             audit("movies, offline");

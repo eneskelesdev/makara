@@ -149,10 +149,21 @@ private slots:
         QVERIFY2(elapsed <= kContinueBudgetMs, qPrintable(u"took %1 ms"_s.arg(elapsed)));
     }
 
-    // Every shelf model of Home that exists so far ("Continue watching", "Recently added" + the item count; T-040 adds
-    // its own).
+    // Every shelf model of Home that exists so far ("Continue watching", "Recently added" + the item count, genre
+    // shelves: three genres per item).
     void homeShelvesFill()
     {
+        for (const QString &sql : {
+                 u"INSERT INTO genres (tmdb_id, name) WITH RECURSIVE g(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM g"
+                 " WHERE i < 20) SELECT i, 'Genre ' || i FROM g"_s,
+                 u"INSERT INTO movie_genres (movie_id, genre_id) SELECT id, (id + o.k) % 20 + 1 FROM movies,"
+                 " (SELECT 0 AS k UNION SELECT 3 UNION SELECT 7) o"_s,
+                 u"INSERT INTO series_genres (series_id, genre_id) SELECT id, (id + o.k) % 20 + 1 FROM series,"
+                 " (SELECT 0 AS k UNION SELECT 3 UNION SELECT 7) o"_s,
+             }) {
+            const auto done = m_context->database().execute(sql);
+            QVERIFY2(done.has_value(), done ? "" : qPrintable(done.error().detail));
+        }
         qint64 elapsed = -1;
         for (int run = 0; run < 2; ++run) {
             QElapsedTimer timer;
@@ -162,6 +173,7 @@ private slots:
                                HomeViewModel::Options{});
             elapsed = timer.elapsed();
             QCOMPARE(home.recentModel()->rowCount(), 20);
+            QCOMPARE(home.genreShelves()->rowCount(), 8);
             QCOMPARE(home.itemCount(), kMovies + kSeries);
         }
         report("Home shelves", elapsed, kHomeTargetMs, kHomeBudgetMs);

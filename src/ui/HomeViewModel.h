@@ -5,6 +5,7 @@
 #include "library/ScanService.h" // ScanState (property type)
 #include "ui/BannerModel.h"      // complete types for the model properties
 #include "ui/ContinueShelfModel.h"
+#include "ui/GenreShelvesModel.h"
 #include "ui/RecentShelfModel.h"
 
 #include <QObject>
@@ -59,7 +60,7 @@ public:
 };
 
 // View-model of Home (S-01 setup / S-02; US-002, US-003, US-004, US-005). QML singleton `Library`
-// (qml/registration/UiRegistration.h); T-017 adds the other shelves and grids.
+// (qml/registration/UiRegistration.h).
 //
 //   mode: "setup"     no shelf item and no first scan running: the setup screen (TMDB step, "Add library folder")
 //         "preparing" the first scan of an empty library is running: progress card + the shelf filling up
@@ -67,6 +68,7 @@ public:
 //   homeHero: the item watched last ("Continue watching"), without one the first "Recently added" item
 //   continueModel: "Continue watching", 20 cards (LibraryQueries::continueWatching)
 //   recentModel: "Recently added", 20 items (LibraryQueries::recentlyAdded)
+//   genreShelves: the 8 genres with the most items (3 at least), 20 items each (LibraryQueries::genreShelves)
 //   banners: notices about disks that are not connected or share their ID (BannerModel)
 //   scanState / scanning: the library scan (ScanService), for the progress card and the top bar's pill
 //   itemCount: shelf items in the library ("N items added so far")
@@ -89,6 +91,7 @@ class HomeViewModel : public QObject
     Q_PROPERTY(BannerModel *banners READ banners CONSTANT FINAL)
     Q_PROPERTY(ContinueShelfModel *continueModel READ continueModel CONSTANT FINAL)
     Q_PROPERTY(RecentShelfModel *recentModel READ recentModel CONSTANT FINAL)
+    Q_PROPERTY(GenreShelvesModel *genreShelves READ genreShelves CONSTANT FINAL)
 
 public:
     struct Options
@@ -118,6 +121,7 @@ public:
     [[nodiscard]] BannerModel *banners() const { return m_banners; }
     [[nodiscard]] ContinueShelfModel *continueModel() const { return m_continue; }
     [[nodiscard]] RecentShelfModel *recentModel() const { return m_recent; }
+    [[nodiscard]] GenreShelvesModel *genreShelves() const { return m_genres; }
 
     // Reloads the shelf, hero and item count now (a scheduled reload is dropped).
     void refresh();
@@ -128,6 +132,9 @@ public:
     // Opens the detail page of a "Recently added" poster (Router.openMovie / openSeries). false for a pending item
     // (no detail page yet) or a row out of range.
     Q_INVOKABLE bool openRecent(int row);
+    // The same for a poster of a genre shelf; openGenre(): the grid with everything of the genre.
+    Q_INVOKABLE bool openGenreItem(int genreId, int row);
+    Q_INVOKABLE bool openGenre(int genreId);
     // A "Continue watching" card: plays without asking, a half-watched file from its saved position, the next episode
     // from the beginning. false if the row or its folder is gone.
     Q_INVOKABLE bool playContinue(int row);
@@ -166,6 +173,7 @@ private:
     BannerModel *m_banners;
     ContinueShelfModel *m_continue;
     RecentShelfModel *m_recent;
+    GenreShelvesModel *m_genres;
     QTimer m_refreshTimer;
     HomeHero m_hero;
     int m_itemCount = 0;

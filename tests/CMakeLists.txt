@@ -836,6 +836,14 @@ makara_add_qml_test(NAME tst_BrowsePerf QML_FILE qml/tst_BrowsePerf.qml LABELS p
 # filled, sort resets and survives Back, sort menu keyboard, Esc / Shift+Tab, accessible names, delegate reuse, offline
 # series, fit at 1024 x 640 in TR / EN.
 makara_add_qml_test(NAME tst_BrowsePageQa QML_FILE qml/tst_BrowsePageQa.qml)
+# T-040: genre shelves (3 items at least, 8 x 20, order), their models over refreshes, the genre grid.
+makara_add_test(NAME tst_genre_shelves
+    SOURCES integration/tst_genre_shelves.cpp
+    LABELS integration
+    LIBS makara_test_fakes makara_app
+)
+target_compile_options(tst_genre_shelves PRIVATE -Wno-missing-field-initializers)
+makara_add_qml_test(NAME tst_GenreShelves QML_FILE qml/tst_GenreShelves.qml)
 # T-020: movie details in the shell: facts, resume / start over / play, menu, offline, long titles, Back.
 makara_add_qml_test(NAME tst_MovieDetailPage QML_FILE qml/tst_MovieDetailPage.qml)
 # T-021: series details: next episode, rows, season selector, resume choice, menus, keyboard, offline, long texts.

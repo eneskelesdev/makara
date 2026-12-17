@@ -5,6 +5,7 @@
 #include "library/ContinueWatching.h"
 #include "repositories/SqlValues.h"
 
+#include <QCollator>
 #include <QSet>
 #include <QSqlQuery>
 #include <QStringView>
@@ -69,18 +70,37 @@ const QString kItemsCte = QStringLiteral(
 #undef MAKARA_ITEM_AGGREGATES
 
 // Columns of readItem() / readGridItem().
-const QString kItemsSelect =
-    kItemsCte + QStringLiteral("SELECT i.kind, i.item_id, i.group_key, i.added, i.last_id,"
-                               " COALESCE(m.title, s.title, i.title), COALESCE(m.year, s.first_air_year, i.year),"
-                               " COALESCE(m.overview, s.overview), COALESCE(m.poster_file, s.poster_file),"
-                               " COALESCE(m.backdrop_file, s.backdrop_file),"
-                               " i.folders, i.any_watched, i.all_watched, i.watched_count, i.file_count, i.progress"
-                               " FROM items i"
-                               " LEFT JOIN movies m ON i.kind = 0 AND m.id = i.item_id"
-                               " LEFT JOIN series s ON i.kind = 1 AND s.id = i.item_id ");
+#define MAKARA_ITEM_COLUMNS                                                                                            \
+    "SELECT i.kind, i.item_id, i.group_key, i.added, i.last_id,"                                                       \
+    " COALESCE(m.title, s.title, i.title), COALESCE(m.year, s.first_air_year, i.year),"                                \
+    " COALESCE(m.overview, s.overview), COALESCE(m.poster_file, s.poster_file),"                                       \
+    " COALESCE(m.backdrop_file, s.backdrop_file),"                                                                     \
+    " i.folders, i.any_watched, i.all_watched, i.watched_count, i.file_count, i.progress"
+#define MAKARA_ITEM_JOINS                                                                                              \
+    " LEFT JOIN movies m ON i.kind = 0 AND m.id = i.item_id LEFT JOIN series s ON i.kind = 1 AND s.id = i.item_id "
+
+const QString kItemsSelect = kItemsCte + QStringLiteral(MAKARA_ITEM_COLUMNS " FROM items i" MAKARA_ITEM_JOINS);
 
 const QString kRecentSql = kItemsSelect + QStringLiteral("ORDER BY i.added DESC, i.last_id DESC LIMIT ?");
 const QString kGridSql = kItemsSelect + QStringLiteral("WHERE i.kind IN (?, ?)");
+const QString kGenreGridSql =
+    kItemsSelect +
+    QStringLiteral("WHERE (i.kind = 0 AND i.item_id IN (SELECT movie_id FROM movie_genres WHERE genre_id = ?))"
+                   " OR (i.kind = 1 AND i.item_id IN (SELECT series_id FROM series_genres WHERE genre_id = ?))");
+const QString kGenreNameSql = QStringLiteral("SELECT name FROM genres WHERE tmdb_id = ?");
+// The newest items of every genre with enough of them, and the genre's id, name and item count (columns 16 - 18).
+const QString kGenreShelvesSql =
+    kItemsCte +
+    QStringLiteral(", tagged AS (SELECT i.*, g.genre_id FROM items i JOIN movie_genres g ON g.movie_id = i.item_id"
+                   " WHERE i.kind = 0 UNION ALL SELECT i.*, g.genre_id FROM items i"
+                   " JOIN series_genres g ON g.series_id = i.item_id WHERE i.kind = 1),"
+                   " ranked AS (SELECT *, COUNT(*) OVER (PARTITION BY genre_id) AS genre_items,"
+                   " ROW_NUMBER() OVER (PARTITION BY genre_id ORDER BY added DESC, last_id DESC) AS place"
+                   " FROM tagged) " MAKARA_ITEM_COLUMNS ", i.genre_id, n.name, i.genre_items FROM ranked i"
+                   " JOIN genres n ON n.tmdb_id = i.genre_id" MAKARA_ITEM_JOINS
+                   "WHERE i.genre_items >= ? AND i.place <= ? ORDER BY i.genre_id, i.place");
+#undef MAKARA_ITEM_JOINS
+#undef MAKARA_ITEM_COLUMNS
 const QString kCountSql = kItemsCte + QStringLiteral("SELECT COUNT(*) FROM items");
 
 #define MAKARA_UNMATCHED "f.match_state = 'unmatched' AND f.presence = 'present'"
@@ -450,6 +470,55 @@ std::expected<QList<GridItem>, Error> LibraryQueries::gridItems(ShelfItem::Kind 
         items.append(readGridItem(*query));
     }
     return items;
+}
+
+std::expected<QList<GridItem>, Error> LibraryQueries::genreItems(int genreId) const
+{
+    auto query = run(m_database, kGenreGridSql, {genreId, genreId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    QList<GridItem> items;
+    while (query->next()) {
+        items.append(readGridItem(*query));
+    }
+    return items;
+}
+
+std::expected<QString, Error> LibraryQueries::genreName(int genreId) const
+{
+    auto query = run(m_database, kGenreNameSql, {genreId});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    return query->next() ? query->value(0).toString() : QString();
+}
+
+std::expected<QList<GenreShelf>, Error> LibraryQueries::genreShelves(int limitShelves, int limitItems,
+                                                                     int minItems) const
+{
+    auto query = run(m_database, kGenreShelvesSql, {minItems, limitItems});
+    if (!query) {
+        return std::unexpected(query.error());
+    }
+    QList<GenreShelf> shelves;
+    while (query->next()) {
+        const int genreId = query->value(16).toInt();
+        if (shelves.isEmpty() || shelves.constLast().genreId != genreId) {
+            shelves.append({.genreId = genreId,
+                            .name = query->value(17).toString(),
+                            .itemCount = query->value(18).toInt(),
+                            .items = {}});
+        }
+        shelves.last().items.append(readItem(*query));
+    }
+    // Names by the interface language (LanguageManager sets the default locale).
+    const QCollator collator{QLocale()};
+    std::ranges::stable_sort(shelves, [&collator](const GenreShelf &a, const GenreShelf &b) {
+        return a.itemCount != b.itemCount ? a.itemCount > b.itemCount : collator.compare(a.name, b.name) < 0;
+    });
+    shelves.resize(std::clamp<qsizetype>(limitShelves, 0, shelves.size()));
+    return shelves;
 }
 
 std::expected<std::optional<MovieDetail>, Error>

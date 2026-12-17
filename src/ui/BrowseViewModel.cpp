@@ -13,7 +13,7 @@ namespace {
 
 bool isGridMode(const QString &mode)
 {
-    return mode == "movies"_L1 || mode == "series"_L1;
+    return mode == "movies"_L1 || mode == "series"_L1 || mode == "genre"_L1;
 }
 
 } // namespace
@@ -48,13 +48,28 @@ GridModel *BrowseViewModel::model(const QString &mode) const
     if (mode == "series"_L1) {
         return m_series;
     }
+    if (mode == "genre"_L1) {
+        return m_genre;
+    }
     return nullptr;
 }
 
-bool BrowseViewModel::load(const QString &mode)
+bool BrowseViewModel::load(const QString &mode, const QString &argument)
 {
     if (!isGridMode(mode)) {
         return false;
+    }
+    if (mode == "genre"_L1) {
+        const int genreId = argument.toInt();
+        if (genreId <= 0) {
+            qCWarning(lcUi) << "browse: not a genre id:" << argument;
+            return false;
+        }
+        m_genreId = genreId;
+        readGenreName();
+        if (m_genre) {
+            m_genre->setGenreId(genreId);
+        }
     }
     if (model(mode) || m_pendingFills.contains(mode)) {
         return true;
@@ -73,6 +88,10 @@ void BrowseViewModel::fill(const QString &mode)
     if (mode == "series"_L1) {
         grid->setMode(GridModel::Mode::Series); // fills the rows
         m_series = grid;
+    } else if (mode == "genre"_L1) {
+        grid->setGenreId(m_genreId);
+        grid->setMode(GridModel::Mode::Genre);
+        m_genre = grid;
     } else {
         if (!grid->reload()) {
             qCWarning(lcUi) << "browse: the movie grid stays empty";
@@ -104,10 +123,25 @@ void BrowseViewModel::refresh()
 {
     m_refreshTimer.stop();
     // A grid that was never shown is filled when its page asks (load()).
-    for (GridModel *grid : {m_movies, m_series}) {
+    for (GridModel *grid : {m_movies, m_series, m_genre}) {
         if (grid) {
             grid->reload();
         }
+    }
+    readGenreName(); // in another language after a metadata refresh
+}
+
+void BrowseViewModel::readGenreName()
+{
+    if (m_genreId == 0) {
+        return;
+    }
+    const auto name = LibraryQueries(m_database).genreName(m_genreId);
+    if (!name) {
+        qCWarning(lcUi) << "browse: cannot read the genre:" << name.error().detail;
+    } else if (*name != m_genreName) {
+        m_genreName = *name;
+        emit genreNameChanged();
     }
 }
 
