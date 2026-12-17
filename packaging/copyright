@@ -1,0 +1,25 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Makara
+Source: https://github.com/eneskelesdev/makara
+
+Files: *
+Copyright: 2026 eneskelesdev
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ .
+ The full text is in /usr/share/common-licenses/GPL-3 and in the LICENSE file next to this one.
+
+Files: assets/icons/*
+Copyright: Lucide contributors
+License: ISC
+ The full text is in the LICENSE-lucide.txt file next to this one.
+
+Files: assets/tmdb/tmdb-logo.svg
+Copyright: The Movie Database (TMDB)
+License: TMDB-terms
+ Used for attribution under TMDB's terms of use; see THIRD_PARTY.md.

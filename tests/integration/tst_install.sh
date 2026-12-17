@@ -16,6 +16,7 @@ share/applications/makara.desktop
 share/doc/makara/LICENSE
 share/doc/makara/LICENSE-lucide.txt
 share/doc/makara/THIRD_PARTY.md
+share/doc/makara/copyright
 share/icons/hicolor/scalable/apps/makara.svg"
 actual=$(cd "$prefix" && find . -type f -printf '%P\n' | LC_ALL=C sort)
 if [[ "$actual" != "$expected" ]]; then

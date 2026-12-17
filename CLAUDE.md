@@ -67,6 +67,7 @@ docs/          pipeline dokümanları
 | Kullanıcıya kur (GNOME menüsü) | `cmake --preset release && cmake --build --preset release --target makara && cmake --install build/release --prefix ~/.local` |
 | NVIDIA'da çalıştır (PRIME offload) | `tools/run-nvidia.sh ./build/dev/makara [video]` |
 | hwdec'i zorla | `./build/dev/makara --hwdec=nvdec <video>` ya da `MAKARA_HWDEC=vaapi ./build/dev/makara <video>` |
+| Ubuntu paketi (.deb) | `cmake --preset release -DMAKARA_BUILD_TESTS=OFF && cmake --build --preset release && cpack --preset deb` (çıktı: `build/release/packages/`) |
 | Teşhis ölçümü | `./build/dev/makara --diag-run=60 <video>` (JSON'u stdout'a yazar, çıkar) |
 | İzole profil ile çalıştır | `MAKARA_DATA_DIR=/tmp/mk/data MAKARA_CONFIG_DIR=/tmp/mk/conf ./build/dev/makara` |
 | Sahte TMDB/OpenSubtitles ile dene | `./build/dev/tests/fake_services --port 8099 &` sonra `MAKARA_TMDB_BASE_URL=http://127.0.0.1:8099/tmdb/3 MAKARA_TMDB_IMAGE_BASE_URL=http://127.0.0.1:8099/tmdb-img/ MAKARA_OPENSUBTITLES_BASE_URL=http://127.0.0.1:8100/api/v1 MAKARA_TMDB_API_KEY=test-key-0000 ./build/dev/makara` |

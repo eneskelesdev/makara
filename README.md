@@ -35,7 +35,21 @@ Qt 6.10, libmpv 0.41 and MpvQt 1.1, but this has not been tried.
 
 ## Install
 
-There are no ready-made packages yet, so you build it yourself. First install the dependencies:
+### Ubuntu package
+
+1. Download `makara_0.1.0_amd64.deb` from the [Releases](https://github.com/eneskelesdev/makara/releases) page. It is for
+   Ubuntu 26.04 on 64-bit Intel and AMD computers.
+2. In the folder you downloaded it to, run this. It also installs what Makara needs:
+
+```bash
+sudo apt install ./makara_0.1.0_amd64.deb
+```
+
+Makara now appears in your applications menu. To remove it, run `sudo apt remove makara`.
+
+### From source
+
+Install the dependencies:
 
 ```bash
 sudo apt install \
@@ -58,11 +72,11 @@ cmake --build --preset release
 cmake --install build/release --prefix ~/.local
 ```
 
-Makara now appears in your applications menu. If it does not, log out and back in.
+If Makara does not appear in your applications menu, log out and back in. To remove it, delete
+`~/.local/bin/makara`, `~/.local/share/applications/makara.desktop`,
+`~/.local/share/icons/hicolor/scalable/apps/makara.svg` and `~/.local/share/doc/makara`.
 
-To remove it, delete `~/.local/bin/makara`, `~/.local/share/applications/makara.desktop`,
-`~/.local/share/icons/hicolor/scalable/apps/makara.svg` and `~/.local/share/doc/makara`. Your library data is in
-`~/.local/share/makara`.
+Removing the app keeps your library data, which is in `~/.local/share/makara`.
 
 ## Getting started
 

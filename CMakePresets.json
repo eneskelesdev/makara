@@ -64,5 +64,8 @@
             }
         },
         { "name": "release", "inherits": "base", "configurePreset": "release" }
+    ],
+    "packagePresets": [
+        { "name": "deb", "configurePreset": "release", "generators": ["DEB"] }
     ]
 }

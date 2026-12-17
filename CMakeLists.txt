@@ -83,7 +83,9 @@ install(TARGETS makara RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(FILES packaging/makara.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 install(FILES packaging/makara.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
 # Settings > About says that the license texts come with the app.
-install(FILES LICENSE THIRD_PARTY.md assets/icons/LICENSE-lucide.txt DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+install(FILES LICENSE THIRD_PARTY.md assets/icons/LICENSE-lucide.txt packaging/copyright
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+include(packaging/deb.cmake)
 
 # ---------------------------------------------------------------------------------------------------- Translations
 # ID-based translations (ADR-008): i18n/makara_<lang>.ts -> :/i18n/makara_<lang>.qm, embedded in makara_qml.
