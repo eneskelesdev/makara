@@ -19,7 +19,7 @@ private slots:
     void versionComesFromCMakeProject()
     {
         QCOMPARE(AppInfo::kVersion, QLatin1StringView(MAKARA_EXPECTED_VERSION));
-        QCOMPARE(AppInfo::kVersion, QLatin1StringView("0.1.0"));
+        QCOMPARE(AppInfo::kVersion, QLatin1StringView("0.1.1"));
     }
 };
 

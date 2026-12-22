@@ -37,12 +37,12 @@ Qt 6.10, libmpv 0.41 and MpvQt 1.1, but this has not been tried.
 
 ### Ubuntu package
 
-1. Download `makara_0.1.0_amd64.deb` from the [Releases](https://github.com/eneskelesdev/makara/releases) page. It is for
+1. Download `makara_0.1.1_amd64.deb` from the [Releases](https://github.com/eneskelesdev/makara/releases) page. It is for
    Ubuntu 26.04 on 64-bit Intel and AMD computers.
 2. In the folder you downloaded it to, run this. It also installs what Makara needs:
 
 ```bash
-sudo apt install ./makara_0.1.0_amd64.deb
+sudo apt install ./makara_0.1.1_amd64.deb
 ```
 
 Makara now appears in your applications menu. To remove it, run `sudo apt remove makara`.

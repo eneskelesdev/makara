@@ -110,7 +110,7 @@ class BuildStructure(unittest.TestCase):
 
     def test_version_single_source(self):
         cmake = (SOURCE_DIR / "CMakeLists.txt").read_text()
-        self.assertRegex(cmake, r"project\(makara\s+VERSION 0\.1\.0")
+        self.assertRegex(cmake, r"project\(makara\s+VERSION 0\.1\.1")
         app_info = (SOURCE_DIR / "src" / "app" / "AppInfo.h").read_text()
         self.assertNotRegex(app_info, r"\d+\.\d+\.\d+", "version literal hard-coded in AppInfo.h")
 
