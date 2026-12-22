@@ -4,7 +4,7 @@
 phase: done              # idea | research | product | design | architecture | build | done
 status: approved         # in_progress | awaiting_approval | needs_revision | approved
 has_ui: yes              # yes | no | unknown (G2'de netleşir)
-current_batch: 11        # build aşamasında: 1, 2, ...
+current_batch: 12        # build aşamasında: 1, 2, ...
 ```
 
 ## Kapılar
@@ -31,6 +31,7 @@ current_batch: 11        # build aşamasında: 1, 2, ...
 | 9 | T-037, T-038, T-039 | approved (3/3 done), main'e merge edildi | batch-09 | — |
 | 10 | T-040, T-041, T-042 | approved (3/3 done), main'e merge edildi | batch-10 | — |
 | 11 | T-043, T-044, T-045 | approved (3/3 done), main'e merge edildi | batch-11 | — |
+| 12 | T-054 | done (1/1), onay ve merge bekliyor | batch-12 | — |
 
 ## Açık sorular (kullanıcı için)
 
@@ -81,6 +82,7 @@ Son güncelleme: 2026-12-17. `batch-09` dalı (main'den, batch-08 merge'ünden s
   API şeması resmi belgeden doğrulanamadı (site kapalıydı), gerçek hesapla denenecek.
 - **T-038 done** (2026-12-16; 147 test, lint temiz; Ayarlar > Altyazılar: OpenSubtitles hesabı ve altyazı dil sırası). Kullanıcının elle
   bakacağı: gerçek hesapla giriş, yanlış şifre, yanlış API anahtarı, yeniden açılışta hesabın durması. Sıradaki: T-039.
+- **T-054 done** (2026-12-22; `batch-12`; "İzlemeye devam et" kartında "…" menüsü, kaldırma onayı). Açık görev yok.
 - **T-045 done** (2026-12-17; 161 test geçti, lint temiz; `.desktop`, ikon, `cmake --install`). **Batch 11 onaylandı,
   main'e merge edildi**; planlanan son batch'ti, açık görev yok. Kullanıcının elle bakacakları: menüden açılış ve "Birlikte aç",
   gerçek dizide sonraki bölüme geçiş, pencereye video/altyazı sürüklemek.

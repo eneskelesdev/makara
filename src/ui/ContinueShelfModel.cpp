@@ -26,6 +26,8 @@ QVariant ContinueShelfModel::data(const QModelIndex &index, int role) const
     switch (role) {
     case KeyRole:
         return keyOf(item);
+    case SeriesRole:
+        return item.kind == ShelfItem::Kind::Series;
     case Qt::DisplayRole:
     case TitleRole:
         return item.title;
@@ -52,15 +54,11 @@ QVariant ContinueShelfModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> ContinueShelfModel::roleNames() const
 {
     return {
-        {KeyRole, "key"},
-        {TitleRole, "title"},
-        {ImageUrlRole, "imageUrl"},
-        {SeasonRole, "season"},
-        {EpisodeRole, "episode"},
-        {UpNextRole, "upNext"},
-        {MinutesLeftRole, "minutesLeft"},
-        {ProgressRole, "progress"},
-        {AvailableRole, "available"},
+        {KeyRole, "key"},           {SeriesRole, "series"},
+        {TitleRole, "title"},       {ImageUrlRole, "imageUrl"},
+        {SeasonRole, "season"},     {EpisodeRole, "episode"},
+        {UpNextRole, "upNext"},     {MinutesLeftRole, "minutesLeft"},
+        {ProgressRole, "progress"}, {AvailableRole, "available"},
     };
 }
 

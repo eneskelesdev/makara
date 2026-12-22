@@ -148,7 +148,7 @@ Tüm durumlar `s10-components.html` ve `s09-dialogs.html` içinde çizildi.
 | Arama alanı | boş (ipucu), odak (aksan kenar), değer var | Ctrl+F odaklar, Esc temizler ve önceki sayfaya döner (US-029). |
 | Şerit (banner) | bilgi, uyarı, hata; kapatılabilir / eylemli | Tam genişlik, 44 px asgari yükseklik. |
 | Poster | default, hover, focus, izlendi (yeşil onay), kısmen izlendi (alt ilerleme), bağlı değil, görsel yok (yer tutucu), eşleşme bekliyor, yükleniyor | Rafta başlık hover/odakta görünür; ızgarada posterin altında. |
-| Yatay kart (İzlemeye devam et) | default, hover (oynat ipucu), focus, bağlı değil, ilerleme | Alt satır: "S2 B5 · 18 dk kaldı" / "Sıradaki: S3 B1" / "52 dk kaldı". Sağ tık → bağlam menüsü (Detaylar, İzlendi olarak işaretle, Listeden kaldır). |
+| Yatay kart (İzlemeye devam et) | default, hover (oynat ipucu), focus, bağlı değil, ilerleme | Alt satır: "S2 B5 · 18 dk kaldı" / "Sıradaki: S3 B1" / "52 dk kaldı". Sağ üstte "…" butonu → menü (Detaylar, İzlendi olarak işaretle, Listeden kaldır; sonuncusu onay sorar). Sağ tık yok (T-054). |
 | Raf | default, ok butonları (hover/odakta görünür, uçta gizli), skeleton | |
 | Öne çıkan alan / detay başlığı | normal, çevrimdışı, yükleniyor | Scrim gradientleri; metin her zaman sol alt bölgede. |
 | Bölüm satırı | default, hover, sıradaki (sol aksan çizgi + "Sıradaki" rozeti), izlendi, ilerleme, çevrimdışı, menü açık | |
@@ -183,7 +183,7 @@ Göz atma ekranları (US-005, NFR-11): Tab / Shift+Tab bölgeler arasında (üst
 
 ### Göz atma
 - Raflar: kenar okları hover veya odakta görünür, raf başında/sonunda ilgili ok gizlenir. Yatay touchpad kaydırması ve Shift + tekerlek rafı kaydırır; düz dikey tekerlek sayfayı kaydırır (Açık soru 3).
-- Sağ tık / menü tuşu: İzlemeye devam et kartı (Detaylar, İzlendi olarak işaretle, Listeden kaldır), bölüm satırı ("…" butonu da aynı menüyü açar).
+- "…" butonu / menü tuşu: İzlemeye devam et kartı (Detaylar, İzlendi olarak işaretle, Listeden kaldır), bölüm satırı (burada sağ tık da aynı menüyü açar).
 - Öne çıkan alan belirlenimci (US-005); döngüsel slayt yok.
 - Kalınan yeri olan bölüme tıklanınca küçük seçim diyaloğu: "Devam et (00:28:40)" birincil, "Baştan başla" ikincil (US-008/US-016). Raftan veya öne çıkan alandan açılınca sormadan devam eder.
 

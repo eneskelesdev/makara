@@ -568,7 +568,7 @@ flowchart TD
   - [ ] Given bir dizinin bölümü izlendi işaretlendi ve diskte bir sonraki bölüm (aynı sezonda sonraki numara, yoksa sonraki sezonun ilk bölümü) var, when raf gösterilir, then dizi rafta sıradaki bölümü hedefleyen tek kart olarak görünür ("Sıradaki: S02 B06").
   - [ ] Given dizinin son bölümü izlendi, when raf gösterilir, then dizi raftan çıkar.
   - [ ] Given raf, when sıralanır, then son izlenme zamanına göre en yeni en solda olur; en fazla 20 kart gösterilir.
-  - [ ] Given kart bağlam menüsü, when "Listeden kaldır" seçilir, then kart raftan çıkar (film için konum silinir; dizi için dizi, yeni bir bölüm izlenene kadar rafta görünmez).
+  - [ ] Given kartın "…" menüsü, when "Listeden kaldır" seçilip onay penceresinde "Kaldır" denir, then kart raftan çıkar (film için konum silinir; dizi için dizi, yeni bir bölüm izlenene kadar rafta görünmez).
   - [ ] Given raftaki öğe çevrimdışı diskte, when raf gösterilir, then kart soluk ve "bağlı değil" rozetiyle yine görünür.
 
 ### US-019: Eşleşmeyenler listesi

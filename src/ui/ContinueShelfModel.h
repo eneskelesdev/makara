@@ -28,6 +28,7 @@ public:
 
     enum Role {
         KeyRole = Qt::UserRole + 1, // identity of the card: Library.removeFromContinue(key), ...
+        SeriesRole,                 // bool; a special has season 0 like a movie
         TitleRole,
         ImageUrlRole, // still / backdrop; empty = none
         SeasonRole,   // 0 = a movie (or a special)

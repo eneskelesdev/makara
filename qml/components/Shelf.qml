@@ -51,7 +51,7 @@ Column {
 
     // An item was clicked or activated by keyboard.
     signal activated(int index)
-    // Right click on an item, or the Menu key / Shift+F10 on the current one; (x, y) in `item`'s coordinates.
+    // Right click on a poster, the "…" button of a card, or the Menu key / Shift+F10 on the current one; (x, y) in `item`'s coordinates.
     signal contextMenuRequested(int index, Item item, real x, real y)
     signal seeAllClicked
 

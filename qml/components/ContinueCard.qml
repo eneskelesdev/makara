@@ -7,7 +7,8 @@ import Makara
 
 // 16:9 "Continue watching" card (proto.css .land-item; s10-components, s02-home): still / backdrop image (without one
 // the surface-2 -> base gradient, docs/03-design.md QML rule 8), title and a second line over a bottom shade,
-// full-width progress line, play hint on hover / focus, offline veil + "Not connected" badge top right (US-021).
+// full-width progress line, play hint on hover / focus, "…" button top right (opens the
+// context menu; there is no right click), offline veil + "Not connected" badge left of that button (US-021).
 // Size from the shelf: 264 x 149 compact, 300 x 169 wide (Theme.landscapeCardWidth*, Theme.landscapeRatio).
 // Second line: "S2 E5 · 18 min left" (episode), "Up next: S3 E1" (next episode), "52 min left" (movie).
 // Keyboard: like Poster, the shelf moves `showFocus` and handles Enter and the Menu key.
@@ -27,10 +28,11 @@ Item {
     property real progress: 0
     property bool available: true
     property bool showFocus: false
-    readonly property bool hovered: mouseArea.containsMouse
+    readonly property bool hovered: mouseArea.containsMouse || moreButton.hovered
     readonly property bool raised: card.hovered || card.showFocus
     readonly property bool imageShown: card.imageUrl !== "" && image.status === Image.Ready
     readonly property alias image: image
+    readonly property alias moreButton: moreButton
     readonly property string subtitle: {
         Fmt.revision;
         if (card.upNext) {
@@ -47,7 +49,14 @@ Item {
     }
 
     signal activated
+    // At (x, y) in the card's coordinates.
     signal contextMenuRequested(real x, real y)
+
+    // The menu below the "…" button.
+    function requestMenu() {
+        const at = moreButton.mapToItem(card, 0, moreButton.height);
+        card.contextMenuRequested(at.x, at.y);
+    }
 
     implicitWidth: Theme.landscapeCardWidth
     implicitHeight: Math.round(card.width * Theme.landscapeRatio)
@@ -63,6 +72,16 @@ Item {
     }
     Accessible.focused: card.showFocus
     Accessible.onPressAction: card.activated()
+
+    // Below the frame, so that the "…" button on it gets its own clicks.
+    MouseArea {
+        id: mouseArea
+
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: card.activated()
+    }
 
     Item {
         id: frame
@@ -207,7 +226,8 @@ Item {
             OfflineBadge {
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.margins: Theme.posterBadgeInset
+                anchors.topMargin: Theme.posterBadgeInset + (Theme.iconButtonSizeSm - height) / 2
+                anchors.rightMargin: Theme.posterBadgeInset + Theme.iconButtonSizeSm + Theme.space2
                 visible: !card.available
             }
 
@@ -237,20 +257,23 @@ Item {
             radius: Theme.radiusSm
             shown: card.showFocus
         }
-    }
 
-    MouseArea {
-        id: mouseArea
+        IconButton {
+            id: moreButton
 
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
-        onClicked: mouse => {
-            if (mouse.button === Qt.RightButton)
-            card.contextMenuRequested(mouse.x, mouse.y);
-            else
-            card.activated();
+            objectName: "cardMore"
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Theme.posterBadgeInset
+            size: Theme.iconButtonSizeSm
+            iconSize: Theme.iconSizeSm
+            iconName: "ellipsis"
+            // The shelf is the Tab stop; its Menu key opens the same menu.
+            focusPolicy: Qt.NoFocus
+            Accessible.focusable: false
+            //% "More"
+            text: qsTrId("more")
+            onClicked: card.requestMenu()
         }
     }
 }

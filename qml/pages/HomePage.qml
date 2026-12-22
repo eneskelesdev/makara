@@ -2,13 +2,15 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import Makara
 
 // Home (S-01 / S-02; US-002 - US-005). Follows `Library.mode` (HomeViewModel):
 //   setup      the setup screen (SetupView: TMDB step, "Add library folder"; add errors as toasts)
 //   preparing  "Preparing your library", the scan progress card and the "Recently added" shelf filling up
 //   home       the featured item (Hero, full width under the transparent top bar), "Continue watching" (hidden while
-//              empty; a card plays at once, its menu has details / watched / remove), "Recently added"
+//              empty; a card plays at once, its "…" menu has details / watched / remove, the
+//              last one asks first), "Recently added"
 //              and the genre shelves (US-028; title and "See all" open the genre's grid)
 // Without a TMDB key (none stored, no MAKARA_TMDB_API_KEY) a warning banner with "Go to Settings" sits under the top
 // bar (s02-home #nokey, US-001); the app keeps working. Below it one strip per disk that is not connected (can be
@@ -23,6 +25,7 @@ AppPage {
     readonly property alias scanCard: scanCard
     readonly property alias continueShelf: continueShelf
     readonly property alias continueMenu: continueMenu
+    readonly property alias removeDialog: removeDialog
     readonly property alias recentShelf: recentShelf
     readonly property alias genreShelves: genreShelves
     // There is no Library without an AppContext (tools, QML loaded on its own): the setup screen then.
@@ -164,7 +167,10 @@ AppPage {
         onActivated: index => Library.playContinue(index)
         onContextMenuRequested: (index, item, x, y) => {
             const model = Library.continueModel;
-            continueMenu.key = model.data(model.index(index, 0), ContinueShelfModel.KeyRole);
+            const row = model.index(index, 0);
+            continueMenu.key = model.data(row, ContinueShelfModel.KeyRole);
+            continueMenu.itemTitle = model.data(row, ContinueShelfModel.TitleRole);
+            continueMenu.series = model.data(row, ContinueShelfModel.SeriesRole);
             continueMenu.popup(item, x, y);
         }
     }
@@ -174,6 +180,8 @@ AppPage {
 
         // The card the menu was opened for; rows may move while it is open.
         property string key: ""
+        property string itemTitle: ""
+        property bool series: false
 
         actions: [
             {
@@ -204,7 +212,45 @@ AppPage {
             else if (actionId === "watched")
             Library.markContinueWatched(continueMenu.key);
             else
-            Library.removeFromContinue(continueMenu.key);
+            removeDialog.ask(continueMenu.key, continueMenu.itemTitle, continueMenu.series);
+        }
+    }
+
+    // Confirmation of "Remove from row"; AppDialog puts the focus on Cancel first.
+    AppDialog {
+        id: removeDialog
+
+        property string key: ""
+        property string itemTitle: ""
+        property bool series: false
+
+        function ask(key: string, itemTitle: string, series: bool) {
+            removeDialog.key = key;
+            removeDialog.itemTitle = itemTitle;
+            removeDialog.series = series;
+            removeDialog.open();
+        }
+
+        objectName: "removeContinueDialog"
+        iconName: "eye-off"
+        tone: "warning"
+        //% "Remove “%1” from the row?"
+        title: qsTrId("dlg_cw_remove_title").arg(removeDialog.itemTitle)
+        //% "Remove"
+        acceptText: qsTrId("remove")
+        acceptVariant: "danger"
+        onAccepted: Library.removeFromContinue(removeDialog.key)
+
+        AppText {
+            objectName: "removeContinueText"
+            Layout.fillWidth: true
+            text: removeDialog.series ?
+                      //% "The series comes back to “Continue watching” once you watch an episode of it. Files on disk are not deleted."
+                      qsTrId("dlg_cw_remove_series") :
+                      //% "The position where you left off will be deleted; the movie will start from the beginning. Files on disk are not deleted."
+                      qsTrId("dlg_cw_remove_movie")
+            color: Theme.colorTextSecondary
+            wrapMode: Text.Wrap
         }
     }
 
