@@ -31,7 +31,7 @@ current_batch: 12        # build aşamasında: 1, 2, ...
 | 9 | T-037, T-038, T-039 | approved (3/3 done), main'e merge edildi | batch-09 | — |
 | 10 | T-040, T-041, T-042 | approved (3/3 done), main'e merge edildi | batch-10 | — |
 | 11 | T-043, T-044, T-045 | approved (3/3 done), main'e merge edildi | batch-11 | — |
-| 12 | T-054 | done (1/1), onay ve merge bekliyor | batch-12 | — |
+| 12 | T-054 | approved (1/1 done), main'e merge edildi | batch-12 | — |
 
 ## Açık sorular (kullanıcı için)
 
