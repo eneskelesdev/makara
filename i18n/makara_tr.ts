@@ -253,6 +253,18 @@
         <source>Remove from row</source>
         <translation>Listeden kaldır</translation>
     </message>
+    <message id="dlg_cw_remove_title">
+        <source>Remove “%1” from the row?</source>
+        <translation>“%1” listeden kaldırılsın mı?</translation>
+    </message>
+    <message id="dlg_cw_remove_series">
+        <source>The series comes back to “Continue watching” once you watch an episode of it. Files on disk are not deleted.</source>
+        <translation>Bir bölümünü izlediğinde dizi “İzlemeye devam et” listesine geri gelir. Diskteki dosyalar silinmez.</translation>
+    </message>
+    <message id="dlg_cw_remove_movie">
+        <source>The position where you left off will be deleted; the movie will start from the beginning. Files on disk are not deleted.</source>
+        <translation>Kaldığın yer silinir, film baştan başlar. Diskteki dosyalar silinmez.</translation>
+    </message>
     <message id="g_scifi">
         <source>Science Fiction</source>
         <translation>Bilim kurgu</translation>

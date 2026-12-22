@@ -491,9 +491,9 @@ Item {
             compare(menu.signalArguments[2][2], 10);
             compare(menu.signalArguments[2][3], 20);
             compare(list.currentIndex, 2);
-            // Cards too.
+            // Cards: the "…" button.
             const cardMenu = spy(cards, "contextMenuRequested");
-            mouseClick(item(cards, 1), 5, 5, Qt.RightButton);
+            mouseClick(item(cards, 1).moreButton);
             compare(cardMenu.count, 1);
             compare(cardMenu.signalArguments[0][0], 1);
         }

@@ -69,10 +69,19 @@ Item {
 
         function openMenu(index) {
             const item = card(index);
-            mouseClick(item, item.width / 2, item.height / 2, Qt.RightButton);
+            mouseClick(child(item, "cardMore"));
             const menu = current().continueMenu;
             tryCompare(menu, "opened", true);
             return menu;
+        }
+
+        // "Remove from row" of the card, up to the confirmation.
+        function askRemove(index) {
+            const menu = openMenu(index);
+            mouseClick(menu.itemAt(3));
+            const dialog = current().removeDialog;
+            tryCompare(dialog, "opened", true);
+            return dialog;
         }
 
         name: "ContinueShelf"
@@ -182,8 +191,15 @@ Item {
             compare(card(0).title, "Tuz Gölü");
             tryCompare(menu, "visible", false);
 
-            menu = openMenu(0);
-            mouseClick(menu.itemAt(3));
+            let dialog = askRemove(0);
+            compare(dialog.title, "“Tuz Gölü” listeden kaldırılsın mı?");
+            verify(findChild(dialog.contentItem, "removeContinueText").text.startsWith("Kaldığın yer silinir"));
+            verify(dialog.rejectButton.activeFocus);
+            mouseClick(dialog.rejectButton);
+            tryCompare(dialog, "visible", false);
+            compare(home.continueShelf.count, 1);
+            dialog = askRemove(0);
+            mouseClick(dialog.acceptButton);
             tryCompare(home.continueShelf, "visible", false);
             Router.openMovie(testCase.movieId);
             compare(current().movie.savedPosition, 0);
@@ -192,8 +208,13 @@ Item {
         function test_removedSeries() {
             fill();
             const home = current();
-            const menu = openMenu(0);
-            mouseClick(menu.itemAt(3));
+            // A right click opens nothing.
+            mouseClick(card(0), 20, 20, Qt.RightButton);
+            verify(!home.continueMenu.visible);
+            compare(current(), home);
+            const dialog = askRemove(0);
+            verify(findChild(dialog.contentItem, "removeContinueText").text.startsWith("Bir bölümünü"));
+            mouseClick(dialog.acceptButton);
             tryCompare(home.continueShelf, "count", 1);
             compare(card(0).title, "Tuz Gölü");
         }

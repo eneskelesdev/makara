@@ -416,10 +416,13 @@ Item {
             const badge = child(card, "offlineBadge");
             verify(badge.visible);
             compare(badge.text, qsTrId("not_connected"));
-            // Top right.
+            // Left of the "…" button, which is top right.
+            const more = card.moreButton.mapToItem(card, 0, 0);
+            compare(more.x + card.moreButton.width, card.width - Theme.posterBadgeInset);
+            compare(more.y, Theme.posterBadgeInset);
             const corner = badge.mapToItem(card, 0, 0);
-            compare(corner.x + badge.width, card.width - Theme.posterBadgeInset);
-            compare(corner.y, Theme.posterBadgeInset);
+            compare(corner.x + badge.width, more.x - Theme.space2);
+            verify(corner.y >= Theme.posterBadgeInset);
             compare(card.Accessible.name, "Kuzey Işığı, 10 min left, Not connected");
             // A still image replaces the gradient.
             card.imageUrl = TestEnv.writeImage("stills/kuzey.png");
@@ -434,9 +437,13 @@ Item {
             const menu = spy(card, "contextMenuRequested");
             mouseClick(card);
             compare(activated.count, 1);
+            // The menu is on the "…" button, not on a right click.
             mouseClick(card, 10, 10, Qt.RightButton);
+            compare(menu.count, 0);
+            mouseClick(card.moreButton);
             compare(menu.count, 1);
             compare(activated.count, 1);
+            verify(card.hovered);
         }
 
         // ------------------------------------------------------------------ ContextMenu
